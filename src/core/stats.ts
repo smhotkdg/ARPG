@@ -1,6 +1,7 @@
 // 스탯 계산은 이 모듈에서만 처리한다. (Phaser 비의존 — 단위 테스트 대상)
 import { getBase, getQuality, getRune, getRuneword, getUnique, SKILL_CONFIG } from './data';
 import type { Effect, EquipItem, Equipment, Slot, StatKey } from './types';
+import { activeResonances } from './resonance';
 import { SLOTS } from './types';
 
 export const PLAYER_BASE = {
@@ -21,6 +22,7 @@ export interface Stats {
   frostShardOnKill: number; lowHpDamagePct: number; manaOnKill: number; damageReductionPct: number; uniqueFind: number;
   undeadDamagePct: number; xpPct: number; itemQuantity: number; cooldownReduction: number; skillDamagePct: number;
   hailstormOnKill: number; lightLanceChance: number; healAura: number;
+  resonances: string[];   // 활성 룬 공명 id
 }
 
 /** 기본 스탯 상한 */
@@ -79,6 +81,8 @@ export function computeStats(input: StatInput): Stats {
     }
   }
   if (input.buffs) all.push(...input.buffs);
+  const res = activeResonances(equipment);
+  for (const r of res) all.push(...r.effects);
   const per = SKILL_CONFIG.perLevel;
   const lv = Math.max(0, level - 1);
   all.push({ stat: 'maxHp', value: per.maxHp * lv }, { stat: 'maxMana', value: per.maxMana * lv }, { stat: 'damagePct', value: per.damagePct * lv });
@@ -117,6 +121,7 @@ export function computeStats(input: StatInput): Stats {
     undeadDamagePct: v('undeadDamagePct'), xpPct: v('xpPct'), itemQuantity: v('itemQuantity'),
     cooldownReduction: Math.min(CAPS.cooldownReduction, v('cooldownReduction')), skillDamagePct: v('skillDamagePct'),
     hailstormOnKill: Math.min(100, v('hailstormOnKill')), lightLanceChance: Math.min(100, v('lightLanceChance')), healAura: v('healAura'),
+    resonances: res.map((r) => r.id),
   };
 }
 
@@ -149,6 +154,7 @@ export const COMPARE_KEYS: { key: keyof Stats; label: string; fmt?: (n: number) 
 export function diffStats(before: Stats, after: Stats) {
   const out: { label: string; before: number; after: number; delta: number; fmt?: (n: number) => string }[] = [];
   for (const c of COMPARE_KEYS) {
+    if (typeof after[c.key] !== 'number') continue;
     const d = round2((after[c.key] as number) - (before[c.key] as number));
     if (d !== 0) out.push({ label: c.label, before: before[c.key] as number, after: after[c.key] as number, delta: d, fmt: c.fmt });
   }

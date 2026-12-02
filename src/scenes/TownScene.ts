@@ -6,6 +6,8 @@ import { pouchSize, putInPouch, removeFromPouch, SYNTH_COST, synthesize, synthTa
 import { departLoadout, grantBasicKit, loadoutEmpty } from '../core/extraction';
 import { runeImplemented } from '../core/items';
 import { ItemBoard } from '../ui/ItemBoard';
+import { Inventory } from '../core/inventory';
+import { codexCount, codexTotal } from '../core/resonance';
 import { BLACKSMITH, canPunch, dismantle, dismantleRecoverCount, expandStash, punchSocket, qualityUpgradeInfo, reroll, rerollCost, socketPunchCost, stashExpandCost, upgradeQuality, type SmithResult } from '../core/blacksmith';
 import { itemColorKey, itemDisplayName, maxSocketsFor } from '../core/items';
 import { getQuality } from '../core/data';
@@ -101,9 +103,9 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.4.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.5.0</small>');
     const st = profile.stats;
-    el('div', 'town-stats hint', root, `런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 깊이 ${st.maxDepth} · 도감 ${profile.codex.length}`);
+    el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 깊이 ${st.maxDepth} · 도감 ${codexCount(profile)}/${codexTotal()}`);
 
     // ---- 왼쪽: 창고 · 반입 장비 ----
     const left = el('div', 'panel town-stash', root);
@@ -269,6 +271,7 @@ export class TownScene extends Phaser.Scene {
     newRun();
     const dep = departLoadout(profile);
     run.equipment = dep.equipment;
+    run.safePouch = new Inventory(profile.safePouch.cols, profile.safePouch.rows);
     if (dep.autoKit) toast('반입 장비가 없어 기본 보급을 장착했습니다');
     for (const r of profile.pouch) run.inventory.add(createRune(r));
     profile.pouch = [];

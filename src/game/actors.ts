@@ -55,6 +55,9 @@ export class Monster extends Actor {
   retreatStart = -1;     // 궁수 후퇴 시작 시각 (-1 = 후퇴 중 아님)
   retreatCdUntil = 0;    // 이 시각까지 후퇴 금지
   staggerUntil = 0;      // 피격 경직
+  fireMarkUntil = 0;     // 증기 폭발 공명: 화염 피격 표식
+  coldMarkUntil = 0;     // 증기 폭발 공명: 냉기 피격 표식
+  steamCd = 0;
   path: Vec[] = [];
   repathT = 0;
   spawnTime = 0;

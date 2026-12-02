@@ -19,7 +19,9 @@ import { SKILL_CONFIG, getDepth, getRune, getRuneword } from '../core/data';
 import { createRune, generateItem, itemColorKey, itemDisplayName, itemValue, rollDrops, type Drop } from '../core/items';
 import { socketRune } from '../core/runewords';
 import { addFragment, discoverRuneword } from '../core/save';
+import { createItem } from '../core/items';
 import { settleDeath, settleExtract, summarizeHaul, type Settlement } from '../core/extraction';
+import { activeResonances, applyMilestones, codexCount, discoverResonance, getResonance } from '../core/resonance';
 import { RARITY_CSS } from '../view/textures';
 import { applySkillChoice, rollSkillChoices } from '../core/progression';
 import type { EquipItem, Item } from '../core/types';
@@ -68,7 +70,7 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud();
     this.hud.mapName = `깊이 ${run.depth} · ${MAP_NAMES[run.mapIndex]}`;
     this.inv = new InventoryPanel({
-      onChanged: () => { this.world.refreshStats(); this.hud.invalidateSlots(); },
+      onChanged: () => { this.world.refreshStats(); this.hud.invalidateSlots(); this.checkResonances(); },
       onDropToGround: (item) => this.dropItemToGround(item),
       getStats: () => this.world.player.stats,
       onSocket: (rune, target) => this.socket(rune, target),
@@ -127,6 +129,36 @@ export class GameScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.cleanup());
     banner(`${MAP_NAMES[run.mapIndex]} · 깊이 ${run.depth}`, this.isBossMap ? '무덤 군주가 잠들어 있다…' : run.depth > 1 ? `몬스터 ×${getDepth(run.depth).monsterMul.toFixed(1)} — 봉인된 탈출구로 언제든 나갈 수 있다` : '출구를 찾아 더 깊이 · 봉인된 탈출구로 중간 탈출 가능', 1800, this.isBossMap ? '#c080ff' : '#e8d8b0');
     this.installDebug();
+    this.time.delayedCall(600, () => this.checkResonances());
+  }
+
+  // ---------------- 룬 공명 · 도감 마일스톤 ----------------
+  /** 활성 공명 중 처음 발동한 것을 도감에 등록하고 연출 */
+  checkResonances() {
+    for (const r of activeResonances(run.equipment)) {
+      const before = codexCount(profile);
+      if (!discoverResonance(profile, r.id)) continue;
+      persist();
+      const p = this.world.player; const fx = this.world.fx;
+      playSfx('runeword');
+      fx.ring(p.x, p.y, 3, 0xb080ff, 700, true);
+      this.time.delayedCall(140, () => fx.ring(p.x, p.y, 4.2, 0xfff0b0, 800));
+      fx.screenFlash(0xc8a0ff, 0.18, 220);
+      fx.shake(0.006, 260);
+      banner(`룬 공명 — ${r.name}`, `✦ 도감에 등록되었습니다 ✦ ${r.description}`, 3400, '#c8a0ff');
+      this.codex.render();
+      this.onCodexGrew(before);
+    }
+  }
+  /** 도감 등록 수가 늘었을 때 마일스톤 해금 처리 */
+  onCodexGrew(before: number) {
+    const opened = applyMilestones(profile, before);
+    if (!opened.length) return;
+    persist();
+    // 판 중 안전 주머니도 즉시 넓힌다
+    run.safePouch.resize(profile.safePouch.cols, profile.safePouch.rows);
+    this.inv.render();
+    for (const m of opened) this.time.delayedCall(3600, () => toast(`📖 도감 마일스톤 ${m.count}종 달성 — ${m.text}`, 4000));
   }
 
   private cleanup() {
@@ -215,6 +247,11 @@ export class GameScene extends Phaser.Scene {
     const cat = m.isBoss ? 'boss' : m.isElite ? 'elite' : m.def.drop;
     const s = this.world.player.stats;
     const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, depth: run.depth, uniqueFind: s.uniqueFind, itemQuantity: s.itemQuantity });
+    // 얼어붙은 금고 공명: 빙결된 적 처치 시 골드 추가
+    if (this.world.hasRes('frozen_vault') && m.frozenUntil > this.world.time) {
+      const prm = getResonance('frozen_vault').params!;
+      drops.push({ type: 'gold', amount: Math.round(rng.int(prm.goldMin, prm.goldMax) * (1 + s.goldFind / 100)) });
+    }
     if (drops.length) this.loot.spawnDrops(m.x, m.y, drops);
     if (m.isBoss) this.onBossKilled(m);
   }
@@ -294,12 +331,16 @@ export class GameScene extends Phaser.Scene {
       playSfx('pickup');
       const r = addFragment(profile);
       persist();
-      if (r) {
+      if (r?.resonanceId) {
+        const rs = getResonance(r.resonanceId);
+        const what = r.level === 1 ? `한쪽: ${getRuneword(rs.runewords[0]).name}` : `조합: ${rs.runewords.map((x) => getRuneword(x).name).join(' + ')}`;
+        toast(`📜 고문서 조각 — 미지의 룬 공명 힌트 (${r.level}/2) · ${what}  [K: 도감]`, 3500);
+      } else if (r?.runewordId) {
         const rw = getRuneword(r.runewordId);
         const slotName = ({ weapon: '무기', helm: '투구', armor: '갑옷', shield: '방패', gloves: '장갑' } as const)[rw.slot];
         const what = ['', `베이스: ${slotName}`, `룬 ${rw.sockets}개`, `룬 순서: ${rw.runes.map((x) => getRune(x).name).join('-')}`][r.level];
         toast(`📜 고문서 조각 — 미지의 룬워드 힌트 (${r.level}/3) · ${what}  [K: 도감]`, 3500);
-      } else toast('📜 고문서 조각 — 모든 룬워드를 이미 알고 있다');
+      } else toast('📜 고문서 조각 — 모든 룬워드와 공명을 이미 알고 있다');
       this.codex.render();
     } else if (d.type === 'gold') run.gold += d.amount;
     this.loot.remove(gi);
@@ -319,8 +360,10 @@ export class GameScene extends Phaser.Scene {
 
   celebrateRuneword(id: string) {
     const rw = getRuneword(id);
+    const before = codexCount(profile);
     const isNew = discoverRuneword(profile, id);
     persist();
+    if (isNew) this.onCodexGrew(before);
     run.runewordsCompleted.push(id);
     playSfx('runeword');
     const p = this.world.player;
@@ -482,6 +525,29 @@ export class GameScene extends Phaser.Scene {
       killPlayer() {
         run.inventory.add(createRune('fehu')); run.inventory.add(createRune('kenaz')); run.inventory.add(createRune('gebo'));
         self.world.player.invulnUntil = 0; self.world.damagePlayer(1e6, 'phys', null);
+      },
+      resonanceSetup() {
+        const mk = (baseId: string, runes: string[]) => { const it = createItem(baseId, 'normal', runes.length); for (const r of runes) socketRune(it, r); return it; };
+        run.equipment.weapon = mk('short_sword', ['kenaz', 'raidho']);
+        run.equipment.armor = mk('chain_mail', ['isa', 'algiz', 'isa']);
+        self.world.refreshStats(); self.hud.invalidateSlots(); self.checkResonances();
+        return self.world.player.stats.resonances;
+      },
+      steamTest() {
+        const w = self.world; const p = w.player;
+        for (const m of w.monsters) { m.dead = true; m.view.destroy(); }
+        w.monsters = [];
+        const ms = [0, 1, 2].map((i) => w.spawnMonster('skeleton_warrior', { x: p.x + 1.1, y: p.y - 0.6 + i * 0.6 }));
+        p.invulnUntil = w.time + 999;
+        for (const m of ms) { m.hp = m.maxHp = 400; m.aggro = true; }
+        w.playerHit(ms[0], 0.3, {});      // 화염+냉기 무기: 두 표식 → 증기 폭발
+        return w.monsters.length;
+      },
+      codexDemo() {
+        for (const id of ['ember', 'frost_oath', 'dawn']) discoverRuneword(profile, id);
+        profile.resonanceHints.light_thorns = 1;
+        applyMilestones(profile); persist();
+        self.codex.toggle(true);
       },
       gotoSealed() { const se = self.sealed; const w = self.world; if (se) { w.player.x = se.x; w.player.y = se.y; w.player.invulnUntil = w.time + 999; for (const m of w.monsters) if (Math.hypot(m.x - se.x, m.y - se.y) < 7) { m.dead = true; m.view.destroy(); } } return !!se; },
       startChannel() { self.startChannel(); return !!self.channel; },

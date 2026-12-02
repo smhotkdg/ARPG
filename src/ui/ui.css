@@ -268,3 +268,23 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .tt-range { color: var(--muted); font-size: 11px; }
 .tt-mod.rw.max { text-shadow: 0 0 6px rgba(255,215,90,.8); }
 .tt-perfect { color: #ffd84a; text-align: center; letter-spacing: 3px; margin-top: 4px; text-shadow: 0 0 8px rgba(255,200,60,.9); }
+
+/* v0.5.0 룬 공명 · 도감 마일스톤 */
+.codex-panel { max-height: 660px; }
+.codex-page { max-height: 470px; overflow-y: auto; padding-right: 4px; }
+.codex-note { text-align: center; margin-bottom: 8px; }
+.codex-progress { margin-bottom: 8px; }
+.cp-bar { position: relative; height: 10px; background: rgba(0,0,0,.6); border: 1px solid #4a3d2a; margin: 4px 6px 6px; }
+.cp-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #8a6a20, #e8c86a); box-shadow: 0 0 8px rgba(232,200,106,.5); }
+.cp-tick { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; background: #5a4a32; }
+.cp-tick.on { background: #ffe08a; box-shadow: 0 0 6px #ffe08a; }
+.cp-text { text-align: center; font-size: 12px; color: var(--muted); }
+.cp-text b { color: var(--gold); }
+.codex-card.res { min-height: 120px; }
+.codex-card.res.known { border-color: #a080e0; box-shadow: inset 0 0 18px rgba(160,120,230,.2); }
+.codex-card.res.known .cc-name { color: #d0b0ff; }
+.rune-dict-item.t-middle .g { color: #8fd0ff; text-shadow: 0 0 8px #3a90ff; }
+.rune-dict-item.t-greater .g { color: #ffe08a; text-shadow: 0 0 8px #ffc020; }
+.tt-res { font-size: 12px; color: #9a8ab8; margin-top: 2px; }
+.tt-res.on { color: #d0b0ff; text-shadow: 0 0 6px rgba(180,130,255,.7); }
+.town-titlebadge { color: #ffe08a; font-weight: normal; }

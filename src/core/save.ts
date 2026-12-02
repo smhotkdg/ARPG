@@ -4,6 +4,7 @@ import { ECONOMY, RUNEWORDS, getRune, runeByOrder } from './data';
 import { Inventory, gridFromData, gridToData, type GridData } from './inventory';
 import { deserializeItem, runeImplemented, serializeItem, type StoredItem } from './items';
 import { rollRunewordValues } from './runewords';
+import { applyMilestones, milestoneBonuses, RESONANCES } from './resonance';
 import type { Equipment, EquipItem, Item, Slot } from './types';
 import { SLOTS } from './types';
 
@@ -28,6 +29,9 @@ export interface Profile {
   safePouch: Inventory;                   // 안전 주머니 (출발 시 비어 있어야 함, 크기 정보 보관)
   loadout: Equipment;                     // 다음 출발 때 장착하고 나갈 장비
   stashUpgrades: number;                  // 대장간 창고 확장 구매 횟수
+  resonances: string[];                   // 발견한 룬 공명 id
+  resonanceHints: Record<string, number>; // 공명 id → 힌트 단계(0~2)
+  title: string | null;                   // 도감 마일스톤 칭호
   stats: ProfileStats;
   settings: { controlMode: ControlMode };
 }
@@ -36,7 +40,7 @@ export interface Profile {
 interface SavedProfile {
   version: 2;
   runeStorage: Record<string, number>; codex: string[]; hints: Record<string, number>; fragments: number;
-  pouch: string[]; gold: number; stashUpgrades?: number;
+  pouch: string[]; gold: number; stashUpgrades?: number; resonances?: string[]; resonanceHints?: Record<string, number>;
   stash: GridData; safePouch: GridData; loadout: Partial<Record<Slot, StoredItem | null>>;
   stats: Partial<ProfileStats>; settings: Partial<Profile['settings']>;
 }
@@ -48,7 +52,7 @@ export function defaultProfile(): Profile {
     version: 2, runeStorage: {}, codex: [], hints: {}, fragments: 0, pouch: [], gold: 0,
     stash: new Inventory(ECONOMY.stash.cols, ECONOMY.stash.rows),
     safePouch: new Inventory(ECONOMY.safePouch.cols, ECONOMY.safePouch.rows),
-    loadout: emptyEquipment(), stashUpgrades: 0,
+    loadout: emptyEquipment(), stashUpgrades: 0, resonances: [], resonanceHints: {}, title: null,
     stats: { runs: 0, bossKills: 0, deaths: 0, maxDepth: 0, extracts: 0 },
     settings: { controlMode: 'action' },
   };
@@ -62,7 +66,8 @@ export function toSaved(p: Profile): SavedProfile {
   for (const s of SLOTS) loadout[s] = p.loadout[s] ? serializeItem(p.loadout[s]!) : null;
   return {
     version: 2, runeStorage: p.runeStorage, codex: p.codex, hints: p.hints, fragments: p.fragments, pouch: p.pouch, gold: p.gold,
-    stash: gridToData(p.stash), safePouch: gridToData(p.safePouch), loadout, stashUpgrades: p.stashUpgrades, stats: p.stats, settings: p.settings,
+    stash: gridToData(p.stash), safePouch: gridToData(p.safePouch), loadout, stashUpgrades: p.stashUpgrades,
+    resonances: p.resonances, resonanceHints: p.resonanceHints, stats: p.stats, settings: p.settings,
   };
 }
 
@@ -75,6 +80,7 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
     runeStorage: { ...(s.runeStorage ?? {}) }, codex: [...(s.codex ?? [])], hints: { ...(s.hints ?? {}) },
     fragments: s.fragments ?? 0, pouch: [...(s.pouch ?? [])], gold: s.gold ?? 0,
     stash: stash.inv, safePouch: safe.inv, loadout: emptyEquipment(), stashUpgrades: s.stashUpgrades ?? 0,
+    resonances: [...(s.resonances ?? [])], resonanceHints: { ...(s.resonanceHints ?? {}) },
     stats: { ...d.stats, ...(s.stats ?? {}) }, settings: { ...d.settings, ...(s.settings ?? {}) },
   };
   for (const slot of SLOTS) {
@@ -87,6 +93,7 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
   }
   // 저장된 자리에 못 놓은 아이템은 창고 빈자리에 다시 넣는다 (창고를 줄이지 않는 한 생기지 않음)
   for (const it of [...stash.overflow, ...safe.overflow]) storeItem(p, it);
+  applyMilestones(p);
   return p;
 }
 
@@ -143,10 +150,17 @@ export function discoverRuneword(p: Profile, id: string): boolean {
  * 고문서 조각 1개 획득: 아직 모르는 룬워드 하나의 힌트를 한 단계 공개.
  * 진행 중인(힌트가 가장 많이 열린) 룬워드를 우선, 없으면 목록 순서대로.
  */
-export function addFragment(p: Profile): { runewordId: string; level: number } | null {
+export function addFragment(p: Profile): { runewordId?: string; resonanceId?: string; level: number } | null {
   p.fragments++;
   const candidates = RUNEWORDS.filter((rw) => !p.codex.includes(rw.id) && (p.hints[rw.id] ?? 0) < 3);
-  if (!candidates.length) return null;
+  if (!candidates.length) {
+    // 룬워드를 다 알면 미발견 공명의 조합을 한 단계씩 공개 (1: 첫 룬워드, 2: 둘 다)
+    const res = RESONANCES.filter((r) => !p.resonances.includes(r.id) && (p.resonanceHints[r.id] ?? 0) < 2)
+      .sort((a, b) => (p.resonanceHints[b.id] ?? 0) - (p.resonanceHints[a.id] ?? 0));
+    if (!res.length) return null;
+    p.resonanceHints[res[0].id] = (p.resonanceHints[res[0].id] ?? 0) + 1;
+    return { resonanceId: res[0].id, level: p.resonanceHints[res[0].id] };
+  }
   candidates.sort((a, b) => (p.hints[b.id] ?? 0) - (p.hints[a.id] ?? 0));
   const target = candidates[0];
   p.hints[target.id] = (p.hints[target.id] ?? 0) + 1;
@@ -163,7 +177,7 @@ export function takeRune(p: Profile, runeId: string): boolean {
   if (p.runeStorage[runeId] === 0) delete p.runeStorage[runeId];
   return true;
 }
-export const pouchSize = (_p?: Profile) => ECONOMY.runePouch;
+export const pouchSize = (p?: Profile) => ECONOMY.runePouch + (p ? milestoneBonuses(p).runePouch : 0);
 export function putInPouch(p: Profile, runeId: string): boolean {
   if (p.pouch.length >= pouchSize(p) || !takeRune(p, runeId)) return false;
   p.pouch.push(runeId);

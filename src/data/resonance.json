@@ -1,0 +1,40 @@
+{
+  "_comment": "룬 공명: 두 룬워드를 동시에 착용하면 추가 효과. effects는 공통 스탯(computeStats에서 합산), special은 전투 중 특수 동작(World에서 처리). params는 special 수치. hint 1단계 = 첫 룬워드 공개, 2단계 = 둘 다 공개.",
+  "resonances": [
+    {
+      "id": "steam_burst", "name": "증기 폭발", "runewords": ["ember", "frost_oath"],
+      "effects": [{ "stat": "fireDamage", "value": 4 }, { "stat": "coldDamage", "value": 4 }],
+      "special": "steam_burst", "params": { "window": 2.5, "radius": 1.9, "damagePct": 120, "cooldown": 1.5 },
+      "description": "화염과 냉기를 둘 다 맞은 적이 증기와 함께 폭발한다"
+    },
+    {
+      "id": "light_thorns", "name": "빛의 가시", "runewords": ["crown_of_thorns", "dawn"],
+      "effects": [{ "stat": "reflectPct", "value": 10 }],
+      "special": "light_thorns", "params": { "healPct": 35 },
+      "description": "반사한 피해의 일부만큼 체력을 회복한다"
+    },
+    {
+      "id": "frozen_vault", "name": "얼어붙은 금고", "runewords": ["merchants_blessing", "winters_gate"],
+      "effects": [{ "stat": "goldFind", "value": 20 }],
+      "special": "frozen_vault", "params": { "goldMin": 6, "goldMax": 16 },
+      "description": "빙결된 적을 처치하면 골드가 추가로 떨어진다"
+    },
+    {
+      "id": "dawnspear", "name": "여명의 창", "runewords": ["sunspear", "dawn"],
+      "effects": [{ "stat": "lightLanceChance", "value": 10 }],
+      "special": "dawnspear", "params": { "healPctPerHit": 1.5 },
+      "description": "빛의 창이 꿰뚫은 적마다 최대 체력의 일부를 회복한다"
+    },
+    {
+      "id": "eternal_winter", "name": "영원한 겨울", "runewords": ["winters_gate", "frost_oath"],
+      "effects": [{ "stat": "hailstormOnKill", "value": 10 }, { "stat": "coldDamage", "value": 8 }],
+      "special": "eternal_winter", "params": { "freezeMul": 1.5 },
+      "description": "빙결 지속시간이 늘어나고 우박 폭풍이 더 자주 쏟아진다"
+    },
+    {
+      "id": "regal_thorns", "name": "왕의 위엄", "runewords": ["twilight_king", "crown_of_thorns"],
+      "effects": [{ "stat": "reflectPct", "value": 20 }, { "stat": "damageReductionPct", "value": 6 }, { "stat": "damagePct", "value": 15 }],
+      "description": "황혼의 왕 앞에서 가시는 더 날카로워진다"
+    }
+  ]
+}

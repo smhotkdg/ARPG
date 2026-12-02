@@ -1,0 +1,10 @@
+{
+  "_comment": "도감 마일스톤: 등록 수(룬워드 + 공명)에 따라 영구 해금. reward 종류: safePouch(cols×rows로 확장), runePouch(+칸), stashRows(+줄), title(칭호, 새 직업 해금 자리).",
+  "milestones": [
+    { "count": 2, "reward": { "type": "safePouch", "cols": 2, "rows": 3 }, "text": "안전 주머니 2×2 → 2×3" },
+    { "count": 4, "reward": { "type": "runePouch", "amount": 1 }, "text": "룬 주머니 +1칸" },
+    { "count": 6, "reward": { "type": "stashRows", "amount": 2 }, "text": "창고 +2줄" },
+    { "count": 9, "reward": { "type": "safePouch", "cols": 3, "rows": 3 }, "text": "안전 주머니 3×3" },
+    { "count": 12, "reward": { "type": "title", "title": "룬의 학자" }, "text": "칭호 '룬의 학자' · 새 직업 해금 (추후)" }
+  ]
+}

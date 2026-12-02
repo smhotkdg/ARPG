@@ -16,6 +16,7 @@ import { Actor, Monster, Player, type Projectile } from './actors';
 import { run } from './RunState';
 import { updateMonster } from './MonsterAI';
 import { skillParams } from '../core/skills';
+import { getResonance } from '../core/resonance';
 
 export interface HitOptions {
   knockback?: number;
@@ -348,6 +349,7 @@ export class World extends Phaser.Events.EventEmitter {
     this.fx.sparks(m.x, m.y, m.view.height * 0.55, crit ? 0xffe14a : 0xfff0d0, crit ? 14 : 7, crit ? 1.3 : 1);
     this.fx.shake(crit ? 0.007 : 0.0035, crit ? 110 : 70);
     if (crit) { this.fx.zoomPunch(0.025, 70); this.fx.screenFlash(0xffffff, 0.08, 90); }
+    if (!killed && elemental) { if (s.fireDamage > 0) this.markElement(m, 'fire'); if (s.coldDamage > 0) this.markElement(m, 'cold'); }
     if (opts.procs !== false && !killed) {
       if (s.bleedChance > 0 && rng.chance(s.bleedChance / 100)) this.applyBleed(m, dmg * 0.25, 3);
       if (s.slowOnHit) m.slowUntil = this.time + 2;
@@ -370,6 +372,7 @@ export class World extends Phaser.Events.EventEmitter {
       if (along < 0 || along > len) continue;
       if (Math.abs(rx * uy - ry * ux) > 0.55 + m.radius) continue;
       this.damageMonster(m, this.rollPlayerDamage(0.8), { color: '#fff0a0', knockback: 0.25, from: p });
+      if (this.hasRes('dawnspear')) this.healPlayer(p.maxHp * this.resParam('dawnspear', 'healPctPerHit') / 100);
     }
   }
 
@@ -384,7 +387,35 @@ export class World extends Phaser.Events.EventEmitter {
     for (const o of this.monstersInRadius(x, y, r)) {
       const dmg = this.rollPlayerDamage(big ? 0.9 : 0.5) + this.player.stats.coldDamage * 2;
       this.damageMonster(o, dmg, { color: '#9fd8ff', knockback: 0.15, from: { x, y } });
-      if (!o.dead && !o.isBoss) { o.frozenUntil = Math.max(o.frozenUntil, this.time + (big ? 1.2 : 0.6)); o.windup = 0; }
+      if (!o.dead) this.freeze(o, big ? 1.2 : 0.6);
+    }
+  }
+
+  // ---------------- 룬 공명 ----------------
+  hasRes(id: string) { return this.player.stats?.resonances?.includes(id) ?? false; }
+  resParam(id: string, key: string) { return getResonance(id).params?.[key] ?? 0; }
+  /** 빙결 지속시간 (영원한 겨울 공명이면 증가) */
+  freezeTime(t: number) { return this.hasRes('eternal_winter') ? t * this.resParam('eternal_winter', 'freezeMul') : t; }
+  freeze(m: Monster, t: number) {
+    if (m.isBoss) return;
+    m.frozenUntil = Math.max(m.frozenUntil, this.time + this.freezeTime(t)); m.windup = 0;
+    this.markElement(m, 'cold');
+  }
+  /** 증기 폭발: 화염·냉기 표식이 둘 다 있으면 폭발 */
+  markElement(m: Monster, el: 'fire' | 'cold') {
+    if (!this.hasRes('steam_burst') || m.dead) return;
+    const win = this.resParam('steam_burst', 'window');
+    if (el === 'fire') m.fireMarkUntil = this.time + win; else m.coldMarkUntil = this.time + win;
+    if (m.fireMarkUntil > this.time && m.coldMarkUntil > this.time && m.steamCd <= this.time) {
+      m.fireMarkUntil = m.coldMarkUntil = 0;
+      m.steamCd = this.time + this.resParam('steam_burst', 'cooldown');
+      const x = m.x, y = m.y; const r = this.resParam('steam_burst', 'radius');
+      this.schedule(0.05, () => {
+        this.fx.ring(x, y, r, 0xf0f0ff, 380, true);
+        this.fx.ring(x, y, r * 0.7, 0xff9a60, 300);
+        this.fx.callout(x, y, 50, '증기 폭발!', '#e8f0ff');
+        for (const o of this.monstersInRadius(x, y, r)) this.damageMonster(o, this.rollPlayerDamage(this.resParam('steam_burst', 'damagePct') / 100), { color: '#e8f0ff', knockback: 0.5, from: { x, y }, strong: true });
+      });
     }
   }
 
@@ -397,7 +428,7 @@ export class World extends Phaser.Events.EventEmitter {
     this.fx.ring(x, y, 1.8, 0xffc060, 300);
     for (const o of this.monstersInRadius(x, y, 1.8)) {
       const dmg = this.rollPlayerDamage(0.6) + this.player.stats.fireDamage * 2;
-      this.damageMonster(o, dmg, { color: '#ff9a40', knockback: 0.2, from: { x, y } });
+      if (!this.damageMonster(o, dmg, { color: '#ff9a40', knockback: 0.2, from: { x, y } })) this.markElement(o, 'fire');
     }
   }
 
@@ -476,12 +507,14 @@ export class World extends Phaser.Events.EventEmitter {
     this.fx.shake(0.0025, 70);
     // 반사
     if (source && !source.dead && s.reflectPct > 0) {
-      this.damageMonster(source, amount * (s.reflectPct / 100), { color: '#c080ff' });
+      const refl = amount * (s.reflectPct / 100);
+      this.damageMonster(source, refl, { color: '#c080ff' });
+      if (this.hasRes('light_thorns')) this.healPlayer(refl * this.resParam('light_thorns', 'healPct') / 100);
     }
     // 서리 맹세: 피격 시 주변 빙결
     if (s.freezeOnHitChance > 0 && rng.chance(s.freezeOnHitChance / 100)) {
       this.fx.ring(p.x, p.y, 2.5, 0x8fd8ff, 400, true);
-      for (const m of this.monstersInRadius(p.x, p.y, 2.5)) if (!m.isBoss) { m.frozenUntil = this.time + 1.5; m.windup = 0; }
+      for (const m of this.monstersInRadius(p.x, p.y, 2.5)) this.freeze(m, 1.5);
     }
     // 분노(패시브): 피격 시 공격속도 중첩
     const rr = run.skills['rage'];

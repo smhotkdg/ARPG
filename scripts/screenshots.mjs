@@ -186,6 +186,28 @@ try {
     await sleep(200);
     await shot('v040-blacksmith-axe');
   }
+  if (which === 'v050' || which === 'all') {
+    await boot();
+    await enterGame();
+    const res = await ev(() => window.__debug.resonanceSetup());
+    console.log('active resonances:', JSON.stringify(res));
+    await sleep(900);
+    await shot('v050-resonance-banner');
+    await sleep(3000);
+    await ev(() => window.__debug.steamTest());
+    await sleep(260);
+    await shot('v050-steam-burst');
+    await page.keyboard.press('i'); await sleep(300);
+    const w = await page.locator('.equip-slot[data-slot="weapon"] .inv-item').first().boundingBox();
+    if (w) { await page.mouse.move(w.x + w.width / 2, w.y + w.height / 2); await sleep(250); await shot('v050-resonance-tooltip'); }
+    await page.keyboard.press('i'); await sleep(150);
+    await ev(() => window.__debug.codexDemo());
+    await sleep(300);
+    await shot('v050-codex-runewords');
+    await page.locator('.codex-tabs .town-tab').nth(1).click();
+    await sleep(200);
+    await shot('v050-codex-resonance');
+  }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }
   await browser.close();

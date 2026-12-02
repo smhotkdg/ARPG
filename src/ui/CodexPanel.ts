@@ -1,19 +1,23 @@
-// 룬워드 도감 (K) — 발견한 룬워드 + 고문서 조각 힌트
-import { getRune, RUNES, RUNEWORDS } from '../core/data';
-import { describeRange } from '../core/stats';
+// 도감 (K) — 룬워드 · 룬 공명 · 룬 사전 + 등록 수 마일스톤
+import { getRune, getRuneword, RUNES, RUNEWORDS } from '../core/data';
+import { describeEffect, describeRange } from '../core/stats';
 import { SLOT_NAMES } from '../core/types';
+import { codexCount, codexTotal, MILESTONES, nextMilestone, RESONANCES } from '../core/resonance';
 import { clear, el, toUi, uiRoot } from './dom';
 import { profile } from '../game/profile';
 import { tooltip, itemTooltipHtml } from './Tooltip';
 
+type Tab = 'runewords' | 'resonance' | 'runes';
+
 export class CodexPanel {
   readonly root: HTMLDivElement;
   private body: HTMLDivElement;
+  private tab: Tab = 'runewords';
   isOpen = false;
 
   constructor() {
     this.root = el('div', 'panel codex-panel centered', uiRoot());
-    el('h2', '', this.root, '룬워드 도감');
+    el('h2', '', this.root, '도감');
     const close = el('div', 'close', this.root, '✕');
     close.onclick = () => this.toggle(false);
     this.body = el('div', 'codex-body', this.root);
@@ -29,9 +33,38 @@ export class CodexPanel {
   render() {
     if (!this.isOpen) return;
     clear(this.body);
-    const found = RUNEWORDS.filter((rw) => profile.codex.includes(rw.id)).length;
-    el('div', 'codex-summary', this.body, `발견 <b>${found}</b> / ${RUNEWORDS.length} · 고문서 조각 누적 <b>${profile.fragments}</b>개 <span class="hint">(정예·보스가 드랍, 조각마다 미발견 룬워드 힌트 1단계 공개)</span>`);
-    const grid = el('div', 'codex-grid', this.body);
+    this.renderProgress();
+    const tabs = el('div', 'town-tabs codex-tabs', this.body);
+    const rwFound = RUNEWORDS.filter((rw) => profile.codex.includes(rw.id)).length;
+    for (const [id, label] of [['runewords', `룬워드 ${rwFound}/${RUNEWORDS.length}`], ['resonance', `룬 공명 ${profile.resonances.length}/${RESONANCES.length}`], ['runes', '룬 사전']] as [Tab, string][]) {
+      const t = el('div', `town-tab ${this.tab === id ? 'on' : ''}`, tabs, label);
+      t.onclick = () => { this.tab = id; this.render(); };
+    }
+    const page = el('div', 'codex-page', this.body);
+    if (this.tab === 'runewords') this.renderRunewords(page);
+    else if (this.tab === 'resonance') this.renderResonance(page);
+    else this.renderRunes(page);
+  }
+
+  /** 상단: 등록 수 진행 바 + 다음 보상 */
+  private renderProgress() {
+    const n = codexCount(profile), total = codexTotal();
+    const next = nextMilestone(profile);
+    const box = el('div', 'codex-progress', this.body);
+    const bar = el('div', 'cp-bar', box);
+    el('div', 'cp-fill', bar).style.width = `${(n / total) * 100}%`;
+    for (const m of MILESTONES) {
+      const tick = el('div', `cp-tick ${n >= m.count ? 'on' : ''}`, bar);
+      tick.style.left = `${(m.count / total) * 100}%`;
+      tick.title = `${m.count}종: ${m.text}`;
+    }
+    el('div', 'cp-text', box, `등록 <b>${n}</b> / ${total} (룬워드 + 공명) · 고문서 조각 누적 <b>${profile.fragments}</b> · ` +
+      (next ? `다음 보상 <b>${next.count}종</b>: ${next.text}` : '<b>모든 보상 해금</b>'));
+  }
+
+  private renderRunewords(page: HTMLElement) {
+    el('div', 'hint codex-note', page, '정예·보스가 드랍하는 고문서 조각마다 미발견 룬워드 힌트가 1단계 공개됩니다 (룬워드를 다 알면 공명 힌트).');
+    const grid = el('div', 'codex-grid', page);
     for (const rw of RUNEWORDS) {
       const known = profile.codex.includes(rw.id);
       const lvl = known ? 3 : profile.hints[rw.id] ?? 0;
@@ -51,10 +84,34 @@ export class CodexPanel {
         el('div', 'cc-desc', card, rw.description);
       }
     }
-    el('div', 'codex-sub', this.body, '룬 사전');
-    const runes = el('div', 'rune-dict', this.body);
-    for (const r of RUNES.filter((x) => x.inPrototype)) {
-      const chip = el('div', 'rune-dict-item', runes, `<span class="g">${r.glyph}</span><span>${r.name}</span>`);
+  }
+
+  private renderResonance(page: HTMLElement) {
+    el('div', 'hint codex-note', page, '두 룬워드를 동시에 착용하면 공명이 일어납니다. 처음 발동하면 도감에 등록됩니다.');
+    const grid = el('div', 'codex-grid', page);
+    for (const r of RESONANCES) {
+      const known = profile.resonances.includes(r.id);
+      const lvl = known ? 2 : profile.resonanceHints[r.id] ?? 0;
+      const card = el('div', `codex-card res ${known ? 'known' : ''}`, grid);
+      el('div', 'cc-name', card, known ? `◈ ${r.name}` : '◇ ???');
+      const dots = [0, 1].map((i) => `<span class="dot ${i < lvl ? 'on' : ''}"></span>`).join('');
+      el('div', 'cc-dots', card, known ? '<span class="cc-found">✦ 발견</span>' : `힌트 ${dots}`);
+      const lines = el('div', 'cc-lines', card);
+      const rwName = (id: string) => (profile.codex.includes(id) ? getRuneword(id).name : `${getRuneword(id).name}`);
+      lines.innerHTML = `<div class="cc-line ${lvl >= 1 ? '' : 'locked'}"><span>룬워드 1</span><b>${lvl >= 1 ? rwName(r.runewords[0]) : '🔒 ???'}</b></div>` +
+        `<div class="cc-line ${lvl >= 2 ? '' : 'locked'}"><span>룬워드 2</span><b>${lvl >= 2 ? rwName(r.runewords[1]) : '🔒 ???'}</b></div>`;
+      if (known) {
+        const eff = el('div', 'cc-eff', card);
+        for (const e of r.effects) el('div', '', eff, describeEffect(e));
+        el('div', 'cc-desc', card, r.description);
+      }
+    }
+  }
+
+  private renderRunes(page: HTMLElement) {
+    const runes = el('div', 'rune-dict', page);
+    for (const r of RUNES) {
+      const chip = el('div', `rune-dict-item t-${r.tier}`, runes, `<span class="g">${r.glyph}</span><span>${r.name}</span>`);
       chip.addEventListener('mouseenter', (e) => { const p = toUi(e.clientX, e.clientY); tooltip.show(itemTooltipHtml({ kind: 'rune', uid: -1, runeId: r.id }), p.x, p.y); });
       chip.addEventListener('mouseleave', () => tooltip.hide());
     }

@@ -8,6 +8,8 @@ import { SLOT_NAMES } from '../core/types';
 import { RARITY_CSS } from '../view/textures';
 import { el, escapeHtml, uiRoot } from './dom';
 import { run } from '../game/RunState';
+import { profile } from '../game/profile';
+import { resonancesOf } from '../core/resonance';
 
 const TIER_NAMES = { lesser: '하급', middle: '중급', greater: '상급' } as const;
 
@@ -66,6 +68,18 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
       h.push(`<div class="tt-mod rw ${v >= hi ? 'max' : ''}">${describeEffect({ stat: e.stat, value: v })} <span class="tt-range">[${range}]</span></div>`);
     });
     if (perfect) h.push(`<div class="tt-perfect">✦ 완벽 ✦</div>`);
+    // 룬 공명
+    const eq = opts.equipment ?? run.equipment;
+    const worn = new Set(Object.values(eq).map((x) => x?.runeword).filter(Boolean));
+    for (const r of resonancesOf(rw.id)) {
+      const other = r.runewords.find((x) => x !== rw.id)!;
+      const active = worn.has(rw.id) && worn.has(other) && Object.values(eq).some((x) => x?.uid === item.uid);
+      const known = profile.resonances.includes(r.id);
+      const hint = profile.resonanceHints[r.id] ?? 0;
+      if (active) h.push(`<div class="tt-res on">◈ 공명 활성: ${r.name} — ${r.description}</div>`);
+      else if (known) h.push(`<div class="tt-res">◇ 공명: ${r.name} (+ ${getRuneword(other).name})</div>`);
+      else if (hint > 0) h.push(`<div class="tt-res">◇ 미지의 공명이 있다…</div>`);
+    }
   }
   if (opts.compare) {
     const eq = opts.equipment ?? run.equipment;

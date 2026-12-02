@@ -64,11 +64,11 @@ describe('도감 · 고문서 조각', () => {
     expect(d.runewordId).not.toBe(a.runewordId);
     expect(d.level).toBe(1);
   });
-  it('발견한 룬워드는 힌트 대상에서 제외, 모두 알면 null', () => {
+  it('발견한 룬워드는 힌트 대상에서 제외, 모두 알면 룬워드 힌트 없음', () => {
     const p = defaultProfile();
     for (const rw of RUNEWORDS) expect(discoverRuneword(p, rw.id)).toBe(true);
     expect(discoverRuneword(p, 'ember')).toBe(false);
-    expect(addFragment(p)).toBeNull();
+    expect(addFragment(p)?.runewordId).toBeUndefined();   // v0.5.0: 룬워드를 다 알면 공명 힌트로 넘어간다 (resonance.test.ts)
   });
 });
 
