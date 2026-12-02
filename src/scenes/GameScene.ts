@@ -280,6 +280,8 @@ export class GameScene extends Phaser.Scene {
       this.world.fx.floatingText(p.x, p.y, p.view.height + 20, 'LEVEL UP!', '#ffe14a', 22);
       this.world.fx.ring(p.x, p.y, 1.6, 0xffe14a, 500, true);
       this.world.markStatsDirty();
+      this.world.refreshStats();
+      p.hp = p.maxHp; p.mana = p.stats.maxMana;   // 레벨업 시 완전 회복
       playSfx('levelUp');
     }
   }

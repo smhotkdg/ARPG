@@ -68,7 +68,7 @@ export class TownScene extends Phaser.Scene {
   private render() {
     const root = this.root;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 프로토타입 v0.1.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 프로토타입 v0.1.2</small>');
     const panel = el('div', 'panel town-panel centered', root);
     el('h2', '', panel, '거점 — 묘지기의 야영지');
     el('div', 'town-sub hint', panel, `런 ${profile.stats.runs}회 · 보스 처치 ${profile.stats.bossKills}회 · 사망 ${profile.stats.deaths}회 · 룬워드 도감 ${profile.codex.length}/4`);
@@ -114,9 +114,15 @@ export class TownScene extends Phaser.Scene {
     const btns = el('div', 'town-btns', panel);
     const codexBtn = el('button', 'btn', btns, '룬워드 도감 (K)');
     codexBtn.onclick = () => this.codex.toggle();
+    const action = profile.settings.controlMode === 'action';
+    const modeBtn = el('button', 'btn', btns, `조작: ${action ? '액션 (WASD)' : '클래식 (클릭)'} ⇄`);
+    modeBtn.title = '액션: WASD 이동 + 좌클릭 유지로 커서 방향 연속 공격 / 클래식: 디아블로식 클릭 이동·공격';
+    modeBtn.onclick = () => { profile.settings.controlMode = action ? 'classic' : 'action'; persist(); playSfx('ui'); this.render(); };
     const go = el('button', 'btn go', btns, '출발 — 1막: 묘지 ▶');
     go.onclick = () => this.depart();
-    el('div', 'hint town-help', panel, '조작: 좌클릭 이동/공격 · Q/W/E/R 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름 · Esc 닫기');
+    el('div', 'hint town-help', panel, action
+      ? '조작: WASD 이동 · 좌클릭(유지) 커서 방향 공격 3타 콤보 · Space 구르기 · Q/E/R/F 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름'
+      : '조작: 좌클릭 이동/공격 · Space 구르기 · Q/W/E/R 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름 · Esc 닫기');
   }
 
   private attachRuneTooltip(node: HTMLElement, runeId: string) {

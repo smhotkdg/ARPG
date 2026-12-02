@@ -6,6 +6,7 @@ import { clear, el, uiRoot } from './dom';
 import type { World } from '../game/World';
 import type { PlayerController } from '../game/PlayerController';
 import { run } from '../game/RunState';
+import { isActionMode, SKILL_KEYS } from '../game/PlayerController';
 
 export const SKILL_GLYPH: Record<string, string> = {
   bash: '⚒', whirlwind: '❂', leap: '⤒', battle_cry: '✶', shield_charge: '⛨', earthquake: '≋', rend: '✂', rage: '♨',
@@ -23,6 +24,8 @@ export class Hud {
   private target: HTMLDivElement; private targetName: HTMLDivElement; private targetFill: HTMLDivElement;
   private boss: HTMLDivElement; private bossFill: HTMLDivElement; private bossName: HTMLDivElement;
   private info: HTMLDivElement;
+  private dashBox: HTMLDivElement;
+  private dashCd: HTMLDivElement;
   private buffs: HTMLDivElement;
   private skillRow: HTMLDivElement;
   mapName = '';
@@ -41,13 +44,16 @@ export class Hud {
     this.xpText = el('div', 'xp-text', xp);
     this.skillRow = el('div', 'skill-row', mid);
     const lmb = el('div', 'skill-slot lmb', this.skillRow, '<div class="sk-glyph">⚔</div><div class="sk-key">좌클릭</div>');
-    lmb.title = '기본 공격';
-    for (const k of ['Q', 'W', 'E', 'R']) {
+    lmb.title = '기본 공격 (3타 콤보, 부채꼴 범위)';
+    for (const k of SKILL_KEYS[isActionMode() ? 'action' : 'classic']) {
       const box = el('div', 'skill-slot', this.skillRow);
       const cd = el('div', 'sk-cd', box);
       this.slots.push({ box, cd, id: '__init__' });
       box.dataset.key = k;
     }
+    this.dashBox = el('div', 'skill-slot dash', this.skillRow, '<div class="sk-glyph">»</div><div class="sk-key">Space</div>');
+    this.dashBox.title = '회피 구르기 (무적)';
+    this.dashCd = el('div', 'sk-cd', this.dashBox);
     this.buffs = el('div', 'buff-row', mid);
     const mpOrb = el('div', 'orb orb-mp', bar);
     this.mpFill = el('div', 'orb-fill', mpOrb);
@@ -93,8 +99,8 @@ export class Hud {
   /** 스킬 사용(성공: 반짝임 / 실패: 흔들림) */
   pulseSlot(id: string, fail = false) {
     const i = run.slots.indexOf(id);
-    if (i < 0) return;
-    const box = this.slots[i].box;
+    if (i < 0 && id !== '__dash') return;
+    const box = id === '__dash' ? this.dashBox : this.slots[i].box;
     const cls = fail ? 'sk-fail' : 'sk-cast';
     box.classList.remove('sk-cast', 'sk-fail');
     void box.offsetWidth;
@@ -124,6 +130,8 @@ export class Hud {
       s.cd.style.background = r > 0 ? `conic-gradient(rgba(0,0,0,0.72) ${r * 360}deg, transparent 0)` : 'transparent';
       s.box.classList.toggle('no-mana', (def.mana ?? 0) > p.mana);
     });
+    const dl = p.dashCd - w.time;
+    this.dashCd.style.background = dl > 0 ? `conic-gradient(rgba(0,0,0,0.72) ${(dl / 1.1) * 360}deg, transparent 0)` : 'transparent';
     // 버프
     const buffHtml: string[] = [];
     for (const b of p.buffs) buffHtml.push(`<span class="buff">함성 ${Math.ceil(b.until - w.time)}s</span>`);

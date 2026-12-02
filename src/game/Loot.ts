@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { depthOf, tileToScreen, type Vec } from '../core/iso';
 import { itemColorKey, itemDisplayName, type Drop } from '../core/items';
 import { rng } from '../core/rng';
+import { DROPTABLES } from '../core/data';
 import { RARITY_COLORS, RARITY_CSS } from '../view/textures';
 import { ensureIconTexture } from '../view/icons';
 import { FX_DEPTH } from '../view/fx';
@@ -66,6 +67,7 @@ export class LootManager {
         break;
       }
       case 'gold': tex = 'gold'; text = `${drop.amount} 골드`; color = '#e8d070'; notable = true; break;
+      case 'globe': tex = 'globe'; text = ''; color = '#ff6060'; notable = false; break;
       default: tex = 'fragment'; text = '고문서 조각'; color = '#e0c890'; notable = true;
     }
     const p = tileToScreen(at.x, at.y);
@@ -98,6 +100,11 @@ export class LootManager {
     this.dirty = true;
     const d = gi.drop;
     if (d.type === 'gold') { playSfx('gold'); return; }
+    if (d.type === 'globe') {
+      gi.extras.push(this.scene.add.image(gi.sprite.x, gi.sprite.y, 'glow').setTint(0xff3030).setBlendMode(Phaser.BlendModes.ADD).setDepth(gi.sprite.depth - 0.1).setScale(0.8));
+      this.scene.tweens.add({ targets: gi.sprite, y: gi.sprite.y - 6, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      return;
+    }
     playSfx('drop');
     // 희귀 등급 이상 + 룬 → 빛기둥
     if (colorKey && ['rare', 'unique', 'rune', 'runeword'].includes(colorKey)) {
@@ -118,10 +125,12 @@ export class LootManager {
   /** 화면 좌표 아래의 바닥 아이템 (라벨 우선) */
   itemAtScreen(sx: number, sy: number): GroundItem | null {
     for (const gi of this.items) {
+      if (gi.drop.type === 'globe') continue;
       if (gi.label.visible && gi.label.getBounds().contains(sx, sy)) return gi;
     }
     let best: GroundItem | null = null, bd = 18 * 18;
     for (const gi of this.items) {
+      if (gi.drop.type === 'globe') continue;
       const dx = gi.sprite.x - sx, dy = gi.sprite.y - sy; const d = dx * dx + dy * dy;
       if (d < bd) { bd = d; best = gi; }
     }
@@ -140,6 +149,15 @@ export class LootManager {
     // 골드 자동 줍기
     const p = this.w.player;
     for (const gi of [...this.items]) {
+      if (gi.drop.type === 'globe' && gi.landed && Math.hypot(gi.x - p.x, gi.y - p.y) < 1.1 && !p.dead) {
+        const heal = Math.round(p.maxHp * DROPTABLES.healthGlobe.healPct / 100);
+        this.w.healPlayer(heal);
+        this.w.fx.floatingText(p.x, p.y, p.view.height, `+${heal}`, '#60ff60', 16);
+        this.w.fx.ring(p.x, p.y, 1, 0xff4040, 300, true);
+        playSfx('pickup');
+        this.remove(gi);
+        continue;
+      }
       if (gi.drop.type === 'gold' && gi.landed && Math.hypot(gi.x - p.x, gi.y - p.y) < 1.0) {
         this.w.emit('goldPicked', gi.drop.amount);
         this.w.fx.floatingText(gi.x, gi.y, 10, `+${gi.drop.amount}`, '#e8d070', 13);
@@ -155,7 +173,7 @@ export class LootManager {
     const placed: Phaser.Geom.Rectangle[] = [];
     const sorted = [...this.items].sort((a, b) => b.sprite.y - a.sprite.y);
     for (const gi of sorted) {
-      const show = gi.landed && (this.altHeld || gi.notable || gi === this.hovered);
+      const show = gi.drop.type !== 'globe' && gi.landed && (this.altHeld || gi.notable || gi === this.hovered);
       gi.label.setVisible(show);
       if (!show) continue;
       const p = tileToScreen(gi.x, gi.y);

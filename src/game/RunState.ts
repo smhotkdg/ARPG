@@ -11,7 +11,7 @@ export class RunState {
   slots: (string | null)[] = [SKILL_CONFIG.startingSkill, null, null, null];
   hp = -1;    // -1: 최대치로 시작
   mana = -1;
-  equipment: Equipment = { weapon: createItem('short_sword', 'normal'), helm: null, armor: null, shield: null, gloves: null };
+  equipment: Equipment = { weapon: createItem('short_sword', 'normal'), helm: null, armor: createItem('quilted_armor', 'normal'), shield: createItem('buckler', 'normal'), gloves: null };
   inventory = new Inventory(10, 6);
   kills = 0;
   gold = 0;

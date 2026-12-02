@@ -34,7 +34,7 @@ export const SKILL_CONFIG = {
 
 export interface DropCategoryDef {
   itemChance: number; itemCount: number; goldChance: number; gold: [number, number]; runeChance: number;
-  fragmentChance: number; guaranteedRunes?: string[]; extraLesserRunes?: number; minRarity?: Rarity;
+  fragmentChance: number; healthGlobeChance?: number; guaranteedRunes?: string[]; extraLesserRunes?: number; minRarity?: Rarity;
 }
 export const DROPTABLES = droptablesJson as unknown as {
   rarity: Record<Rarity, number>;
@@ -43,6 +43,7 @@ export const DROPTABLES = droptablesJson as unknown as {
   affixCount: { magic: [number, number]; rare: [number, number] };
   categories: Record<DropCategory, DropCategoryDef>;
   runeWeights: Record<string, number>;
+  healthGlobe: { healPct: number };
 };
 
 const byId = <T extends { id: string }>(arr: T[]) => new Map(arr.map((x) => [x.id, x]));

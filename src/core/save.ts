@@ -11,10 +11,13 @@ export interface Profile {
   fragments: number;                      // 누적 고문서 조각
   pouch: string[];                        // 다음 출발 때 가져갈 룬 (최대 3, 창고에서 빠진 상태)
   stats: { runs: number; bossKills: number; deaths: number };
+  settings: { controlMode: ControlMode };
 }
+/** action: WASD 이동 + 마우스 조준 공격 / classic: 클릭 이동·클릭 공격(디아블로식) */
+export type ControlMode = 'action' | 'classic';
 
 export function defaultProfile(): Profile {
-  return { version: 1, runeStorage: {}, codex: [], hints: {}, fragments: 0, pouch: [], stats: { runs: 0, bossKills: 0, deaths: 0 } };
+  return { version: 1, runeStorage: {}, codex: [], hints: {}, fragments: 0, pouch: [], stats: { runs: 0, bossKills: 0, deaths: 0 }, settings: { controlMode: 'action' } };
 }
 
 type KV = Pick<Storage, 'getItem' | 'setItem'>;
@@ -26,7 +29,7 @@ export function loadProfile(kv: KV | null = storage()): Profile {
     if (!raw) return defaultProfile();
     const p = JSON.parse(raw) as Partial<Profile>;
     const d = defaultProfile();
-    return { ...d, ...p, stats: { ...d.stats, ...(p.stats ?? {}) }, version: 1 };
+    return { ...d, ...p, stats: { ...d.stats, ...(p.stats ?? {}) }, settings: { ...d.settings, ...(p.settings ?? {}) }, version: 1 };
   } catch { return defaultProfile(); }
 }
 export function saveProfile(p: Profile, kv: KV | null = storage()) {

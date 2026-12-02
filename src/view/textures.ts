@@ -94,6 +94,11 @@ export function generateTextures(scene: Phaser.Scene) {
     g.fillStyle(0xa58e55); g.fillRect(4, 3, 16, 3); g.fillRect(4, 18, 16, 3);
     g.fillStyle(0x5a4a2a); g.fillRect(7, 9, 10, 1); g.fillRect(7, 12, 8, 1); g.fillRect(7, 15, 9, 1);
   });
+  bake(scene, 'globe', 22, 22, (g) => {
+    g.fillStyle(0xff2020, 0.25); g.fillCircle(11, 11, 11);
+    g.fillStyle(0xd01818); g.fillCircle(11, 11, 7.5);
+    g.fillStyle(0xff7a6a); g.fillCircle(9, 8.5, 3);
+  });
   bake(scene, 'gold', 20, 12, (g) => {
     g.fillStyle(0x8a6a10); g.fillEllipse(10, 8, 18, 7);
     g.fillStyle(0xf2c537); g.fillEllipse(8, 6, 9, 5); g.fillEllipse(13, 7, 8, 4);

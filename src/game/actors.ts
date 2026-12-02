@@ -22,7 +22,7 @@ export class Actor {
 }
 
 export type PlayerAction =
-  | { kind: 'basic'; target: Monster }
+  | { kind: 'basic'; target: Monster | null; dir: Vec }
   | { kind: 'skill'; skillId: string; target: Monster | null; point: Vec };
 
 export interface Swing { t: number; total: number; impactAt: number; impacted: boolean; action: PlayerAction }
@@ -42,6 +42,9 @@ export class Player extends Actor {
   skillCd: Record<string, number> = {};
   repathT = 0;
   invulnUntil = 0;
+  combo = 0;          // 기본 공격 콤보 단계 (0,1,2)
+  comboUntil = 0;     // 이 시간까지 다음 공격이 이어지면 콤보 유지
+  dashCd = 0;         // 회피 구르기 재사용 시각
 }
 
 export class Monster extends Actor {

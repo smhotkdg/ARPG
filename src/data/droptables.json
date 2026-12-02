@@ -1,16 +1,109 @@
 {
-  "_comment": "등급 확률(%), 소켓 확률, 룬 확률. category: normal|swarm|elite|goblin|boss. magicFind는 마법 이상 가중치에 (1+MF/100) 배.",
-  "rarity": { "normal": 68, "magic": 24, "rare": 6.5, "unique": 1.5 },
-  "rarityEmpowered": { "normal": 56, "magic": 31, "rare": 10, "unique": 3 },
-  "socket": { "chance": 0.15, "min": 2 },
-  "affixCount": { "magic": [1, 2], "rare": [3, 6] },
-  "categories": {
-    "normal": { "itemChance": 0.16, "itemCount": 1, "goldChance": 0.25, "gold": [3, 12], "runeChance": 0.012, "fragmentChance": 0 },
-    "swarm":  { "itemChance": 0.04, "itemCount": 1, "goldChance": 0.08, "gold": [1, 5], "runeChance": 0.012, "fragmentChance": 0 },
-    "elite":  { "itemChance": 1, "itemCount": 2, "goldChance": 1, "gold": [20, 45], "runeChance": 0.08, "fragmentChance": 0.35 },
-    "goblin": { "itemChance": 1, "itemCount": 3, "goldChance": 1, "gold": [80, 160], "runeChance": 1, "fragmentChance": 0 },
-    "boss":   { "itemChance": 1, "itemCount": 4, "goldChance": 1, "gold": [150, 260], "runeChance": 1, "fragmentChance": 1,
-                "guaranteedRunes": ["isa"], "extraLesserRunes": 1, "minRarity": "magic" }
+  "_comment": "등급 확률(%), 소켓 확률, 룬 확률. category: normal|swarm|elite|goblin|boss. magicFind는 마법 이상 가중치에 (1+MF/100) 배. healthGlobeChance: 체력 구슬 드랍 확률(밟으면 최대 체력 healthGlobe.healPct% 회복).",
+  "rarity": {
+    "normal": 68,
+    "magic": 24,
+    "rare": 6.5,
+    "unique": 1.5
   },
-  "runeWeights": { "fehu": 16, "uruz": 15, "thurisaz": 14, "ansuz": 13, "raidho": 12, "kenaz": 11, "gebo": 10, "wunjo": 9 }
+  "rarityEmpowered": {
+    "normal": 56,
+    "magic": 31,
+    "rare": 10,
+    "unique": 3
+  },
+  "socket": {
+    "chance": 0.15,
+    "min": 2
+  },
+  "affixCount": {
+    "magic": [
+      1,
+      2
+    ],
+    "rare": [
+      3,
+      6
+    ]
+  },
+  "categories": {
+    "normal": {
+      "itemChance": 0.16,
+      "itemCount": 1,
+      "goldChance": 0.25,
+      "gold": [
+        3,
+        12
+      ],
+      "runeChance": 0.012,
+      "fragmentChance": 0,
+      "healthGlobeChance": 0.2
+    },
+    "swarm": {
+      "itemChance": 0.04,
+      "itemCount": 1,
+      "goldChance": 0.08,
+      "gold": [
+        1,
+        5
+      ],
+      "runeChance": 0.012,
+      "fragmentChance": 0,
+      "healthGlobeChance": 0.08
+    },
+    "elite": {
+      "itemChance": 1,
+      "itemCount": 2,
+      "goldChance": 1,
+      "gold": [
+        20,
+        45
+      ],
+      "runeChance": 0.08,
+      "fragmentChance": 0.35,
+      "healthGlobeChance": 1
+    },
+    "goblin": {
+      "itemChance": 1,
+      "itemCount": 3,
+      "goldChance": 1,
+      "gold": [
+        80,
+        160
+      ],
+      "runeChance": 1,
+      "fragmentChance": 0,
+      "healthGlobeChance": 1
+    },
+    "boss": {
+      "itemChance": 1,
+      "itemCount": 4,
+      "goldChance": 1,
+      "gold": [
+        150,
+        260
+      ],
+      "runeChance": 1,
+      "fragmentChance": 1,
+      "guaranteedRunes": [
+        "isa"
+      ],
+      "extraLesserRunes": 1,
+      "minRarity": "magic",
+      "healthGlobeChance": 1
+    }
+  },
+  "runeWeights": {
+    "fehu": 16,
+    "uruz": 15,
+    "thurisaz": 14,
+    "ansuz": 13,
+    "raidho": 12,
+    "kenaz": 11,
+    "gebo": 10,
+    "wunjo": 9
+  },
+  "healthGlobe": {
+    "healPct": 30
+  }
 }

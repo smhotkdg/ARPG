@@ -84,7 +84,8 @@ export type Drop =
   | { type: 'item'; item: EquipItem }
   | { type: 'rune'; item: RuneItem }
   | { type: 'gold'; amount: number }
-  | { type: 'fragment' };
+  | { type: 'fragment' }
+  | { type: 'globe' };
 
 export interface DropContext { magicFind?: number; goldFind?: number; empowered?: boolean }
 
@@ -104,6 +105,7 @@ export function rollDrops(rng: Rng, category: DropCategory, ctx: DropContext = {
     out.push({ type: 'gold', amount });
   }
   if (c.fragmentChance > 0 && rng.chance(c.fragmentChance)) out.push({ type: 'fragment' });
+  if (c.healthGlobeChance && rng.chance(c.healthGlobeChance)) out.push({ type: 'globe' });
   return out;
 }
 
