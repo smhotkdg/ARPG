@@ -23,7 +23,7 @@ export function populateField(w: World) {
     const id = rng.weighted(cfg.weights as Record<string, number>);
     const def = getMonster(id);
     const size = def.groupSize ? rng.int(def.groupSize[0], def.groupSize[1]) : rng.int(cfg.packSize[0], cfg.packSize[1]);
-    const eliteIdx = id !== 'bat' && rng.chance(cfg.eliteChance) ? 0 : -1;
+    const eliteIdx = id !== 'scarab_swarm' && rng.chance(cfg.eliteChance) ? 0 : -1;
     const prefix = eliteIdx >= 0 ? w.randomElitePrefix() : null;
     for (let k = 0; k < size; k++) {
       const at = { x: center.x + rng.range(-1.5, 1.5), y: center.y + rng.range(-1.5, 1.5) };
@@ -34,6 +34,6 @@ export function populateField(w: World) {
   if (rng.chance(cfg.goblinChance)) {
     const room = rng.pick(rooms.slice(1));
     const at = room && randomIn(w, room);
-    if (at) w.spawnMonster('treasure_goblin', at);
+    if (at) w.spawnMonster('tomb_robber', at);
   }
 }

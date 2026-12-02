@@ -1,12 +1,12 @@
 {
-  "_comment": "부위별 베이스 아이템. w/h는 인벤토리 칸 크기. stats는 기본 스탯(공통 스탯 키). qualities: 베이스 품질 4단계 — chance(가중치 %), statMul(기본 스탯 배율), socketBonus(최대 소켓 +), rwFloor(룬워드 수치 굴림 하한: 범위의 이 비율 이상). weaponTypes: 무기 종류(대검·망치·창·검·활) — twoHanded(방패 불가), tag(melee/ranged), mains(주력 스킬 후보 가중치). 무기 베이스는 weaponType으로 종류를 가리킨다.",
+  "_comment": "부위별 베이스 (v0.8.0 원정대 장비). shield 슬롯은 표시 이름 \"보조구\": 방패류는 방어, 랜턴류는 방어가 낮은 대신 lanternSlow(반경 타일 안 몬스터 둔화). w/h=인벤토리 칸. qualities: 베이스 품질 4단계. weaponTypes: 무기 종류(벌목도·발굴 곡괭이·쇠지렛대/작살·마체테·리볼버/엽총) — twoHanded, tag, mains(주력 후보 가중치).",
   "bases": [
     {
-      "id": "short_sword",
-      "name": "짧은 검",
+      "id": "rusty_machete",
+      "name": "녹슨 마체테",
       "slot": "weapon",
-      "weaponType": "sword",
-      "icon": "sword",
+      "weaponType": "machete",
+      "icon": "machete",
       "w": 1,
       "h": 3,
       "maxSockets": 2,
@@ -26,11 +26,11 @@
       ]
     },
     {
-      "id": "broad_sword",
-      "name": "넓은 검",
+      "id": "field_machete",
+      "name": "야전 마체테",
       "slot": "weapon",
-      "weaponType": "sword",
-      "icon": "sword",
+      "weaponType": "machete",
+      "icon": "machete",
       "w": 1,
       "h": 3,
       "maxSockets": 3,
@@ -50,11 +50,11 @@
       ]
     },
     {
-      "id": "knight_sword",
-      "name": "기사의 검",
+      "id": "officers_sabre",
+      "name": "장교용 군도",
       "slot": "weapon",
-      "weaponType": "sword",
-      "icon": "sword",
+      "weaponType": "machete",
+      "icon": "sabre",
       "w": 1,
       "h": 3,
       "maxSockets": 4,
@@ -74,11 +74,11 @@
       ]
     },
     {
-      "id": "claymore",
-      "name": "클레이모어",
+      "id": "rusty_cleaver",
+      "name": "녹슨 벌목도",
       "slot": "weapon",
-      "weaponType": "greatsword",
-      "icon": "greatsword",
+      "weaponType": "cleaver",
+      "icon": "cleaver",
       "w": 2,
       "h": 3,
       "maxSockets": 4,
@@ -98,11 +98,11 @@
       ]
     },
     {
-      "id": "grand_blade",
-      "name": "대형 검",
+      "id": "great_cleaver",
+      "name": "대형 벌목도",
       "slot": "weapon",
-      "weaponType": "greatsword",
-      "icon": "greatsword",
+      "weaponType": "cleaver",
+      "icon": "cleaver",
       "w": 2,
       "h": 3,
       "maxSockets": 5,
@@ -122,11 +122,11 @@
       ]
     },
     {
-      "id": "flanged_mace",
-      "name": "날 선 철퇴",
+      "id": "hand_pick",
+      "name": "손 곡괭이",
       "slot": "weapon",
-      "weaponType": "hammer",
-      "icon": "mace",
+      "weaponType": "pickaxe",
+      "icon": "pickaxe",
       "w": 1,
       "h": 3,
       "maxSockets": 3,
@@ -146,11 +146,11 @@
       ]
     },
     {
-      "id": "war_axe",
-      "name": "전투 망치",
+      "id": "dig_pickaxe",
+      "name": "원정대 곡괭이",
       "slot": "weapon",
-      "weaponType": "hammer",
-      "icon": "mace",
+      "weaponType": "pickaxe",
+      "icon": "pickaxe",
       "w": 2,
       "h": 3,
       "maxSockets": 4,
@@ -170,11 +170,11 @@
       ]
     },
     {
-      "id": "maul",
-      "name": "대형 망치",
+      "id": "great_pickaxe",
+      "name": "대형 곡괭이",
       "slot": "weapon",
-      "weaponType": "hammer",
-      "icon": "mace",
+      "weaponType": "pickaxe",
+      "icon": "pickaxe",
       "w": 2,
       "h": 3,
       "maxSockets": 5,
@@ -194,11 +194,11 @@
       ]
     },
     {
-      "id": "short_spear",
-      "name": "짧은 창",
+      "id": "crowbar",
+      "name": "쇠지렛대",
       "slot": "weapon",
-      "weaponType": "spear",
-      "icon": "spear",
+      "weaponType": "harpoon",
+      "icon": "crowbar",
       "w": 1,
       "h": 3,
       "maxSockets": 3,
@@ -218,11 +218,11 @@
       ]
     },
     {
-      "id": "pike",
-      "name": "장창",
+      "id": "harpoon",
+      "name": "작살",
       "slot": "weapon",
-      "weaponType": "spear",
-      "icon": "spear",
+      "weaponType": "harpoon",
+      "icon": "harpoon",
       "w": 1,
       "h": 3,
       "maxSockets": 4,
@@ -242,11 +242,11 @@
       ]
     },
     {
-      "id": "halberd",
-      "name": "미늘창",
+      "id": "whaling_harpoon",
+      "name": "포경 작살",
       "slot": "weapon",
-      "weaponType": "spear",
-      "icon": "spear",
+      "weaponType": "harpoon",
+      "icon": "harpoon",
       "w": 2,
       "h": 3,
       "maxSockets": 5,
@@ -266,11 +266,11 @@
       ]
     },
     {
-      "id": "short_bow",
-      "name": "짧은 활",
+      "id": "six_shooter",
+      "name": "6연발 리볼버",
       "slot": "weapon",
-      "weaponType": "bow",
-      "icon": "bow",
+      "weaponType": "firearm",
+      "icon": "revolver",
       "w": 1,
       "h": 3,
       "maxSockets": 3,
@@ -290,11 +290,11 @@
       ]
     },
     {
-      "id": "long_bow",
-      "name": "장궁",
+      "id": "lever_rifle",
+      "name": "레버식 소총",
       "slot": "weapon",
-      "weaponType": "bow",
-      "icon": "bow",
+      "weaponType": "firearm",
+      "icon": "rifle",
       "w": 1,
       "h": 3,
       "maxSockets": 4,
@@ -314,11 +314,11 @@
       ]
     },
     {
-      "id": "war_bow",
-      "name": "전쟁 활",
+      "id": "double_shotgun",
+      "name": "쌍발 엽총",
       "slot": "weapon",
-      "weaponType": "bow",
-      "icon": "bow",
+      "weaponType": "firearm",
+      "icon": "shotgun",
       "w": 2,
       "h": 3,
       "maxSockets": 5,
@@ -338,10 +338,10 @@
       ]
     },
     {
-      "id": "leather_cap",
-      "name": "가죽 모자",
+      "id": "miners_cap",
+      "name": "광부 모자",
       "slot": "helm",
-      "icon": "cap",
+      "icon": "minercap",
       "w": 2,
       "h": 2,
       "maxSockets": 2,
@@ -353,10 +353,10 @@
       ]
     },
     {
-      "id": "iron_helm",
-      "name": "철 투구",
+      "id": "pith_helmet",
+      "name": "피스 헬멧",
       "slot": "helm",
-      "icon": "helm",
+      "icon": "pith",
       "w": 2,
       "h": 2,
       "maxSockets": 3,
@@ -368,10 +368,10 @@
       ]
     },
     {
-      "id": "great_helm",
-      "name": "대형 투구",
+      "id": "leaders_pith",
+      "name": "원정대장 피스 헬멧",
       "slot": "helm",
-      "icon": "greathelm",
+      "icon": "pith2",
       "w": 2,
       "h": 2,
       "maxSockets": 3,
@@ -383,10 +383,10 @@
       ]
     },
     {
-      "id": "quilted_armor",
-      "name": "누빈 갑옷",
+      "id": "khaki_coveralls",
+      "name": "카키 작업복",
       "slot": "armor",
-      "icon": "robe",
+      "icon": "khaki",
       "w": 2,
       "h": 3,
       "maxSockets": 3,
@@ -398,10 +398,10 @@
       ]
     },
     {
-      "id": "chain_mail",
-      "name": "사슬 갑옷",
+      "id": "leather_vest",
+      "name": "가죽 조끼",
       "slot": "armor",
-      "icon": "chain",
+      "icon": "vest",
       "w": 2,
       "h": 3,
       "maxSockets": 4,
@@ -413,10 +413,10 @@
       ]
     },
     {
-      "id": "plate_cuirass",
-      "name": "판금 흉갑",
+      "id": "canvas_duster",
+      "name": "방수 캔버스 외투",
       "slot": "armor",
-      "icon": "plate",
+      "icon": "duster",
       "w": 2,
       "h": 3,
       "maxSockets": 5,
@@ -432,8 +432,8 @@
       ]
     },
     {
-      "id": "buckler",
-      "name": "버클러",
+      "id": "leather_shield",
+      "name": "가죽 방패",
       "slot": "shield",
       "icon": "buckler",
       "w": 2,
@@ -447,10 +447,10 @@
       ]
     },
     {
-      "id": "round_shield",
-      "name": "둥근 방패",
+      "id": "iron_plate_shield",
+      "name": "철판 방패",
       "slot": "shield",
-      "icon": "round",
+      "icon": "plate_shield",
       "w": 2,
       "h": 2,
       "maxSockets": 3,
@@ -462,21 +462,40 @@
       ]
     },
     {
-      "id": "tower_shield",
-      "name": "탑 방패",
+      "id": "storm_lantern",
+      "name": "폭풍 랜턴",
       "slot": "shield",
-      "icon": "tower",
+      "icon": "lantern",
       "w": 2,
       "h": 3,
       "maxSockets": 4,
       "stats": [
         {
           "stat": "armor",
-          "value": 16
+          "value": 6
         },
         {
-          "stat": "moveSpeedPct",
-          "value": -3
+          "stat": "lanternSlow",
+          "value": 2.6
+        }
+      ]
+    },
+    {
+      "id": "miners_lantern",
+      "name": "광부 랜턴",
+      "slot": "shield",
+      "icon": "lantern_small",
+      "w": 2,
+      "h": 2,
+      "maxSockets": 2,
+      "stats": [
+        {
+          "stat": "armor",
+          "value": 3
+        },
+        {
+          "stat": "lanternSlow",
+          "value": 2.0
         }
       ]
     },
@@ -496,10 +515,10 @@
       ]
     },
     {
-      "id": "chain_gloves",
-      "name": "사슬 장갑",
+      "id": "work_gloves",
+      "name": "캔버스 작업 장갑",
       "slot": "gloves",
-      "icon": "chaingloves",
+      "icon": "workgloves",
       "w": 2,
       "h": 2,
       "maxSockets": 2,
@@ -511,10 +530,10 @@
       ]
     },
     {
-      "id": "gauntlets",
-      "name": "건틀릿",
+      "id": "brass_gloves",
+      "name": "놋쇠 덧댄 장갑",
       "slot": "gloves",
-      "icon": "gauntlets",
+      "icon": "brassgloves",
       "w": 2,
       "h": 2,
       "maxSockets": 3,
@@ -565,8 +584,8 @@
     }
   ],
   "weaponTypes": {
-    "greatsword": {
-      "name": "대검",
+    "cleaver": {
+      "name": "벌목도",
       "twoHanded": true,
       "tag": "melee",
       "mains": {
@@ -575,8 +594,8 @@
         "sweep": 28
       }
     },
-    "hammer": {
-      "name": "망치",
+    "pickaxe": {
+      "name": "발굴 곡괭이",
       "twoHanded": true,
       "tag": "melee",
       "mains": {
@@ -585,8 +604,8 @@
         "shockwave": 32
       }
     },
-    "spear": {
-      "name": "창",
+    "harpoon": {
+      "name": "쇠지렛대·작살",
       "twoHanded": true,
       "tag": "melee",
       "mains": {
@@ -595,8 +614,8 @@
         "spear_sweep": 32
       }
     },
-    "sword": {
-      "name": "검과 방패",
+    "machete": {
+      "name": "마체테와 보조구",
       "twoHanded": false,
       "tag": "melee",
       "mains": {
@@ -605,8 +624,8 @@
         "rend": 34
       }
     },
-    "bow": {
-      "name": "활",
+    "firearm": {
+      "name": "리볼버·엽총",
       "twoHanded": true,
       "tag": "ranged",
       "mains": {

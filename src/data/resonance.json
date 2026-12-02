@@ -1,40 +1,135 @@
 {
-  "_comment": "룬 공명: 두 룬워드를 동시에 착용하면 추가 효과. effects는 공통 스탯(computeStats에서 합산), special은 전투 중 특수 동작(World에서 처리). params는 special 수치. hint 1단계 = 첫 룬워드 공개, 2단계 = 둘 다 공개.",
+  "_comment": "주문 공명 (v0.8.0: 룬 공명 → 주문 공명): 두 고대 주문을 동시에 지니면 추가 효과. effects는 공통 스탯, special은 전투 특수 동작(World), params는 그 수치. hint 1단계 = 첫 주문 공개, 2단계 = 둘 다.",
   "resonances": [
     {
-      "id": "steam_burst", "name": "증기 폭발", "runewords": ["ember", "frost_oath"],
-      "effects": [{ "stat": "fireDamage", "value": 4 }, { "stat": "coldDamage", "value": 4 }],
-      "special": "steam_burst", "params": { "window": 2.5, "radius": 1.9, "damagePct": 120, "cooldown": 1.5 },
-      "description": "화염과 냉기를 둘 다 맞은 적이 증기와 함께 폭발한다"
+      "id": "sun_moon_clash",
+      "name": "태양과 달의 충돌",
+      "runewords": [
+        "sun_ember",
+        "moon_oath"
+      ],
+      "effects": [
+        {
+          "stat": "fireDamage",
+          "value": 4
+        },
+        {
+          "stat": "coldDamage",
+          "value": 4
+        }
+      ],
+      "special": "sun_moon_clash",
+      "params": {
+        "window": 2.5,
+        "radius": 1.9,
+        "damagePct": 120,
+        "cooldown": 1.5
+      },
+      "description": "태양의 불씨와 달의 냉기를 둘 다 맞은 적이 터져 나간다"
     },
     {
-      "id": "light_thorns", "name": "빛의 가시", "runewords": ["crown_of_thorns", "dawn"],
-      "effects": [{ "stat": "reflectPct", "value": 10 }],
-      "special": "light_thorns", "params": { "healPct": 35 },
-      "description": "반사한 피해의 일부만큼 체력을 회복한다"
+      "id": "stinging_dawn",
+      "name": "새벽의 독침",
+      "runewords": [
+        "scorpion_crown",
+        "morning_star"
+      ],
+      "effects": [
+        {
+          "stat": "reflectPct",
+          "value": 10
+        }
+      ],
+      "special": "stinging_dawn",
+      "params": {
+        "healPct": 35
+      },
+      "description": "되돌려 준 고통의 일부가 생명이 되어 돌아온다"
     },
     {
-      "id": "frozen_vault", "name": "얼어붙은 금고", "runewords": ["merchants_blessing", "winters_gate"],
-      "effects": [{ "stat": "goldFind", "value": 20 }],
-      "special": "frozen_vault", "params": { "goldMin": 6, "goldMax": 16 },
-      "description": "빙결된 적을 처치하면 골드가 추가로 떨어진다"
+      "id": "moonlit_treasury",
+      "name": "달빛 보물고",
+      "runewords": [
+        "pharaoh_wealth",
+        "storm_gate"
+      ],
+      "effects": [
+        {
+          "stat": "goldFind",
+          "value": 20
+        }
+      ],
+      "special": "moonlit_treasury",
+      "params": {
+        "goldMin": 6,
+        "goldMax": 16
+      },
+      "description": "얼어붙은 적을 쓰러뜨리면 금화가 쏟아진다"
     },
     {
-      "id": "dawnspear", "name": "여명의 창", "runewords": ["sunspear", "dawn"],
-      "effects": [{ "stat": "lightLanceChance", "value": 10 }],
-      "special": "dawnspear", "params": { "healPctPerHit": 1.5 },
-      "description": "빛의 창이 꿰뚫은 적마다 최대 체력의 일부를 회복한다"
+      "id": "first_light",
+      "name": "첫 햇살",
+      "runewords": [
+        "sun_disc_spear",
+        "morning_star"
+      ],
+      "effects": [
+        {
+          "stat": "lightLanceChance",
+          "value": 10
+        }
+      ],
+      "special": "first_light",
+      "params": {
+        "healPctPerHit": 1.5
+      },
+      "description": "빛의 창에 꿰뚫린 적마다 상처가 아문다"
     },
     {
-      "id": "eternal_winter", "name": "영원한 겨울", "runewords": ["winters_gate", "frost_oath"],
-      "effects": [{ "stat": "hailstormOnKill", "value": 10 }, { "stat": "coldDamage", "value": 8 }],
-      "special": "eternal_winter", "params": { "freezeMul": 1.5 },
-      "description": "빙결 지속시간이 늘어나고 우박 폭풍이 더 자주 쏟아진다"
+      "id": "endless_night",
+      "name": "끝나지 않는 밤",
+      "runewords": [
+        "storm_gate",
+        "moon_oath"
+      ],
+      "effects": [
+        {
+          "stat": "hailstormOnKill",
+          "value": 10
+        },
+        {
+          "stat": "coldDamage",
+          "value": 8
+        }
+      ],
+      "special": "endless_night",
+      "params": {
+        "freezeMul": 1.5
+      },
+      "description": "달의 냉기가 더 오래 머물고 폭풍이 잦아진다"
     },
     {
-      "id": "regal_thorns", "name": "왕의 위엄", "runewords": ["twilight_king", "crown_of_thorns"],
-      "effects": [{ "stat": "reflectPct", "value": 20 }, { "stat": "damageReductionPct", "value": 6 }, { "stat": "damagePct", "value": 15 }],
-      "description": "황혼의 왕 앞에서 가시는 더 날카로워진다"
+      "id": "abyssal_majesty",
+      "name": "심연의 위엄",
+      "runewords": [
+        "abyss_king",
+        "scorpion_crown"
+      ],
+      "effects": [
+        {
+          "stat": "reflectPct",
+          "value": 20
+        },
+        {
+          "stat": "damageReductionPct",
+          "value": 6
+        },
+        {
+          "stat": "damagePct",
+          "value": 15
+        }
+      ],
+      "description": "심연의 왕 앞에서 전갈의 독은 더 짙어진다"
     }
   ]
 }

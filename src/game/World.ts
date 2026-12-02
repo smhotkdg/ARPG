@@ -183,6 +183,7 @@ export class World extends Phaser.Events.EventEmitter {
 
   private aura: Phaser.GameObjects.Image | null = null;
   private healAuraImg: Phaser.GameObjects.Image | null = null;
+  private lanternImg: Phaser.GameObjects.Image | null = null;
   private syncViews(now: number) {
     const p = this.player;
     p.view.setPosition(p.x, p.y, now);
@@ -194,6 +195,15 @@ export class World extends Phaser.Events.EventEmitter {
     if (this.aura) {
       const sp = tileToScreen(p.x, p.y);
       this.aura.setPosition(sp.x, sp.y - 6).setDepth(depthOf(p.x, p.y, 0.5)).setAlpha(0.55 + Math.sin(now / 120) * 0.2);
+    }
+    // 랜턴: 불빛 안의 적 둔화 + 발밑 불빛
+    const lr = p.stats?.lanternSlow ?? 0;
+    if (lr > 0 && !this.lanternImg) this.lanternImg = this.scene.add.image(0, 0, 'glow').setTint(0xffc060).setBlendMode(Phaser.BlendModes.ADD);
+    else if (lr <= 0 && this.lanternImg) { this.lanternImg.destroy(); this.lanternImg = null; }
+    if (this.lanternImg) {
+      const sp = tileToScreen(p.x, p.y);
+      this.lanternImg.setPosition(sp.x, sp.y - 10).setDepth(-3400).setScale(lr * 1.25, lr * 0.65).setAlpha(0.28 + Math.sin(now / 160) * 0.04);
+      for (const m of this.monstersInRadius(p.x, p.y, lr)) m.slowUntil = Math.max(m.slowUntil, this.time + 0.25);
     }
     // 새벽: 회복 오라
     const heal = (p.stats?.healAura ?? 0) > 0;
@@ -367,7 +377,7 @@ export class World extends Phaser.Events.EventEmitter {
     }
     const rd = passiveMod('rage', 'rageDamage');
     if (rd) bonus += rd.perStack * pl.rageStacks;
-    if (m.def.undead) bonus += s.undeadDamagePct;
+    if (m.def.cursed) bonus += s.cursedDamagePct;
     if (s.lowHpDamagePct && this.player.hp / this.player.maxHp <= 0.35) bonus += s.lowHpDamagePct;
     if (bonus) dmg *= 1 + bonus / 100;
     let critChance = s.critChance + (opts.critBonus ?? 0);
@@ -417,7 +427,7 @@ export class World extends Phaser.Events.EventEmitter {
       if (along < 0 || along > len) continue;
       if (Math.abs(rx * uy - ry * ux) > 0.55 + m.radius) continue;
       this.damageMonster(m, this.rollPlayerDamage(0.8), { color: '#fff0a0', knockback: 0.25, from: p });
-      if (this.hasRes('dawnspear')) this.healPlayer(p.maxHp * this.resParam('dawnspear', 'healPctPerHit') / 100);
+      if (this.hasRes('first_light')) this.healPlayer(p.maxHp * this.resParam('first_light', 'healPctPerHit') / 100);
     }
   }
 
@@ -440,7 +450,7 @@ export class World extends Phaser.Events.EventEmitter {
   hasRes(id: string) { return this.player.stats?.resonances?.includes(id) ?? false; }
   resParam(id: string, key: string) { return getResonance(id).params?.[key] ?? 0; }
   /** 빙결 지속시간 (영원한 겨울 공명이면 증가) */
-  freezeTime(t: number) { return this.hasRes('eternal_winter') ? t * this.resParam('eternal_winter', 'freezeMul') : t; }
+  freezeTime(t: number) { return this.hasRes('endless_night') ? t * this.resParam('endless_night', 'freezeMul') : t; }
   freeze(m: Monster, t: number) {
     if (m.isBoss) return;
     m.frozenUntil = Math.max(m.frozenUntil, this.time + this.freezeTime(t)); m.windup = 0;
@@ -448,18 +458,18 @@ export class World extends Phaser.Events.EventEmitter {
   }
   /** 증기 폭발: 화염·냉기 표식이 둘 다 있으면 폭발 */
   markElement(m: Monster, el: 'fire' | 'cold') {
-    if (!this.hasRes('steam_burst') || m.dead) return;
-    const win = this.resParam('steam_burst', 'window');
+    if (!this.hasRes('sun_moon_clash') || m.dead) return;
+    const win = this.resParam('sun_moon_clash', 'window');
     if (el === 'fire') m.fireMarkUntil = this.time + win; else m.coldMarkUntil = this.time + win;
     if (m.fireMarkUntil > this.time && m.coldMarkUntil > this.time && m.steamCd <= this.time) {
       m.fireMarkUntil = m.coldMarkUntil = 0;
-      m.steamCd = this.time + this.resParam('steam_burst', 'cooldown');
-      const x = m.x, y = m.y; const r = this.resParam('steam_burst', 'radius');
+      m.steamCd = this.time + this.resParam('sun_moon_clash', 'cooldown');
+      const x = m.x, y = m.y; const r = this.resParam('sun_moon_clash', 'radius');
       this.schedule(0.05, () => {
         this.fx.ring(x, y, r, 0xf0f0ff, 380, true);
         this.fx.ring(x, y, r * 0.7, 0xff9a60, 300);
         this.fx.callout(x, y, 50, '증기 폭발!', '#e8f0ff');
-        for (const o of this.monstersInRadius(x, y, r)) this.damageMonster(o, this.rollPlayerDamage(this.resParam('steam_burst', 'damagePct') / 100), { color: '#e8f0ff', knockback: 0.5, from: { x, y }, strong: true });
+        for (const o of this.monstersInRadius(x, y, r)) this.damageMonster(o, this.rollPlayerDamage(this.resParam('sun_moon_clash', 'damagePct') / 100), { color: '#e8f0ff', knockback: 0.5, from: { x, y }, strong: true });
       });
     }
   }
@@ -559,7 +569,7 @@ export class World extends Phaser.Events.EventEmitter {
     if (source && !source.dead && s.reflectPct > 0) {
       const refl = amount * (s.reflectPct / 100);
       this.damageMonster(source, refl, { color: '#c080ff' });
-      if (this.hasRes('light_thorns')) this.healPlayer(refl * this.resParam('light_thorns', 'healPct') / 100);
+      if (this.hasRes('stinging_dawn')) this.healPlayer(refl * this.resParam('stinging_dawn', 'healPct') / 100);
     }
     // 서리 맹세: 피격 시 주변 빙결
     if (s.freezeOnHitChance > 0 && rng.chance(s.freezeOnHitChance / 100)) {

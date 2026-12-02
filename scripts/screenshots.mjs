@@ -218,7 +218,7 @@ try {
       w.monsters = [];
       p.invulnUntil = w.time + 999; p.mana = 999;
       const spots = [[1.6, 0], [2.4, 0.6], [2.2, -0.8], [3.4, 0.2], [1.2, 1.2], [4.5, 0]];
-      for (const [dx, dy] of spots) { const at = { x: p.x + dx, y: p.y + dy }; if (w.map.walkableR(at.x, at.y, 0.3)) { const m = w.spawnMonster('skeleton_warrior', at); m.hp = m.maxHp = 300; m.aggro = true; } }
+      for (const [dx, dy] of spots) { const at = { x: p.x + dx, y: p.y + dy }; if (w.map.walkableR(at.x, at.y, 0.3)) { const m = w.spawnMonster('mummy_laborer', at); m.hp = m.maxHp = 300; m.aggro = true; } }
       s.ctrl.pointerTile = { x: p.x + 3, y: p.y }; s.ctrl.updatePointer = () => {};
     });
     for (const [base, ids] of Object.entries(mains)) {
@@ -243,9 +243,9 @@ try {
       // 슬롯 비우기
       await ev((i) => { const s = window.__game.scene.getScene('Game'); const k = window.__debug.slotOf(i); }, id);
     };
-    await ev(() => window.__debug.equipWeapon('claymore', 'cleave'));
+    await ev(() => window.__debug.equipWeapon('rusty_cleaver', 'cleave'));
     for (const id of melee) { await ev(() => { const r = window.__game.scene.getScene('Game'); }); await ev((i) => { window.__debug.clearSlots?.(); }, id); await tryActive(id); }
-    await ev(() => window.__debug.equipWeapon('long_bow', 'rapid_shot'));
+    await ev(() => window.__debug.equipWeapon('lever_rifle', 'rapid_shot'));
     for (const id of ranged) { await ev(() => window.__debug.clearSlots?.()); await tryActive(id); }
     // 레벨업 선택창 + 무기 교체 툴팁 + HUD 잠금
     await ev(() => { window.__debug.clearSlots?.(); window.__debug.giveSkill('leap'); window.__debug.giveSkill('arrow_rain'); window.__debug.giveCard('cleave.dmg', 2); });

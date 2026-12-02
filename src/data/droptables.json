@@ -1,5 +1,5 @@
 {
-  "_comment": "소켓 확률, 룬 확률, 카테고리별 드랍. 등급 확률·소켓 상한·룬 등급은 depths.json(깊이별). magicFind는 마법 이상 가중치에 (1+MF/100) 배. runeWeights: 같은 등급 안에서의 룬 가중치(없으면 1). healthGlobeChance: 체력 구슬 드랍 확률(밟으면 최대 체력 healthGlobe.healPct% 회복).",
+  "_comment": "소켓 확률, 석판 확률, 카테고리별 드랍. 등급 확률·소켓 상한·석판 등급은 depths.json(깊이별). magicFind는 마법 이상 가중치에 (1+MF/100) 배. runeWeights: 같은 등급 안에서의 석판 가중치(없으면 1). healthGlobeChance: 체력 구슬 드랍 확률(밟으면 최대 체력 healthGlobe.healPct% 회복).",
   "socket": {
     "chance": 0.15,
     "min": 2
@@ -74,7 +74,7 @@
       "runeChance": 1,
       "fragmentChance": 1,
       "guaranteedRunes": [
-        "isa"
+        "moon"
       ],
       "extraLesserRunes": 1,
       "minRarity": "magic",
@@ -82,30 +82,30 @@
     }
   },
   "runeWeights": {
-    "fehu": 16,
-    "uruz": 15,
-    "thurisaz": 14,
-    "ansuz": 13,
-    "raidho": 12,
-    "kenaz": 11,
-    "gebo": 10,
-    "wunjo": 9,
-    "hagalaz": 10,
-    "naudiz": 9,
-    "isa": 8,
-    "jera": 8,
-    "eihwaz": 7,
-    "perthro": 6,
-    "algiz": 6,
-    "sowilo": 5,
-    "tiwaz": 5,
-    "berkano": 5,
-    "ehwaz": 4,
-    "mannaz": 4,
-    "laguz": 4,
-    "ingwaz": 3,
-    "dagaz": 3,
-    "othala": 2
+    "scarab": 16,
+    "bull": 15,
+    "scorpion": 14,
+    "eye": 13,
+    "falcon": 12,
+    "flame": 11,
+    "scales": 10,
+    "ankh": 9,
+    "storm": 10,
+    "jackal": 9,
+    "moon": 8,
+    "sheaf": 8,
+    "pillar": 7,
+    "fate_thread": 6,
+    "wing": 6,
+    "sun_disc": 5,
+    "kings_spear": 5,
+    "life_tree": 5,
+    "feathered_serpent": 4,
+    "kings_face": 4,
+    "wave": 4,
+    "golden_mask": 3,
+    "dawn_star": 3,
+    "abyss_gate": 2
   },
   "healthGlobe": {
     "healPct": 30

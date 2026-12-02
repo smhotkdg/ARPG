@@ -82,7 +82,7 @@ describe('드랍 확률', () => {
     for (let i = 0; i < 200; i++) expect(rollDrops(rng, 'goblin').some((d) => d.type === 'rune')).toBe(true);
     for (let i = 0; i < 200; i++) {
       const runes = rollDrops(rng, 'boss').filter((d) => d.type === 'rune').map((d) => (d.type === 'rune' ? d.item.runeId : ''));
-      expect(runes).toContain('isa');
+      expect(runes).toContain('moon');
       expect(runes.length).toBe(2);
     }
   });

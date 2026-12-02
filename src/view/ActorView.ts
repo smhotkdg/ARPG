@@ -31,7 +31,7 @@ export class ActorView {
     const footY = opts.footY ?? CHAR_FOOT;
     const texH = opts.texH ?? CHAR_H;
     this.flying = !!opts.flying;
-    this.shadow = scene.add.image(0, 0, 'shadow').setScale(s * (opts.texture === 'grave_lord' ? 2 : 1));
+    this.shadow = scene.add.image(0, 0, 'shadow').setScale(s * (opts.texture === 'cursed_high_priest' ? 2 : 1));
     this.body = scene.add.image(0, 0, opts.texture).setOrigin(0.5, footY / texH).setScale(s);
     this.height = footY * s;
     this.baseScale = s;

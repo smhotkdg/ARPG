@@ -27,7 +27,7 @@ function runOnce(depth: number) {
       const id = rng.weighted(cfg.weights as Record<string, number>);
       const def = getMonster(id);
       const size = def.groupSize ? rng.int(def.groupSize[0], def.groupSize[1]) : rng.int(cfg.packSize[0], cfg.packSize[1]);
-      const elite = id !== 'bat' && rng.chance(cfg.eliteChance);
+      const elite = id !== 'scarab_swarm' && rng.chance(cfg.eliteChance);
       for (let k = 0; k < size; k++) if (rng.chance(CLEAR)) kill(k === 0 && elite ? 'elite' : def.drop);
     }
     if (rng.chance(cfg.goblinChance) && rng.chance(0.5)) kill('goblin');   // 고블린은 절반 정도만 잡는다고 가정

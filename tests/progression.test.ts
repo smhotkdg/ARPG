@@ -63,7 +63,7 @@ describe('스킬 데이터 무결성', () => {
 
 describe('주력 스킬', () => {
   it('굴림 분포 = 무기 종류별 가중치 ±1% (10만 회)', () => {
-    for (const [t, def] of Object.entries(WEAPON_TYPES) as [WeaponType, typeof WEAPON_TYPES.bow][]) {
+    for (const [t, def] of Object.entries(WEAPON_TYPES) as [WeaponType, typeof WEAPON_TYPES.firearm][]) {
       const rng = new Rng(t.length * 101);
       const counts: Record<string, number> = {};
       for (let i = 0; i < N; i++) { const m = rollMainSkill(rng, t); counts[m] = (counts[m] ?? 0) + 1; }
@@ -82,7 +82,7 @@ describe('주력 스킬', () => {
   });
   it('무기 없음 = 맨손, 활 = 원거리 태그', () => {
     expect(mainSkillOf(emptyEquipment())).toBe('fists');
-    const eq = emptyEquipment(); eq.weapon = createItem('long_bow'); eq.weapon.mainSkill = 'spread_shot';
+    const eq = emptyEquipment(); eq.weapon = createItem('lever_rifle'); eq.weapon.mainSkill = 'spread_shot';
     expect(mainSkillOf(eq)).toBe('spread_shot');
     expect(weaponTag(eq)).toBe('ranged');
   });
@@ -176,16 +176,16 @@ describe('무기 교체', () => {
     const cards = { 'cleave.dmg': 2, 'cleave.radius': 1, 'pierce.dmg': 1 };
     expect(inactiveMainCards(cards, 'pierce')).toBe(3);
     expect(inactiveMainCards(cards, 'cleave')).toBe(1);
-    const eq = emptyEquipment(); eq.weapon = createItem('short_spear'); eq.weapon.mainSkill = 'pierce';
-    const back = createItem('claymore'); back.mainSkill = 'cleave';
+    const eq = emptyEquipment(); eq.weapon = createItem('crowbar'); eq.weapon.mainSkill = 'pierce';
+    const back = createItem('rusty_cleaver'); back.mainSkill = 'cleave';
     const pv = swapPreview(eq, back, ['leap'], cards);
     expect(pv.mainChanges).toBe(true);
     expect(pv.restoredCards).toBe(3);
     expect(pv.locked).toEqual([]);
   });
   it('근접 ↔ 활: 반대쪽 전용 스킬이 잠기고 공용은 유지', () => {
-    const eq = emptyEquipment(); eq.weapon = createItem('claymore'); eq.weapon.mainSkill = 'cleave';
-    const bow = createItem('long_bow'); bow.mainSkill = 'rapid_shot';
+    const eq = emptyEquipment(); eq.weapon = createItem('rusty_cleaver'); eq.weapon.mainSkill = 'cleave';
+    const bow = createItem('lever_rifle'); bow.mainSkill = 'rapid_shot';
     const pv = swapPreview(eq, bow, ['leap', 'battle_cry', 'charge', 'rage'], {});
     expect(pv.tagChanges).toBe(true);
     expect(pv.locked.sort()).toEqual(['charge', 'leap']);
@@ -224,15 +224,15 @@ describe('세이브 마이그레이션 (v0.6.0)', () => {
     const { loadProfile, SAVE_KEY } = await import('../src/core/save');
     const mem = new Map<string, string>();
     const kv = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
-    const oldAxe = { kind: 'equip', baseId: 'war_axe', rarity: 'normal', name: '전투 도끼', affixes: [], sockets: 0, socketed: [] };
-    const oldUnique = { kind: 'equip', baseId: 'war_axe', rarity: 'unique', name: '묘지기의 도끼', uniqueId: 'gravekeeper_axe', affixes: [], sockets: 0, socketed: [] };
-    const helm = { kind: 'equip', baseId: 'iron_helm', rarity: 'magic', name: '튼튼한 철 투구', affixes: [], sockets: 0, socketed: [] };
+    const oldAxe = { kind: 'equip', baseId: 'dig_pickaxe', rarity: 'normal', name: '전투 도끼', affixes: [], sockets: 0, socketed: [] };
+    const oldUnique = { kind: 'equip', baseId: 'dig_pickaxe', rarity: 'unique', name: '묘지기의 도끼', uniqueId: 'lost_foreman_pick', affixes: [], sockets: 0, socketed: [] };
+    const helm = { kind: 'equip', baseId: 'pith_helmet', rarity: 'magic', name: '튼튼한 철 투구', affixes: [], sockets: 0, socketed: [] };
     mem.set(SAVE_KEY, JSON.stringify({ version: 2, stash: { cols: 10, rows: 8, entries: [{ item: oldAxe, x: 0, y: 0 }, { item: oldUnique, x: 2, y: 0 }, { item: helm, x: 4, y: 0 }] }, loadout: {} }));
     const p = loadProfile(kv);
     const [axe, uniq, h] = p.stash.items() as import('../src/core/types').EquipItem[];
-    expect(Object.keys(WEAPON_TYPES.hammer.mains)).toContain(axe.mainSkill);
-    expect(axe.name).toBe('전투 망치');
-    expect(uniq.name).toBe('묘지기의 망치');
+    expect(Object.keys(WEAPON_TYPES.pickaxe.mains)).toContain(axe.mainSkill);
+    expect(axe.name).toBe('원정대 곡괭이');
+    expect(uniq.name).toBe('실종된 발굴반장의 곡괭이');
     expect(uniq.mainSkill).toBeTruthy();
     expect(h.mainSkill).toBeUndefined();
     expect(h.name).toBe('튼튼한 철 투구');

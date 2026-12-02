@@ -176,7 +176,7 @@ export function generateTextures(scene: Phaser.Scene) {
   });
 
   // 해골 전사
-  C('skeleton_warrior', (g) => {
+  C('mummy_laborer', (g) => {
     g.fillStyle(0xd8d2bc);
     g.fillRect(cx - 8, F - 20, 4, 20); g.fillRect(cx + 4, F - 20, 4, 20);
     g.fillRect(cx - 9, F - 24, 18, 5); // 골반
@@ -189,7 +189,7 @@ export function generateTextures(scene: Phaser.Scene) {
     g.fillStyle(0x5e4a30); g.fillRect(cx + 9, F - 32, 11, 3);
   });
   // 해골 궁수
-  C('skeleton_archer', (g) => {
+  C('cursed_marksman', (g) => {
     g.fillStyle(0xbfb8a0);
     g.fillRect(cx - 7, F - 20, 4, 20); g.fillRect(cx + 3, F - 20, 4, 20);
     g.fillRect(cx - 8, F - 24, 16, 5); g.fillRect(cx - 2, F - 44, 4, 22);
@@ -201,7 +201,7 @@ export function generateTextures(scene: Phaser.Scene) {
     g.lineStyle(1, 0xdddddd); g.lineBetween(cx + 18, F - 55, cx + 18, F - 25);
   });
   // 구울
-  C('ghoul', (g) => {
+  C('sand_jackal', (g) => {
     g.fillStyle(0x5d7550); g.fillRect(cx - 9, F - 16, 6, 16); g.fillRect(cx + 3, F - 16, 6, 16);
     g.fillStyle(0x7f9a6a); g.fillEllipse(cx + 2, F - 30, 30, 26); // 굽은 몸
     g.fillStyle(0x6b8659); g.fillCircle(cx + 12, F - 40, 9);
@@ -211,7 +211,7 @@ export function generateTextures(scene: Phaser.Scene) {
     g.fillStyle(0xeeeeee); g.fillRect(cx - 16, F - 17, 2, 4); g.fillRect(cx - 12, F - 17, 2, 4);
   });
   // 박쥐
-  C('bat', (g) => {
+  C('scarab_swarm', (g) => {
     g.fillStyle(0x5b4a6e);
     poly(g, [cx, F - 40, cx - 22, F - 50, cx - 16, F - 42, cx - 24, F - 36, cx - 6, F - 36]);
     poly(g, [cx, F - 40, cx + 22, F - 50, cx + 16, F - 42, cx + 24, F - 36, cx + 6, F - 36]);
@@ -219,7 +219,7 @@ export function generateTextures(scene: Phaser.Scene) {
     g.fillStyle(0xff5050); g.fillCircle(cx - 2.5, F - 42, 1.5); g.fillCircle(cx + 2.5, F - 42, 1.5);
   });
   // 보물 고블린
-  C('treasure_goblin', (g) => {
+  C('tomb_robber', (g) => {
     g.fillStyle(0x6a8a3a); g.fillRect(cx - 7, F - 14, 5, 14); g.fillRect(cx + 2, F - 14, 5, 14);
     g.fillStyle(0x4a3524); g.fillRoundedRect(cx - 10, F - 34, 20, 22, 5);
     g.fillStyle(0x7da34a); g.fillCircle(cx, F - 40, 8);
@@ -230,7 +230,7 @@ export function generateTextures(scene: Phaser.Scene) {
     g.fillStyle(0xf2c537); g.fillCircle(cx - 14, F - 50, 3); g.fillCircle(cx - 8, F - 52, 2.5); g.fillCircle(cx - 16, F - 44, 2);
   });
   // 무덤 군주 (보스) — 더 큰 캔버스
-  bake(scene, 'grave_lord', 140, 170, (g) => {
+  bake(scene, 'cursed_high_priest', 140, 170, (g) => {
     const x = 70, f = 162;
     g.fillStyle(0x2a2338); poly(g, [x - 40, f, x + 40, f, x + 30, f - 80, x - 30, f - 80]); // 로브
     g.fillStyle(0x3d3254); poly(g, [x - 30, f - 2, x + 30, f - 2, x + 22, f - 74, x - 22, f - 74]);

@@ -20,8 +20,8 @@ export interface Stats {
   critChance: number; critDamage: number; fireExplodeChance: number; freezeOnHitChance: number; slowOnHit: number;
   // v0.4.0
   frostShardOnKill: number; lowHpDamagePct: number; manaOnKill: number; damageReductionPct: number; uniqueFind: number;
-  undeadDamagePct: number; xpPct: number; itemQuantity: number; cooldownReduction: number; skillDamagePct: number;
-  hailstormOnKill: number; lightLanceChance: number; healAura: number; mainSkillDamagePct: number;
+  cursedDamagePct: number; xpPct: number; itemQuantity: number; cooldownReduction: number; skillDamagePct: number;
+  hailstormOnKill: number; lightLanceChance: number; healAura: number; mainSkillDamagePct: number; lanternSlow: number;
   resonances: string[];   // 활성 룬 공명 id
 }
 
@@ -120,10 +120,10 @@ export function computeStats(input: StatInput): Stats {
     fireExplodeChance: v('fireExplodeChance'), freezeOnHitChance: v('freezeOnHitChance'), slowOnHit: v('slowOnHit') > 0 ? 1 : 0,
     frostShardOnKill: Math.min(100, v('frostShardOnKill')), lowHpDamagePct: v('lowHpDamagePct'), manaOnKill: v('manaOnKill'),
     damageReductionPct: Math.min(CAPS.damageReductionPct, v('damageReductionPct')), uniqueFind: v('uniqueFind'),
-    undeadDamagePct: v('undeadDamagePct'), xpPct: v('xpPct'), itemQuantity: v('itemQuantity'),
+    cursedDamagePct: v('cursedDamagePct'), xpPct: v('xpPct'), itemQuantity: v('itemQuantity'),
     cooldownReduction: Math.min(CAPS.cooldownReduction, v('cooldownReduction')), skillDamagePct: v('skillDamagePct'),
     hailstormOnKill: Math.min(100, v('hailstormOnKill')), lightLanceChance: Math.min(100, v('lightLanceChance')), healAura: v('healAura'),
-    mainSkillDamagePct: v('mainSkillDamagePct'),
+    mainSkillDamagePct: v('mainSkillDamagePct'), lanternSlow: v('lanternSlow'),
     resonances: res.map((r) => r.id),
   };
 }
@@ -147,7 +147,7 @@ export const COMPARE_KEYS: { key: keyof Stats; label: string; fmt?: (n: number) 
   { key: 'critChance', label: '치명타%' }, { key: 'bleedChance', label: '출혈 확률%' }, { key: 'reflectPct', label: '피해 반사%' },
   { key: 'fireExplodeChance', label: '화염 폭발%' }, { key: 'freezeOnHitChance', label: '피격 빙결%' },
   { key: 'damageReductionPct', label: '피해 감소%' }, { key: 'cooldownReduction', label: '재사용 감소%' },
-  { key: 'skillDamagePct', label: '스킬 피해%' }, { key: 'undeadDamagePct', label: '언데드 추가 피해%' },
+  { key: 'skillDamagePct', label: '스킬 피해%' }, { key: 'cursedDamagePct', label: '언데드 추가 피해%' },
   { key: 'lowHpDamagePct', label: '위기 시 피해%' }, { key: 'manaOnKill', label: '처치 시 마나' },
   { key: 'uniqueFind', label: '유니크 발견%' }, { key: 'itemQuantity', label: '아이템 수량%' }, { key: 'xpPct', label: '경험치%' },
   { key: 'frostShardOnKill', label: '처치 냉기 파편%' }, { key: 'hailstormOnKill', label: '처치 우박 폭풍%' },
@@ -184,10 +184,10 @@ export const STAT_LABELS: Record<StatKey, (v: number) => string> = {
   fireExplodeChance: (v) => `타격 시 ${v}% 화염 폭발`, freezeOnHitChance: (v) => `피격 시 ${v}% 주변 빙결`, slowOnHit: () => `타격 시 둔화`,
   frostShardOnKill: (v) => `처치 시 ${v}% 냉기 파편`, lowHpDamagePct: (v) => `체력 35% 이하일 때 피해 +${v}%`,
   manaOnKill: (v) => `처치 시 마나 +${v}`, damageReductionPct: (v) => `받는 피해 -${v}%`,
-  uniqueFind: (v) => `유니크 발견 +${v}%`, allRes: (v) => `모든 저항 +${v}%`, undeadDamagePct: (v) => `언데드에게 피해 +${v}%`,
+  uniqueFind: (v) => `유니크 발견 +${v}%`, allRes: (v) => `모든 저항 +${v}%`, cursedDamagePct: (v) => `언데드에게 피해 +${v}%`,
   hpRegenPct: (v) => `체력 재생 +${v}%`, xpPct: (v) => `경험치 +${v}%`, itemQuantity: (v) => `아이템 드랍 수량 +${v}%`,
   cooldownReduction: (v) => `재사용 대기시간 -${v}%`, skillDamagePct: (v) => `스킬 피해 +${v}%`,
-  hailstormOnKill: (v) => `처치 시 ${v}% 우박 폭풍`, lightLanceChance: (v) => `타격 시 ${v}% 빛의 창`, healAura: (v) => `회복 오라: 체력 +${v}/s`, mainSkillDamagePct: (v) => `주력 스킬 피해 +${v}%`,
+  hailstormOnKill: (v) => `처치 시 ${v}% 우박 폭풍`, lightLanceChance: (v) => `타격 시 ${v}% 빛의 창`, healAura: (v) => `회복 오라: 체력 +${v}/s`, mainSkillDamagePct: (v) => `주력 스킬 피해 +${v}%`, lanternSlow: (v) => `랜턴 불빛: 주변 ${v}타일 적 둔화`,
 };
 const sign = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
 export function describeEffect(e: Effect) { return STAT_LABELS[e.stat](e.value); }

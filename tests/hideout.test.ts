@@ -46,8 +46,8 @@ describe('천장 (피티)', () => {
     let jackpots = 0;
     for (let i = 0; i < 400; i++) {
       const before = p.pity.runeDice ?? 0;
-      addRunes(p, ['fehu', 'fehu', 'fehu']);
-      const r = rollRuneDice(p, ['fehu', 'fehu', 'fehu'], rng);
+      addRunes(p, ['scarab', 'scarab', 'scarab']);
+      const r = rollRuneDice(p, ['scarab', 'scarab', 'scarab'], rng);
       if (!r.ok) throw new Error(r.reason);
       if (r.jackpot) { jackpots++; expect(p.pity.runeDice).toBe(0); }
       else expect(p.pity.runeDice).toBe(before + 1);
@@ -73,23 +73,23 @@ describe('도박 동작', () => {
   it('도박상: 고른 부위·무기 종류의 장비, 레어는 미감정', () => {
     const p = rich(); const rng = new Rng(6);
     for (let i = 0; i < 300; i++) {
-      const r = gamble(p, i % 2 ? { slot: 'helm' } : { weaponType: 'bow' }, rng);
+      const r = gamble(p, i % 2 ? { slot: 'helm' } : { weaponType: 'firearm' }, rng);
       if (!r.ok) throw new Error(r.reason);
       const it = r.items[0];
       if (it.kind !== 'equip') throw new Error('equip expected');
-      const slotOk = i % 2 ? it.baseId.includes('helm') || it.baseId.includes('cap') : ['short_bow', 'long_bow', 'war_bow'].includes(it.baseId);
+      const slotOk = i % 2 ? ['miners_cap', 'pith_helmet', 'leaders_pith'].includes(it.baseId) : ['six_shooter', 'lever_rifle', 'double_shotgun'].includes(it.baseId);
       expect(slotOk, it.baseId).toBe(true);
       if (it.rarity === 'rare') expect(it.unid).toBe(true);
     }
   });
   it('룬 주사위: 같은 등급 3개만, 결과는 최고 순번 + 점프 또는 꽝(하급 1개)', () => {
     const p = rich(); const rng = new Rng(7);
-    addRunes(p, ['fehu', 'isa', 'uruz']);
-    expect(rollRuneDice(p, ['fehu', 'isa', 'uruz'], rng).ok).toBe(false);
-    addRunes(p, ['kenaz', 'gebo', 'wunjo']);
-    const r = rollRuneDice(p, ['kenaz', 'gebo', 'wunjo'], rng);
+    addRunes(p, ['scarab', 'moon', 'bull']);
+    expect(rollRuneDice(p, ['scarab', 'moon', 'bull'], rng).ok).toBe(false);
+    addRunes(p, ['flame', 'scales', 'ankh']);
+    const r = rollRuneDice(p, ['flame', 'scales', 'ankh'], rng);
     if (!r.ok) throw new Error(r.reason);
-    expect(p.runeStorage.kenaz ?? 0).toBe(0);
+    expect(p.runeStorage.flame ?? 0).toBe(0);
     expect(r.runes).toHaveLength(1);
   });
 });
@@ -99,7 +99,7 @@ describe('타락', () => {
     const p = rich(); const rng = new Rng(11);
     const seen = new Set<string>();
     for (let i = 0; i < 400; i++) {
-      const it = createItem('chain_mail', 'normal', 1);
+      const it = createItem('leather_vest', 'normal', 1);
       const r = corrupt(p, it, rng);
       if (!r.ok) throw new Error(r.reason);
       seen.add(r.outcome.id);
@@ -117,7 +117,7 @@ describe('타락', () => {
     const p = rich(); const rng = new Rng(13);
     let done = false;
     for (let i = 0; i < 500 && !done; i++) {
-      const w = generateItem(rng, { rarity: 'magic', baseId: 'claymore' });
+      const w = generateItem(rng, { rarity: 'magic', baseId: 'rusty_cleaver' });
       const r = corrupt(p, w, rng);
       if (r.ok && r.jackpot) { expect(w.skillMod?.card.startsWith(w.mainSkill!)).toBe(true); done = true; }
     }
@@ -194,15 +194,15 @@ describe('시설', () => {
     const rows = p.stash.rows;
     upgradeFacility(p, 'stash'); applyMilestones(p);
     expect(p.stash.rows).toBe(rows + 2);
-    const it = createItem('short_sword', 'normal', 0);
+    const it = createItem('rusty_machete', 'normal', 0);
     const before = socketPunchCost(it, p);
     upgradeFacility(p, 'blacksmith');
     expect(socketPunchCost(it, p)).toBeLessThan(before);
     upgradeFacility(p, 'altar'); upgradeFacility(p, 'altar');
-    addRunes(p, ['fehu', 'fehu']);
+    addRunes(p, ['scarab', 'scarab']);
     const g = p.gold;
-    expect(synthesize(p, 'fehu', { chance: () => false })).toBe('uruz');
-    expect(p.runeStorage.fehu ?? 0).toBe(0);
+    expect(synthesize(p, 'scarab', { chance: () => false })).toBe('bull');
+    expect(p.runeStorage.scarab ?? 0).toBe(0);
     expect(g - p.gold).toBe(120);
   });
 });
@@ -220,18 +220,18 @@ describe('잡화상 · 수집가 · 의뢰', () => {
   it('수집가: 요청과 맞는 장비만 납품, 룬 요청은 룬 창고에서 차감', () => {
     const p = defaultProfile(); const rng = new Rng(31);
     const req: CollectorRequest = { type: 'eliteQuality', slot: 'armor' };
-    p.collector = [req, { type: 'runes', rune: 'kenaz', count: 3 }];
-    const wrong = createItem('chain_mail'); wrong.quality = 'normal';
-    const right = createItem('chain_mail'); right.quality = 'elite';
+    p.collector = [req, { type: 'runes', rune: 'flame', count: 3 }];
+    const wrong = createItem('leather_vest'); wrong.quality = 'normal';
+    const right = createItem('leather_vest'); right.quality = 'elite';
     expect(requestMatches(req, wrong)).toBe(false);
     expect(fulfillRequest(p, 0, rng, wrong).ok).toBe(false);
     const r = fulfillRequest(p, 0, rng, right);
     expect(r.ok).toBe(true);
     expect(p.gold).toBeGreaterThan(0);
     expect(fulfillRequest(p, 0, rng).ok).toBe(false);
-    addRunes(p, ['kenaz', 'kenaz', 'kenaz']);
+    addRunes(p, ['flame', 'flame', 'flame']);
     expect(fulfillRequest(p, 0, rng).ok).toBe(true);
-    expect(p.runeStorage.kenaz ?? 0).toBe(0);
+    expect(p.runeStorage.flame ?? 0).toBe(0);
   });
   it('의뢰: 판 결과로 완료 판정 → 보상 후 새 의뢰, 사망은 완료되지 않음', () => {
     const p = defaultProfile(); const rng = new Rng(37);

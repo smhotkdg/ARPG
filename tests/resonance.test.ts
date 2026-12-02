@@ -40,30 +40,30 @@ describe('룬 공명 데이터', () => {
 
 describe('룬 공명 발동', () => {
   it('두 룬워드를 동시에 착용해야만 활성, 효과가 computeStats에 합산된다', () => {
-    expect(activeResonances(wear('ember')).map((r) => r.id)).toEqual([]);
-    const eq = wear('ember', 'frost_oath');
-    expect(activeResonances(eq).map((r) => r.id)).toEqual(['steam_burst']);
+    expect(activeResonances(wear('sun_ember')).map((r) => r.id)).toEqual([]);
+    const eq = wear('sun_ember', 'moon_oath');
+    expect(activeResonances(eq).map((r) => r.id)).toEqual(['sun_moon_clash']);
     const s = computeStats({ level: 1, equipment: eq });
-    expect(s.resonances).toEqual(['steam_burst']);
-    const without = computeStats({ level: 1, equipment: wear('ember') });
+    expect(s.resonances).toEqual(['sun_moon_clash']);
+    const without = computeStats({ level: 1, equipment: wear('sun_ember') });
     expect(s.fireDamage - without.fireDamage).toBeGreaterThanOrEqual(4);
   });
   it('여러 공명이 동시에 활성될 수 있다 (겨울의 문 + 서리 맹세 + 상인의 축복)', () => {
-    const ids = activeResonances(wear('winters_gate', 'frost_oath', 'merchants_blessing')).map((r) => r.id).sort();
-    expect(ids).toEqual(['eternal_winter', 'frozen_vault']);
+    const ids = activeResonances(wear('storm_gate', 'moon_oath', 'pharaoh_wealth')).map((r) => r.id).sort();
+    expect(ids).toEqual(['endless_night', 'moonlit_treasury']);
   });
   it('도감 등록은 처음 한 번만', () => {
     const p = defaultProfile();
-    expect(discoverResonance(p, 'steam_burst')).toBe(true);
-    expect(discoverResonance(p, 'steam_burst')).toBe(false);
-    expect(p.resonances).toEqual(['steam_burst']);
+    expect(discoverResonance(p, 'sun_moon_clash')).toBe(true);
+    expect(discoverResonance(p, 'sun_moon_clash')).toBe(false);
+    expect(p.resonances).toEqual(['sun_moon_clash']);
   });
 });
 
 describe('도감 마일스톤', () => {
   it('등록 수 = 룬워드 + 공명, 총 14종', () => {
     const p = defaultProfile();
-    discoverRuneword(p, 'ember'); discoverResonance(p, 'steam_burst');
+    discoverRuneword(p, 'sun_ember'); discoverResonance(p, 'sun_moon_clash');
     expect(codexCount(p)).toBe(2);
     expect(codexTotal()).toBe(14);
     expect(MILESTONES.map((m) => m.count)).toEqual([2, 4, 6, 9, 12]);
@@ -80,7 +80,7 @@ describe('도감 마일스톤', () => {
     add(6); expect(p.stash.rows).toBe(rows + 2);
     add(9); expect([p.safePouch.cols, p.safePouch.rows]).toEqual([3, 3]);
     expect(p.title).toBeNull();
-    add(12); expect(p.title).toBe('룬의 학자');
+    add(12); expect(p.title).toBe('고대어 해독자');
     expect(nextMilestone(p)).toBeNull();
     // 여러 번 적용해도 같은 결과 (창고 줄이 계속 늘지 않음)
     applyMilestones(p); applyMilestones(p);
@@ -89,9 +89,9 @@ describe('도감 마일스톤', () => {
   });
   it('applyMilestones(prev)는 새로 열린 마일스톤만 돌려준다', () => {
     const p = defaultProfile();
-    discoverRuneword(p, 'ember');
+    discoverRuneword(p, 'sun_ember');
     const before = codexCount(p);
-    discoverRuneword(p, 'dawn');
+    discoverRuneword(p, 'morning_star');
     expect(applyMilestones(p, before).map((m) => m.count)).toEqual([2]);
     expect(applyMilestones(p, codexCount(p))).toEqual([]);
   });
@@ -99,14 +99,14 @@ describe('도감 마일스톤', () => {
     const mem = new Map<string, string>();
     const kv = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
     const p = defaultProfile();
-    for (const id of ['ember', 'dawn', 'sunspear', 'frost_oath']) discoverRuneword(p, id);
-    discoverResonance(p, 'steam_burst'); discoverResonance(p, 'dawnspear');
-    p.resonanceHints.light_thorns = 1;
+    for (const id of ['sun_ember', 'morning_star', 'sun_disc_spear', 'moon_oath']) discoverRuneword(p, id);
+    discoverResonance(p, 'sun_moon_clash'); discoverResonance(p, 'first_light');
+    p.resonanceHints.stinging_dawn = 1;
     applyMilestones(p);
     saveProfile(p, kv);
     const q = loadProfile(kv);
-    expect(q.resonances).toEqual(['steam_burst', 'dawnspear']);
-    expect(q.resonanceHints.light_thorns).toBe(1);
+    expect(q.resonances).toEqual(['sun_moon_clash', 'first_light']);
+    expect(q.resonanceHints.stinging_dawn).toBe(1);
     expect(q.stash.rows).toBe(p.stash.rows);
     expect([q.safePouch.cols, q.safePouch.rows]).toEqual([2, 3]);
   });

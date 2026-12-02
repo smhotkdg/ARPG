@@ -15,7 +15,7 @@ describe('스탯 계산', () => {
 
   it('무기 베이스 피해 + 피해% + 고정 피해', () => {
     const eq = empty();
-    const w = createItem('war_axe'); // 전투 망치 10~19, 공속 1.0 (v0.6.0)
+    const w = createItem('dig_pickaxe'); // 전투 망치 10~19, 공속 1.0 (v0.6.0)
     w.affixes = [{ stat: 'damagePct', value: 20 }, { stat: 'flatDamage', value: 3 }];
     eq.weapon = w;
     const s = computeStats({ level: 1, equipment: eq });
@@ -26,8 +26,8 @@ describe('스탯 계산', () => {
 
   it('무기 소켓 룬은 무기 효과, 방어구 소켓 룬은 방어구 효과', () => {
     const eq = empty();
-    const w = createItem('short_sword', 'normal', 2); w.socketed = ['uruz'];
-    const h = createItem('iron_helm', 'normal', 3); h.socketed = ['uruz', 'kenaz'];
+    const w = createItem('rusty_machete', 'normal', 2); w.socketed = ['bull'];
+    const h = createItem('pith_helmet', 'normal', 3); h.socketed = ['bull', 'flame'];
     eq.weapon = w; eq.helm = h;
     const s = computeStats({ level: 1, equipment: eq });
     expect(s.damagePct).toBe(8);                     // 우루즈 무기
@@ -38,7 +38,7 @@ describe('스탯 계산', () => {
 
   it('룬워드 효과 + 개별 룬 효과 모두 적용', () => {
     const eq = empty();
-    const w = createItem('short_sword', 'normal', 2); w.socketed = ['kenaz', 'raidho']; w.runeword = 'ember'; w.rwRolls = [11, 9];
+    const w = createItem('rusty_machete', 'normal', 2); w.socketed = ['flame', 'falcon']; w.runeword = 'sun_ember'; w.rwRolls = [11, 9];
     eq.weapon = w;
     const s = computeStats({ level: 1, equipment: eq });
     expect(s.fireDamage).toBe(6);
@@ -49,7 +49,7 @@ describe('스탯 계산', () => {
 
   it('저항 상한 75%', () => {
     const eq = empty();
-    const a = createItem('chain_mail'); a.affixes = [{ stat: 'fireRes', value: 200 }];
+    const a = createItem('leather_vest'); a.affixes = [{ stat: 'fireRes', value: 200 }];
     eq.armor = a;
     expect(computeStats({ level: 1, equipment: eq }).fireRes).toBe(RES_CAP);
   });
@@ -64,14 +64,14 @@ describe('스탯 계산', () => {
   it('비교: 장비 교체 시 스탯 차이', () => {
     const eq = empty();
     const before = computeStats({ level: 1, equipment: eq });
-    const helm = createItem('great_helm');
+    const helm = createItem('leaders_pith');
     const after = computeStats({ level: 1, equipment: { ...eq, helm } });
     const diff = diffStats(before, after);
     expect(diff.find((d) => d.label === '방어도')?.delta).toBe(12);
   });
 
   it('itemEffects: 유니크 고정 옵션 포함', () => {
-    const it2 = createItem('great_helm', 'unique'); it2.uniqueId = 'crownless_king';
+    const it2 = createItem('leaders_pith', 'unique'); it2.uniqueId = 'vanished_leader_helm';
     expect(itemEffects(it2).some((e) => e.stat === 'magicFind' && e.value === 35)).toBe(true);
   });
 });

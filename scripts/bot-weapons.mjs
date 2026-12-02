@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { setTimeout as sleep } from 'node:timers/promises';
 const T = Number(process.argv[2] ?? 70);
-const WEAPONS = process.argv.slice(3).length ? process.argv.slice(3) : ['claymore', 'war_axe', 'pike', 'short_sword', 'long_bow'];
+const WEAPONS = process.argv.slice(3).length ? process.argv.slice(3) : ['rusty_cleaver', 'dig_pickaxe', 'harpoon', 'rusty_machete', 'lever_rifle'];
 const server = await preview({ preview: { port: 4186, strictPort: true }, logLevel: 'warn' });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const rows = [];
@@ -35,7 +35,7 @@ for (const weapon of WEAPONS) {
         document.querySelector('.overlay.levelup .choice')?.__pick?.();
         if (p.dead) return { dead: true };
         const ranged = window.__debug.mainSkill() && ['rapid_shot', 'pierce_arrow', 'spread_shot'].includes(window.__debug.mainSkill());
-        const ms = w.monsters.filter((m) => !m.dead && m.def.id !== 'treasure_goblin' && Math.hypot(m.x - p.x, m.y - p.y) < 14);
+        const ms = w.monsters.filter((m) => !m.dead && m.def.id !== 'tomb_robber' && Math.hypot(m.x - p.x, m.y - p.y) < 14);
         const m = ms.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
         const g = s.loot.items.find((gi) => gi.drop.type === 'globe' && Math.hypot(gi.x - p.x, gi.y - p.y) < 6);
         const castAny = () => { for (let i = 0; i < 4; i++) if (run_slots()[i] && Math.random() < 0.08) c.castSlot(i); };
@@ -54,7 +54,7 @@ for (const weapon of WEAPONS) {
           }
         } else {
           c.pointerDown = false;
-          const far = w.monsters.find((x) => !x.dead && x.def.id !== 'treasure_goblin');
+          const far = w.monsters.find((x) => !x.dead && x.def.id !== 'tomb_robber');
           if (!p.path.length) c.moveTo(far ?? w.map.exit);
         }
         return { hp: p.hp, max: p.maxHp };

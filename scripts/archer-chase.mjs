@@ -23,7 +23,7 @@ for (let i = 0; i < 10; i++) {
     const rooms = [...w.map.rooms].sort((a, b) => b.w * b.h - a.w * a.h);
     const r = rooms[i % Math.min(4, rooms.length)];
     const c = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-    const a = w.spawnMonster('skeleton_archer', c, {}); a.aggro = true; a.aggroTime = w.time;
+    const a = w.spawnMonster('cursed_marksman', c, {}); a.aggro = true; a.aggroTime = w.time;
     const ang = (i / 10) * Math.PI * 2;
     let placed = false;
     for (let d = 5; d >= 3 && !placed; d -= 0.5) {

@@ -15,7 +15,7 @@ const memKV = () => {
   return { mem, kv: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) } };
 };
 const haul = (): RunHaul => ({
-  equipment: { ...emptyEquipment(), weapon: createItem('war_axe', 'rare'), armor: createItem('chain_mail', 'normal', 2) },
+  equipment: { ...emptyEquipment(), weapon: createItem('dig_pickaxe', 'rare'), armor: createItem('leather_vest', 'normal', 2) },
   bag: new Inventory(10, 6), safe: new Inventory(ECONOMY.safePouch.cols, ECONOMY.safePouch.rows), gold: 123,
 });
 
@@ -23,15 +23,15 @@ describe('세이브 v2', () => {
   it('v1 → v2 마이그레이션: 룬 창고·도감·힌트·조각·통계·설정 유지, 주머니 룬은 창고로', () => {
     const { mem, kv } = memKV();
     mem.set(SAVE_KEY_V1, JSON.stringify({
-      version: 1, runeStorage: { fehu: 2 }, codex: ['ember'], hints: { frost_oath: 2 }, fragments: 4, pouch: ['fehu', 'kenaz'],
+      version: 1, runeStorage: { scarab: 2 }, codex: ['sun_ember'], hints: { moon_oath: 2 }, fragments: 4, pouch: ['scarab', 'flame'],
       stats: { runs: 7, bossKills: 2, deaths: 3 }, settings: { controlMode: 'classic' },
     }));
     const p = loadProfile(kv);
     expect(p.version).toBe(2);
-    expect(p.runeStorage).toEqual({ fehu: 3, kenaz: 1 });
+    expect(p.runeStorage).toEqual({ scarab: 3, flame: 1 });
     expect(p.pouch).toEqual([]);
-    expect(p.codex).toEqual(['ember']);
-    expect(p.hints).toEqual({ frost_oath: 2 });
+    expect(p.codex).toEqual(['sun_ember']);
+    expect(p.hints).toEqual({ moon_oath: 2 });
     expect(p.fragments).toBe(4);
     expect(p.stats).toMatchObject({ runs: 7, bossKills: 2, deaths: 3, maxDepth: 0, extracts: 0 });
     expect(p.settings.controlMode).toBe('classic');
@@ -54,12 +54,12 @@ describe('세이브 v2', () => {
     const { kv } = memKV();
     const p = defaultProfile();
     p.gold = 500;
-    p.loadout.weapon = createItem('war_axe', 'magic');
-    for (let i = 0; i < 5; i++) p.stash.add(createItem('iron_helm', 'normal', 2));
+    p.loadout.weapon = createItem('dig_pickaxe', 'magic');
+    for (let i = 0; i < 5; i++) p.stash.add(createItem('pith_helmet', 'normal', 2));
     saveProfile(p, kv);
     const q = loadProfile(kv);
     expect(q.gold).toBe(500);
-    expect(q.loadout.weapon?.baseId).toBe('war_axe');
+    expect(q.loadout.weapon?.baseId).toBe('dig_pickaxe');
     expect(q.stash.entries.map((e) => [e.x, e.y])).toEqual(p.stash.entries.map((e) => [e.x, e.y]));
     const uids = [q.loadout.weapon!.uid, ...q.stash.entries.map((e) => e.item.uid)];
     expect(new Set(uids).size).toBe(uids.length);
@@ -70,13 +70,13 @@ describe('탈출 · 사망 규칙', () => {
   it('탈출: 장비·가방·안전 주머니·룬·골드 전부 계정으로', () => {
     const p = defaultProfile();
     const h = haul();
-    h.bag.add(createItem('iron_helm', 'magic')); h.bag.add(createRune('kenaz'));
-    h.safe.add(createRune('fehu'));
+    h.bag.add(createItem('pith_helmet', 'magic')); h.bag.add(createRune('flame'));
+    h.safe.add(createRune('scarab'));
     const s = settleExtract(p, h);
-    expect(p.loadout.weapon?.baseId).toBe('war_axe');
-    expect(p.loadout.armor?.baseId).toBe('chain_mail');
-    expect(p.stash.items().map((i) => i.kind === 'equip' && i.baseId)).toEqual(['iron_helm']);
-    expect(p.runeStorage).toEqual({ kenaz: 1, fehu: 1 });
+    expect(p.loadout.weapon?.baseId).toBe('dig_pickaxe');
+    expect(p.loadout.armor?.baseId).toBe('leather_vest');
+    expect(p.stash.items().map((i) => i.kind === 'equip' && i.baseId)).toEqual(['pith_helmet']);
+    expect(p.runeStorage).toEqual({ flame: 1, scarab: 1 });
     expect(p.gold).toBe(123);
     expect(s.lost).toEqual([]);
     expect(s.kept.length).toBe(5);
@@ -86,9 +86,9 @@ describe('탈출 · 사망 규칙', () => {
   it('사망: 안전 주머니만 남고 반입 장비·가방·룬 주머니 룬·골드는 잃는다', () => {
     const p = defaultProfile();
     const h = haul();
-    h.bag.add(createItem('iron_helm', 'magic')); h.bag.add(createRune('kenaz'));   // 룬 주머니에서 온 룬 포함
+    h.bag.add(createItem('pith_helmet', 'magic')); h.bag.add(createRune('flame'));   // 룬 주머니에서 온 룬 포함
     h.safe.add(createItem('leather_gloves', 'rare'));   // 2×2 안전 주머니를 꽉 채움
-    expect(h.safe.add(createRune('fehu'))).toBe(false);
+    expect(h.safe.add(createRune('scarab'))).toBe(false);
     const s = settleDeath(p, h);
     expect(p.loadout.weapon).toBeNull();
     expect(p.runeStorage).toEqual({});
@@ -101,9 +101,9 @@ describe('탈출 · 사망 규칙', () => {
 
   it('창고가 가득 차면 넘치는 장비는 추정 가치로 자동 판매', () => {
     const p = defaultProfile();
-    while (p.stash.add(createItem('iron_helm', 'normal'))) { /* 가득 채우기 */ }
+    while (p.stash.add(createItem('pith_helmet', 'normal'))) { /* 가득 채우기 */ }
     const h = haul();
-    h.bag.add(createItem('iron_helm', 'rare'));
+    h.bag.add(createItem('pith_helmet', 'rare'));
     const s = settleExtract(p, h);
     expect(s.autoSold.length).toBe(1);
     expect(p.gold).toBe(123 + s.autoSold[0].value);
@@ -113,19 +113,19 @@ describe('탈출 · 사망 규칙', () => {
     const p = defaultProfile();
     const dep = departLoadout(p);
     expect(dep.autoKit).toBe(true);
-    expect(dep.equipment.weapon?.baseId).toBe('short_sword');
-    expect(dep.equipment.armor?.baseId).toBe('quilted_armor');
-    expect(dep.equipment.shield?.baseId).toBe('buckler');
+    expect(dep.equipment.weapon?.baseId).toBe('rusty_machete');
+    expect(dep.equipment.armor?.baseId).toBe('khaki_coveralls');
+    expect(dep.equipment.shield?.baseId).toBe('leather_shield');
     for (let i = 0; i < 20; i++) { p.loadout = emptyEquipment(); expect(grantBasicKit(p)).toBe(3); }
-    expect(p.loadout.weapon?.baseId).toBe('short_sword');
+    expect(p.loadout.weapon?.baseId).toBe('rusty_machete');
   });
 
   it('출발 시 안전 주머니에 남은 것은 창고로 돌려보낸다', () => {
     const p = defaultProfile();
-    p.safePouch.add(createRune('uruz')); p.safePouch.add(createRune('kenaz'));
+    p.safePouch.add(createRune('bull')); p.safePouch.add(createRune('flame'));
     departLoadout(p);
     expect(p.safePouch.entries.length).toBe(0);
-    expect(p.runeStorage).toEqual({ uruz: 1, kenaz: 1 });
+    expect(p.runeStorage).toEqual({ bull: 1, flame: 1 });
     p.safePouch.add(createItem('leather_gloves', 'normal'));
     departLoadout(p);
     expect(p.stash.items().length).toBe(1);
@@ -133,9 +133,9 @@ describe('탈출 · 사망 규칙', () => {
 
   it('storeItem: 룬은 룬 창고, 장비는 창고 그리드', () => {
     const p = defaultProfile();
-    expect(storeItem(p, createRune('isa'))).toBe(true);
-    expect(storeItem(p, createItem('buckler'))).toBe(true);
-    expect(p.runeStorage.isa).toBe(1);
+    expect(storeItem(p, createRune('moon'))).toBe(true);
+    expect(storeItem(p, createItem('leather_shield'))).toBe(true);
+    expect(p.runeStorage.moon).toBe(1);
     expect(p.stash.items().length).toBe(1);
   });
 });
@@ -167,7 +167,7 @@ describe('깊이별 드랍 테이블', () => {
     for (const depth of [1, 2, 3]) {
       const rng = new Rng(50 + depth);
       for (let i = 0; i < 20000; i++) {
-        const it = generateItem(rng, { depth, rarity: 'normal', baseId: 'plate_cuirass' });
+        const it = generateItem(rng, { depth, rarity: 'normal', baseId: 'canvas_duster' });
         expect(it.sockets).toBeLessThanOrEqual(getDepth(depth).maxSockets);
       }
     }

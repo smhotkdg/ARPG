@@ -10,9 +10,9 @@
   },
   "runePouch": 3,
   "basicKit": [
-    "short_sword",
-    "quilted_armor",
-    "buckler"
+    "rusty_machete",
+    "khaki_coveralls",
+    "leather_shield"
   ],
   "itemValue": {
     "rarity": {
@@ -34,14 +34,14 @@
   },
   "consumables": {
     "identify_scroll": {
-      "name": "감정 두루마리",
+      "name": "현장 감정 키트",
       "w": 1,
       "h": 1,
       "icon": "scroll",
       "value": 40
     },
     "sealed_chest": {
-      "name": "봉인 상자",
+      "name": "봉인된 석관",
       "w": 2,
       "h": 2,
       "icon": "chest",

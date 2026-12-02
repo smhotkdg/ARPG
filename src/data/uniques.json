@@ -1,16 +1,98 @@
 {
   "uniques": [
-    { "id": "gravekeeper_axe", "name": "묘지기의 망치", "base": "war_axe",
-      "effects": [{ "stat": "damagePct", "value": 45 }, { "stat": "coldDamage", "value": 10 }, { "stat": "slowOnHit", "value": 1 }, { "stat": "lifeOnKill", "value": 5 }],
-      "flavor": "흙을 덮는 손이 칼날을 쥐었다." },
-    { "id": "crownless_king", "name": "왕관 없는 왕", "base": "great_helm",
-      "effects": [{ "stat": "maxHp", "value": 50 }, { "stat": "magicFind", "value": 35 }, { "stat": "hpRegen", "value": 3 }],
-      "flavor": "왕국은 무너졌으나 투구는 남았다." },
-    { "id": "ashen_cuirass", "name": "잿빛 흉갑", "base": "plate_cuirass",
-      "effects": [{ "stat": "armor", "value": 30 }, { "stat": "fireRes", "value": 40 }, { "stat": "reflectPct", "value": 20 }, { "stat": "fireExplodeChance", "value": 5 }],
-      "flavor": "화장터의 열기가 아직 남아 있다." },
-    { "id": "deepwarden_grip", "name": "심연지기의 손", "base": "gauntlets", "minDepth": 4,
-      "effects": [{ "stat": "damagePct", "value": 30 }, { "stat": "attackSpeedPct", "value": 15 }, { "stat": "lifeOnKill", "value": 4 }, { "stat": "critChance", "value": 6 }],
-      "flavor": "깊이 4 아래에서만 발견된다. 내려간 자만이 쥘 수 있다." }
-  ]
+    {
+      "id": "lost_foreman_pick",
+      "name": "실종된 발굴반장의 곡괭이",
+      "base": "dig_pickaxe",
+      "effects": [
+        {
+          "stat": "damagePct",
+          "value": 45
+        },
+        {
+          "stat": "coldDamage",
+          "value": 10
+        },
+        {
+          "stat": "slowOnHit",
+          "value": 1
+        },
+        {
+          "stat": "lifeOnKill",
+          "value": 5
+        }
+      ],
+      "flavor": "\"지하 3층에서 무언가를 찾았다.\" — 반장의 마지막 일지"
+    },
+    {
+      "id": "vanished_leader_helm",
+      "name": "사라진 원정대장의 헬멧",
+      "base": "leaders_pith",
+      "effects": [
+        {
+          "stat": "maxHp",
+          "value": 50
+        },
+        {
+          "stat": "magicFind",
+          "value": 35
+        },
+        {
+          "stat": "hpRegen",
+          "value": 3
+        }
+      ],
+      "flavor": "챙 안쪽에 아내의 사진이 아직 꽂혀 있다."
+    },
+    {
+      "id": "burnt_surveyor_coat",
+      "name": "불탄 측량사의 외투",
+      "base": "canvas_duster",
+      "effects": [
+        {
+          "stat": "armor",
+          "value": 30
+        },
+        {
+          "stat": "fireRes",
+          "value": 40
+        },
+        {
+          "stat": "reflectPct",
+          "value": 20
+        },
+        {
+          "stat": "fireExplodeChance",
+          "value": 5
+        }
+      ],
+      "flavor": "태양 원반의 방에서 불길이 일었다고 했다. 그는 돌아오지 않았다."
+    },
+    {
+      "id": "abyss_witness_gloves",
+      "name": "심연을 본 자의 장갑",
+      "base": "brass_gloves",
+      "minDepth": 4,
+      "effects": [
+        {
+          "stat": "damagePct",
+          "value": 30
+        },
+        {
+          "stat": "attackSpeedPct",
+          "value": 15
+        },
+        {
+          "stat": "lifeOnKill",
+          "value": 4
+        },
+        {
+          "stat": "critChance",
+          "value": 6
+        }
+      ],
+      "flavor": "지하 4층 아래에서만 발견된다. 손가락이 하나 더 있던 자국이 있다."
+    }
+  ],
+  "_comment": "유니크 = 실종된 원정대원의 유품. minDepth 이상의 층에서만 드랍."
 }

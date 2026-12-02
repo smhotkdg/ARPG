@@ -20,7 +20,7 @@ while (Date.now() - t0 < SECS * 1000) {
     c.updatePointer = () => {};
     document.querySelector('.overlay.levelup .choice')?.__pick?.();
     if (p.dead) return { dead: true };
-    const ms = w.monsters.filter((m) => !m.dead && m.def.id !== 'treasure_goblin' && Math.hypot(m.x - p.x, m.y - p.y) < 14);
+    const ms = w.monsters.filter((m) => !m.dead && m.def.id !== 'tomb_robber' && Math.hypot(m.x - p.x, m.y - p.y) < 14);
     const m = ms.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     const g = s.loot.items.find((gi) => gi.drop.type === 'globe' && Math.hypot(gi.x - p.x, gi.y - p.y) < 6);
     if (g && p.hp < p.maxHp * 0.6) { c.pointerDown = false; if (!p.path.length) c.moveTo(g); }
@@ -31,7 +31,7 @@ while (Date.now() - t0 < SECS * 1000) {
       else { c.pointerDown = false; if (!p.path.length || Math.random() < 0.1) c.moveTo(m); }
     } else {
       c.pointerDown = false;
-      const far = w.monsters.find((x) => !x.dead && x.def.id !== 'treasure_goblin');
+      const far = w.monsters.find((x) => !x.dead && x.def.id !== 'tomb_robber');
       const goal = far ?? w.map.exit;
       if (!p.path.length) c.moveTo(goal);
     }

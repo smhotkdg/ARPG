@@ -9,10 +9,12 @@ export type StatKey =
   | 'fireExplodeChance' | 'freezeOnHitChance' | 'slowOnHit'
   // v0.4.0 룬·룬워드 확장
   | 'frostShardOnKill' | 'lowHpDamagePct' | 'manaOnKill' | 'damageReductionPct' | 'uniqueFind' | 'allRes'
-  | 'undeadDamagePct' | 'hpRegenPct' | 'xpPct' | 'itemQuantity' | 'cooldownReduction' | 'skillDamagePct'
+  | 'cursedDamagePct' | 'hpRegenPct' | 'xpPct' | 'itemQuantity' | 'cooldownReduction' | 'skillDamagePct'
   | 'hailstormOnKill' | 'lightLanceChance' | 'healAura'
   // v0.6.0 무기 빌드
-  | 'mainSkillDamagePct';
+  | 'mainSkillDamagePct'
+  // v0.8.0 랜턴 (보조구)
+  | 'lanternSlow';
 
 export interface Effect { stat: StatKey; value: number }
 
@@ -48,7 +50,7 @@ export interface MonsterDef {
   id: string; name: string; hp: number; damage: [number, number]; speed: number; attackRange: number;
   attackCooldown: number; behavior: Behavior; aggroRange: number; xp: number; drop: DropCategory;
   radius: number; color: string; projectileSpeed?: number; keepDistance?: number; groupSize?: [number, number];
-  despawnAfter?: number; boss?: BossDef; undead?: boolean;
+  despawnAfter?: number; boss?: BossDef; cursed?: boolean;
   // 원거리(궁수) 전용 — 후퇴 제한·근접 당황·피격 경직
   retreatMaxTime?: number; retreatCooldown?: number; retreatSpeedMul?: number;
   panicRange?: number; meleeDamage?: [number, number]; meleeWindup?: number; hitStagger?: number;
@@ -78,7 +80,7 @@ export interface SkillCardDef {
   param?: string; mul?: number; add?: number; max?: number;
   group?: string; mod?: string; modParams?: Record<string, number>; params?: Record<string, number>;
 }
-export type WeaponType = 'greatsword' | 'hammer' | 'spear' | 'sword' | 'bow';
+export type WeaponType = 'cleaver' | 'pickaxe' | 'harpoon' | 'machete' | 'firearm';
 export interface WeaponTypeDef { name: string; twoHanded: boolean; tag: 'melee' | 'ranged'; mains: Record<string, number> }
 
 export type DropCategory = 'normal' | 'swarm' | 'elite' | 'goblin' | 'boss';

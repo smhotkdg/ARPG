@@ -90,7 +90,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.isBossMap) {
       const c = map.exit;
-      this.boss = this.world.spawnMonster('grave_lord', c);
+      this.boss = this.world.spawnMonster('cursed_high_priest', c);
       this.boss.aggro = false;
     } else {
       populateField(this.world);
@@ -292,8 +292,8 @@ export class GameScene extends Phaser.Scene {
     this.ctrl.runner.onKill(m);
     const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, depth: run.depth, uniqueFind: s.uniqueFind, itemQuantity: s.itemQuantity, smartSkills: [mainSkillOf(run.equipment), ...run.skills], unidentified: true });
     // 얼어붙은 금고 공명: 빙결된 적 처치 시 골드 추가
-    if (this.world.hasRes('frozen_vault') && m.frozenUntil > this.world.time) {
-      const prm = getResonance('frozen_vault').params!;
+    if (this.world.hasRes('moonlit_treasury') && m.frozenUntil > this.world.time) {
+      const prm = getResonance('moonlit_treasury').params!;
       drops.push({ type: 'gold', amount: Math.round(rng.int(prm.goldMin, prm.goldMax) * (1 + s.goldFind / 100)) });
     }
     if (drops.length) this.loot.spawnDrops(m.x, m.y, drops);
@@ -537,27 +537,27 @@ export class GameScene extends Phaser.Scene {
         const rar = ['normal', 'magic', 'rare', 'unique', 'normal', 'magic'] as const;
         const drops: Drop[] = [];
         for (let i = 0; i < n; i++) drops.push({ type: 'item', item: generateItem(rng, { rarity: rar[i % rar.length] }) });
-        const helm = generateItem(rng, { rarity: 'normal', baseId: 'iron_helm' }); helm.sockets = 3;
-        drops.push({ type: 'item', item: helm }, { type: 'rune', item: createRune('kenaz') }, { type: 'gold', amount: 42 });
+        const helm = generateItem(rng, { rarity: 'normal', baseId: 'pith_helmet' }); helm.sockets = 3;
+        drops.push({ type: 'item', item: helm }, { type: 'rune', item: createRune('flame') }, { type: 'gold', amount: 42 });
         self.loot.spawnDrops(p.x + 1.5, p.y + 0.5, drops);
       },
       fillInventory() {
         const rar = ['magic', 'rare', 'unique', 'normal', 'magic', 'rare'] as const;
         for (let i = 0; i < 6; i++) run.inventory.add(generateItem(rng, { rarity: rar[i] }));
-        run.inventory.add(createRune('raidho')); run.inventory.add(createRune('kenaz'));
+        run.inventory.add(createRune('falcon')); run.inventory.add(createRune('flame'));
         self.inv.render();
       },
       runewordSetup() {
-        const helm = generateItem(rng, { rarity: 'normal', baseId: 'iron_helm' }); helm.sockets = 3; helm.socketed = ['fehu'];
-        const sword = generateItem(rng, { rarity: 'normal', baseId: 'short_sword' }); sword.sockets = 2;
-        const shield = generateItem(rng, { rarity: 'normal', baseId: 'round_shield' }); shield.sockets = 3; shield.socketed = ['uruz', 'thurisaz'];
+        const helm = generateItem(rng, { rarity: 'normal', baseId: 'pith_helmet' }); helm.sockets = 3; helm.socketed = ['scarab'];
+        const sword = generateItem(rng, { rarity: 'normal', baseId: 'rusty_machete' }); sword.sockets = 2;
+        const shield = generateItem(rng, { rarity: 'normal', baseId: 'iron_plate_shield' }); shield.sockets = 3; shield.socketed = ['bull', 'scorpion'];
         run.inventory.add(sword); run.inventory.add(helm); run.inventory.add(shield);
-        for (const r of ['kenaz', 'raidho', 'gebo', 'wunjo', 'thurisaz', 'isa']) run.inventory.add(createRune(r));
+        for (const r of ['flame', 'falcon', 'scales', 'ankh', 'scorpion', 'moon']) run.inventory.add(createRune(r));
         self.inv.render();
       },
       completeRuneword() {
-        const sword = run.inventory.entries.find((e) => e.item.kind === 'equip' && e.item.baseId === 'short_sword' && e.item.sockets === 2)?.item as EquipItem;
-        for (const r of ['kenaz', 'raidho']) {
+        const sword = run.inventory.entries.find((e) => e.item.kind === 'equip' && e.item.baseId === 'rusty_machete' && e.item.sockets === 2)?.item as EquipItem;
+        for (const r of ['flame', 'falcon']) {
           const rune = run.inventory.entries.find((e) => e.item.kind === 'rune' && e.item.runeId === r)!.item;
           if (self.socket(rune, sword)) run.inventory.remove(rune.uid);
         }
@@ -573,11 +573,11 @@ export class GameScene extends Phaser.Scene {
       spawnShowcase() {
         const p = self.world.player; const w = self.world;
         const spots = [[2, -1], [2.5, 0.5], [1.5, 2], [-1, 2.5], [0.5, -2]];
-        const ids = ['skeleton_archer', 'ghoul', 'bat', 'treasure_goblin', 'skeleton_warrior'];
+        const ids = ['cursed_marksman', 'sand_jackal', 'scarab_swarm', 'tomb_robber', 'mummy_laborer'];
         ids.forEach((id, i) => {
           const at = { x: p.x + spots[i][0], y: p.y + spots[i][1] };
           if (!w.map.walkableR(at.x, at.y, 0.3)) { at.x = p.x + (i - 2) * 0.6; at.y = p.y + 1.2; }
-          w.spawnMonster(id, at, { elite: id === 'skeleton_warrior' ? w.randomElitePrefix() : null });
+          w.spawnMonster(id, at, { elite: id === 'mummy_laborer' ? w.randomElitePrefix() : null });
         });
       },
       gotoBoss() { run.mapIndex = BOSS_MAP - 1; self.gotoNextMap(); },
@@ -610,13 +610,13 @@ export class GameScene extends Phaser.Scene {
       chooseReturn() { (document.querySelector('.overlay.return-stone .choice') as unknown as { __pick?: () => void } | null)?.__pick?.(); },
       chooseDeeper() { (document.querySelectorAll('.overlay.return-stone .choice')[1] as unknown as { __pick?: () => void } | null)?.__pick?.(); },
       killPlayer() {
-        run.inventory.add(createRune('fehu')); run.inventory.add(createRune('kenaz')); run.inventory.add(createRune('gebo'));
+        run.inventory.add(createRune('scarab')); run.inventory.add(createRune('flame')); run.inventory.add(createRune('scales'));
         self.world.player.invulnUntil = 0; self.world.damagePlayer(1e6, 'phys', null);
       },
       resonanceSetup() {
         const mk = (baseId: string, runes: string[]) => { const it = createItem(baseId, 'normal', runes.length); for (const r of runes) socketRune(it, r); return it; };
-        run.equipment.weapon = mk('short_sword', ['kenaz', 'raidho']);
-        run.equipment.armor = mk('chain_mail', ['isa', 'algiz', 'isa']);
+        run.equipment.weapon = mk('rusty_machete', ['flame', 'falcon']);
+        run.equipment.armor = mk('leather_vest', ['moon', 'wing', 'moon']);
         self.world.refreshStats(); self.hud.invalidateSlots(); self.checkResonances();
         return self.world.player.stats.resonances;
       },
@@ -624,14 +624,14 @@ export class GameScene extends Phaser.Scene {
         const w = self.world; const p = w.player;
         for (const m of w.monsters) { m.dead = true; m.view.destroy(); }
         w.monsters = [];
-        const ms = [0, 1, 2].map((i) => w.spawnMonster('skeleton_warrior', { x: p.x + 1.1, y: p.y - 0.6 + i * 0.6 }));
+        const ms = [0, 1, 2].map((i) => w.spawnMonster('mummy_laborer', { x: p.x + 1.1, y: p.y - 0.6 + i * 0.6 }));
         p.invulnUntil = w.time + 999;
         for (const m of ms) { m.hp = m.maxHp = 400; m.aggro = true; }
         w.playerHit(ms[0], 0.3, {});      // 화염+냉기 무기: 두 표식 → 증기 폭발
         return w.monsters.length;
       },
       codexDemo() {
-        for (const id of ['ember', 'frost_oath', 'dawn']) discoverRuneword(profile, id);
+        for (const id of ['sun_ember', 'moon_oath', 'morning_star']) discoverRuneword(profile, id);
         profile.resonanceHints.light_thorns = 1;
         applyMilestones(profile); persist();
         self.codex.toggle(true);
@@ -650,7 +650,7 @@ export class GameScene extends Phaser.Scene {
       gotoSealed() { const se = self.sealed; const w = self.world; if (se) { w.player.x = se.x; w.player.y = se.y; w.player.invulnUntil = w.time + 999; for (const m of w.monsters) if (Math.hypot(m.x - se.x, m.y - se.y) < 7) { m.dead = true; m.view.destroy(); } } return !!se; },
       startChannel() { self.startChannel(); return !!self.channel; },
       depth() { return run.depth; },
-      putInSafe(n = 1) { for (let i = 0; i < n; i++) run.safePouch.add(createRune('kenaz')); self.inv.render(); },
+      putInSafe(n = 1) { for (let i = 0; i < n; i++) run.safePouch.add(createRune('flame')); self.inv.render(); },
     };
     const wnd = window as unknown as { __debug: Record<string, unknown> };
     wnd.__debug = Object.assign(wnd.__debug ?? {}, dbg);

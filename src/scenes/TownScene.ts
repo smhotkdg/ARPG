@@ -63,24 +63,24 @@ export class TownScene extends Phaser.Scene {
       {
         depart: () => this.depart(),
         grantRunes: () => {
-          for (const [r, n] of [['fehu', 4], ['uruz', 2], ['thurisaz', 3], ['kenaz', 2], ['raidho', 1], ['gebo', 1], ['wunjo', 2], ['isa', 1]] as const)
+          for (const [r, n] of [['scarab', 4], ['bull', 2], ['scorpion', 3], ['flame', 2], ['falcon', 1], ['scales', 1], ['ankh', 2], ['moon', 1]] as const)
             profile.runeStorage[r] = (profile.runeStorage[r] ?? 0) + n;
-          putInPouch(profile, 'kenaz'); putInPouch(profile, 'raidho');
+          putInPouch(profile, 'flame'); putInPouch(profile, 'falcon');
           persist(); this.render();
         },
         smithDemo: () => {
-          const rw = createItem('round_shield', 'normal', 3); rw.quality = 'superior';
-          for (const r of ['thurisaz', 'uruz', 'thurisaz']) socketRune(rw, r);
+          const rw = createItem('iron_plate_shield', 'normal', 3); rw.quality = 'superior';
+          for (const r of ['scorpion', 'bull', 'scorpion']) socketRune(rw, r);
           profile.stash.add(rw);
-          const axe = createItem('war_axe', 'normal', 1); axe.quality = 'elite'; profile.stash.add(axe);
-          profile.gold += 3000; addRunes(profile, ['thurisaz', 'thurisaz']);
+          const axe = createItem('dig_pickaxe', 'normal', 1); axe.quality = 'elite'; profile.stash.add(axe);
+          profile.gold += 3000; addRunes(profile, ['scorpion', 'scorpion']);
           this.tab = 'smith'; this.selected = rw; persist(); this.render();
         },
         hideoutDemo: () => {
           profile.gold += 6000; profile.crystals += 14;
           profile.stash.add(createConsumable('sealed_chest', 3)); profile.stash.add(createConsumable('sealed_chest', 1));
           for (let i = 0; i < 3; i++) profile.stash.add(generateItem(rng, { rarity: 'rare', depth: 2 }));
-          addRunes(profile, ['fehu', 'fehu', 'uruz', 'kenaz', 'kenaz', 'kenaz']);
+          addRunes(profile, ['scarab', 'scarab', 'bull', 'flame', 'flame', 'flame']);
           refreshStock(profile, rng); fillRequests(profile, rng); fillQuests(profile, rng);
           if (profile.quests[0]) profile.quests[0].done = true;
           profile.records.jackpots.unshift({ kind: 'gambler', text: '도박상 — 묘지기의 망치', at: Date.now() });

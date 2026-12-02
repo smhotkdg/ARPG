@@ -1,5 +1,5 @@
 {
-  "_comment": "깊이(심층 단계)별 설정. 몬스터 체력·피해 배율 = monsterMulBase + monsterMulPerDepth × (깊이−1). 마지막 항목이 그 이상 깊이에 계속 적용된다. rarity=등급 가중치(%), maxSockets=소켓 상한, runeTierWeights=룬 등급 가중치(효과가 구현된 룬만 풀에 포함), healthGlobeMul·fragmentMul=확률 배율, uniqueMinDepth=이 깊이 이상 전용 유니크 허용. goldMul=골드 드랍량 배율.",
+  "_comment": "유적 층(깊이)별 설정. 표시는 \"지하 N층\". 몬스터 배율 = monsterMulBase + monsterMulPerDepth × (층−1). 마지막 항목이 더 깊은 층에도. rarity=등급 가중치, maxSockets=각인 홈 상한, runeTierWeights=석판 등급 가중치, biome=바닥·벽·장식 플레이스홀더 색.",
   "monsterMulBase": 1.0,
   "monsterMulPerDepth": 0.4,
   "depths": [
@@ -17,8 +17,25 @@
       },
       "healthGlobeMul": 1,
       "fragmentMul": 1,
-      "unlockText": "기본 드랍표 · 소켓 최대 3 · 하급 룬",
-      "goldMul": 1.0
+      "unlockText": "기본 드랍 · 각인 홈 최대 3 · 하급 석판",
+      "goldMul": 1.0,
+      "biome": {
+        "name": "모래 무덤",
+        "floor": [
+          "#7a5e3a",
+          "#6e5434",
+          "#84663e",
+          "#735a36"
+        ],
+        "wall": "#5a4428",
+        "wallTop": "#8a6e46",
+        "accent": "#ff9a40",
+        "decor": [
+          "sarcophagus",
+          "jar",
+          "mural"
+        ]
+      }
     },
     {
       "depth": 2,
@@ -35,8 +52,25 @@
       },
       "healthGlobeMul": 1,
       "fragmentMul": 1,
-      "unlockText": "등급 확률 상향 · 소켓 최대 4 · 중급 룬 드랍",
-      "goldMul": 1.35
+      "unlockText": "등급 확률 상향 · 각인 홈 최대 4 · 중급 석판",
+      "goldMul": 1.35,
+      "biome": {
+        "name": "침수 신전",
+        "floor": [
+          "#2e5a5a",
+          "#285252",
+          "#326262",
+          "#2a5656"
+        ],
+        "wall": "#1e3c40",
+        "wallTop": "#3a7070",
+        "accent": "#60e0d0",
+        "decor": [
+          "puddle",
+          "fallen_statue",
+          "jar"
+        ]
+      }
     },
     {
       "depth": 3,
@@ -53,8 +87,25 @@
       },
       "healthGlobeMul": 0.5,
       "fragmentMul": 2,
-      "unlockText": "등급 확률 더 상향 · 소켓 최대 5 · 고문서 조각 ×2 (체력 구슬 ×0.5)",
-      "goldMul": 1.7
+      "unlockText": "등급 확률 더 상향 · 각인 홈 최대 5 · 해독 노트 ×2 (구급 상자 ×0.5)",
+      "goldMul": 1.7,
+      "biome": {
+        "name": "밀림 계단 신전",
+        "floor": [
+          "#3e5a30",
+          "#36522a",
+          "#466436",
+          "#3a562c"
+        ],
+        "wall": "#2a3e20",
+        "wallTop": "#4e7038",
+        "accent": "#a0e060",
+        "decor": [
+          "roots",
+          "vines",
+          "steps"
+        ]
+      }
     },
     {
       "depth": 4,
@@ -73,8 +124,25 @@
       "healthGlobeMul": 0.5,
       "fragmentMul": 2,
       "uniqueMinDepth": 4,
-      "unlockText": "최상 등급 확률 · 상급 룬(극저확률) · 심층 전용 유니크",
-      "goldMul": 2.1
+      "unlockText": "최상 등급 확률 · 상급 석판(극저확률) · 심연 전용 유품",
+      "goldMul": 2.1,
+      "biome": {
+        "name": "심연 문명 유적",
+        "floor": [
+          "#3a2a52",
+          "#32244a",
+          "#42305c",
+          "#362650"
+        ],
+        "wall": "#221632",
+        "wallTop": "#4a3466",
+        "accent": "#c080ff",
+        "decor": [
+          "twisted_pillar",
+          "glyph_stone",
+          "twisted_pillar"
+        ]
+      }
     }
   ]
 }
