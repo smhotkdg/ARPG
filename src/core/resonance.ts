@@ -3,6 +3,7 @@ import resonanceJson from '../data/resonance.json';
 import milestonesJson from '../data/milestones.json';
 import { ECONOMY, RUNEWORDS } from './data';
 import blacksmithJson from '../data/blacksmith.json';
+import facilitiesJson from '../data/facilities.json';
 import type { Effect, Equipment } from './types';
 import { SLOTS } from './types';
 import type { Profile } from './save';
@@ -53,7 +54,8 @@ export function milestoneBonuses(p: Profile) {
 export function applyMilestones(p: Profile, prevCount?: number): MilestoneDef[] {
   const b = milestoneBonuses(p);
   p.safePouch.resize(b.safePouch.cols, b.safePouch.rows);
-  const rows = ECONOMY.stash.rows + p.stashUpgrades * blacksmithJson.stashExpand.rowsPerPurchase + b.stashRows;
+  const facRows = facilitiesJson.facilities.stash.effects.rows[p.facilities?.stash ?? 0] ?? 0;   // 시설: 창고
+  const rows = ECONOMY.stash.rows + p.stashUpgrades * blacksmithJson.stashExpand.rowsPerPurchase + b.stashRows + facRows;
   p.stash.resize(p.stash.cols, rows);
   p.title = b.title;
   return prevCount === undefined ? [] : MILESTONES.filter((m) => m.count > prevCount && m.count <= codexCount(p));

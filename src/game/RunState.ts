@@ -24,6 +24,9 @@ export class RunState {
   safePouch = new Inventory(ECONOMY.safePouch.cols, ECONOMY.safePouch.rows);
   kills = 0;
   gold = 0;
+  crystals = 0;     // 심층 결정 (탈출하면 계정으로, 죽으면 잃음)
+  elitesKilled = 0; // 의뢰 판정용
+  bossKilledWithBow = false;
   mapIndex = 0;     // 0~2 필드, 3 보스방
   depth = 1;        // 심층 단계 (1부터). 보스 처치 후 '더 깊이'를 고르면 +1
   startTime = Date.now();
@@ -40,7 +43,7 @@ export const buildState = (): BuildState => {
   return st;
 };
 /** 정산용: 이번 판에 들고 있는 것 */
-export const runHaul = (): RunHaul => ({ equipment: run.equipment, bag: run.inventory, safe: run.safePouch, gold: run.gold });
+export const runHaul = (): RunHaul => ({ equipment: run.equipment, bag: run.inventory, safe: run.safePouch, gold: run.gold, crystals: run.crystals });
 
 /** 인벤토리 아이템 장착 (기존 장비와 교체). 성공 여부 반환 */
 export function equipFromInventory(item: EquipItem): boolean {

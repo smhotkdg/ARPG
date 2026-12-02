@@ -100,8 +100,15 @@ export interface EquipItem {
   mainSkill?: string;     // 무기 주력 스킬 (좌클릭)
   mainRerolls?: number;   // 대장간 주력 재굴림 횟수
   skillMod?: { card: string; stacks: number };   // 스킬 전용 옵션 (레어 이상, 최대 1줄)
+  unid?: boolean;         // 미감정 (레어): 감정 전엔 기본 스탯만
+  seed?: number;          // 감정 결과를 정하는 시드 (결정적)
+  hintSkills?: string[];  // 드랍 당시 스킬 (스마트 드랍용, 감정 시 사용)
+  corrupted?: boolean;    // 타락: 대장간·재타락 불가
 }
+/** 소모품: 감정 두루마리 · 봉인 상자 */
+export type ConsumableId = 'identify_scroll' | 'sealed_chest';
+export interface ConsumableItem { kind: 'consumable'; uid: number; cid: ConsumableId; tier?: number }
 export interface RuneItem { kind: 'rune'; uid: number; runeId: string }
-export type Item = EquipItem | RuneItem;
+export type Item = EquipItem | RuneItem | ConsumableItem;
 
 export type Equipment = Record<Slot, EquipItem | null>;

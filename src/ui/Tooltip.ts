@@ -29,6 +29,16 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
     h.push(`<div class="tt-hint">소켓이 있는 일반 아이템에 끌어다 놓아 장착 (빼낼 수 없음)</div>`);
     return h.join('');
   }
+  if (item.kind === 'consumable') {
+    if (item.cid === 'identify_scroll') {
+      h.push(`<div class="tt-sub">소모품</div><div class="tt-mod">미감정 레어 장비 하나를 바로 감정한다.</div>`);
+      h.push(`<div class="tt-hint">미감정 아이템 위로 끌어다 놓아 사용</div>`);
+    } else {
+      h.push(`<div class="tt-sub">${item.tier}등급 봉인 상자 · 가방 2×2</div><div class="tt-mod">거점의 <b>도박 › 봉인 상자</b>에서 골드를 내고 연다.</div>`);
+      h.push(`<div class="tt-hint">죽으면 잃는다 — 안전 주머니에 넣으면 지킬 수 있다</div>`);
+    }
+    return h.join('');
+  }
   const b = getBase(item.baseId);
   const rarityName = item.runeword ? '룬워드' : RARITY_NAMES[item.rarity];
   const q = getQuality(item.quality);
@@ -48,6 +58,8 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   } else h.push(`<div class="tt-base">방어도: ${bs.armor}</div>`);
   for (const s of baseStats(item)) if (!['minDamage', 'maxDamage', 'attackSpeed', 'armor'].includes(s.stat)) h.push(`<div class="tt-base">${describeEffect(s)}</div>`);
   if (item.rarity === 'normal' && !item.runeword) h.push(`<div class="tt-base dim">최대 소켓 ${maxSocketsFor(item)}</div>`);
+  if (item.unid) h.push(`<div class="tt-unid">미감정 — 옵션 숨김 (감정 전엔 기본 스탯만 적용)<br>탈출 후 감정되거나, 감정 두루마리로 바로 감정</div>`);
+  if (item.corrupted) h.push(`<div class="tt-corrupt">타락함 — 대장간·재타락 불가</div>`);
   for (const a of item.affixes) h.push(`<div class="tt-mod">${describeEffect(a)}</div>`);
   if (item.skillMod) h.push(`<div class="tt-mod skillmod">✦ ${describeCard(item.skillMod.card, item.skillMod.stacks)}</div>`);
   if (item.uniqueId) {

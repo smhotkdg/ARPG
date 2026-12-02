@@ -19,9 +19,13 @@ import { SKILL_CONFIG, getDepth, getRune, getRuneword } from '../core/data';
 import { createRune, generateItem, itemColorKey, itemDisplayName, itemValue, rollDrops, type Drop } from '../core/items';
 import { socketRune } from '../core/runewords';
 import { addFragment, discoverRuneword } from '../core/save';
-import { createItem } from '../core/items';
+import { createConsumable, createItem } from '../core/items';
 import { isTwoHanded as isTwoHandedItem } from '../core/weapons';
 import { settleDeath, settleExtract, summarizeHaul, type Settlement } from '../core/extraction';
+import { describeQuest, evaluateQuests, fillQuests, fillRequests, refreshStock, updateRecords, type RunReport } from '../core/hideout';
+import { appraise } from '../core/gamble';
+import { identifyQuality } from '../core/items';
+import { weaponTag } from '../core/weapons';
 import { activeResonances, applyMilestones, codexCount, discoverResonance, getResonance } from '../core/resonance';
 import { RARITY_CSS } from '../view/textures';
 import { applyChoice, rollChoices } from '../core/progression';
@@ -52,6 +56,7 @@ export class GameScene extends Phaser.Scene {
   private boss: Monster | null = null;
   private targetRing: Phaser.GameObjects.Image | null = null;
   private look = { x: 0, y: 0 };
+  private codexAtStart = 0;
   /** 봉인된 탈출구 (필드 맵) */
   private sealed: { x: number; y: number; ring: Phaser.GameObjects.Image; glyph: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text } | null = null;
   private channel: { start: number; gfx: Phaser.GameObjects.Graphics } | null = null;
@@ -65,6 +70,7 @@ export class GameScene extends Phaser.Scene {
     this.targetRing = null;
     this.modal = null; this.pendingLevelUps = 0; this.leaving = false; this.boss = null; this.exitPortal = null;
     this.sealed = null; this.channel = null;
+    this.codexAtStart = codexCount(profile);
     const map = this.isBossMap ? generateBossArena() : generateField(rng);
     this.world = new World(this, map);
     const p = this.world.spawnPlayer(map.start);
@@ -125,6 +131,7 @@ export class GameScene extends Phaser.Scene {
     this.world.on('skillCast', (id: string) => this.hud.pulseSlot(id));
     this.world.on('skillFail', (id: string) => this.hud.pulseSlot(id, true));
     this.world.on('goldPicked', (n: number) => { run.gold += n; });
+    this.world.on('crystalPicked', (n: number) => { run.crystals += n; });
     this.world.on('playerDied', () => this.onPlayerDied());
     this.world.on('playerDamaged', () => { if (this.channel) this.cancelChannel('피격 — 탈출 취소'); });
     const kb = this.input.keyboard!;
@@ -283,13 +290,15 @@ export class GameScene extends Phaser.Scene {
     const cat = m.isBoss ? 'boss' : m.isElite ? 'elite' : m.def.drop;
     const s = this.world.player.stats;
     this.ctrl.runner.onKill(m);
-    const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, depth: run.depth, uniqueFind: s.uniqueFind, itemQuantity: s.itemQuantity, smartSkills: [mainSkillOf(run.equipment), ...run.skills] });
+    const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, depth: run.depth, uniqueFind: s.uniqueFind, itemQuantity: s.itemQuantity, smartSkills: [mainSkillOf(run.equipment), ...run.skills], unidentified: true });
     // 얼어붙은 금고 공명: 빙결된 적 처치 시 골드 추가
     if (this.world.hasRes('frozen_vault') && m.frozenUntil > this.world.time) {
       const prm = getResonance('frozen_vault').params!;
       drops.push({ type: 'gold', amount: Math.round(rng.int(prm.goldMin, prm.goldMax) * (1 + s.goldFind / 100)) });
     }
     if (drops.length) this.loot.spawnDrops(m.x, m.y, drops);
+    if (m.isElite) run.elitesKilled++;
+    if (m.isBoss && weaponTag(run.equipment) === 'ranged') run.bossKilledWithBow = true;
     if (m.isBoss) this.onBossKilled(m);
   }
 
@@ -339,15 +348,27 @@ export class GameScene extends Phaser.Scene {
   finishRun(outcome: 'extract' | 'death', via: 'boss' | 'sealed' = 'boss') {
     if (this.leaving && outcome !== 'death') return;
     this.leaving = true;
+    const runewordWorn = Object.values(run.equipment).some((it) => !!it?.runeword);
+    const haulValue = summarizeHaul(runHaul()).value;
+    const codexBefore = this.codexAtStart;
     const settle: Settlement = outcome === 'extract' ? settleExtract(profile, runHaul()) : settleDeath(profile, runHaul());
+    // 은신처 정산: 의뢰·기록·재고·수집가 요청
+    const report: RunReport = { outcome, via, depth: run.depth, elites: run.elitesKilled, bowBoss: run.bossKilledWithBow, runewordWorn, value: haulValue };
+    const questsDone = evaluateQuests(profile, report);
+    const records = updateRecords(profile, report);
+    if (outcome === 'extract') { refreshStock(profile, rng); fillRequests(profile, rng); }
+    fillQuests(profile, rng);
     persist();
     const chip = (it: Item) => ({ name: itemDisplayName(it), color: RARITY_CSS[itemColorKey(it)], value: itemValue(it) });
     const result: RunResult = {
       outcome, via, kills: run.kills, level: run.level, timeMs: Date.now() - run.startTime, depth: run.depth,
       brought: settle.kept.map(chip), lost: settle.lost.map(chip),
       autoSold: settle.autoSold.map((a) => ({ ...chip(a.item), value: a.value })),
-      goldKept: settle.goldKept, goldLost: settle.goldLost,
+      goldKept: settle.goldKept, goldLost: settle.goldLost, crystalsKept: settle.crystalsKept, crystalsLost: settle.crystalsLost,
       runewords: run.runewordsCompleted, fragments: run.fragmentsFound,
+      totalValue: outcome === 'extract' ? haulValue : 0, records, quests: questsDone.map(describeQuest),
+      codexNew: codexCount(profile) - codexBefore,
+      unidUids: settle.kept.filter((it) => it.kind === 'equip' && it.unid).map((it) => it.uid),
     };
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.time.delayedCall(420, () => this.scene.start('Result', result));
@@ -358,7 +379,7 @@ export class GameScene extends Phaser.Scene {
     const p = this.world.player;
     if (!this.loot.items.includes(gi) || dist(p, gi) > 1.3) return;
     const d = gi.drop;
-    if (d.type === 'item' || d.type === 'rune') {
+    if (d.type === 'item' || d.type === 'rune' || d.type === 'consumable') {
       if (!run.inventory.add(d.item)) { this.world.fx.floatingText(p.x, p.y, p.view.height, '인벤토리 공간 부족', '#ff6060', 14); return; }
       if (d.type === 'rune') { run.runesFound.push(d.item.runeId); toast(`${getRune(d.item.runeId).glyph} ${getRune(d.item.runeId).name} 룬 획득`); }
       playSfx('pickup');
@@ -384,6 +405,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   socket(rune: Item, target: EquipItem): boolean {
+    // 감정 두루마리: 미감정 장비 위에 놓으면 바로 감정
+    if (rune.kind === 'consumable' && rune.cid === 'identify_scroll') {
+      if (!target.unid) return false;
+      appraise(profile, target);
+      const q = identifyQuality(target);
+      const p = this.world.player;
+      playSfx(q === 'great' ? 'jackpot' : 'runeword');
+      this.world.fx.ring(p.x, p.y, q === 'great' ? 3 : 1.6, q === 'great' ? 0xffd040 : 0x9fd0ff, 500, true);
+      banner('감정 완료', `${target.name} — 옵션 ${target.affixes.length}줄${target.skillMod ? ' · 스킬 옵션' : ''}`, 2600, q === 'great' ? '#ffd040' : '#9fd0ff');
+      this.world.refreshStats();
+      return true;
+    }
     if (rune.kind !== 'rune') return false;
     const res = socketRune(target, rune.runeId);
     const p = this.world.player;
@@ -416,7 +449,7 @@ export class GameScene extends Phaser.Scene {
 
   dropItemToGround(item: Item) {
     const p = this.world.player;
-    const drop: Drop = item.kind === 'rune' ? { type: 'rune', item } : { type: 'item', item };
+    const drop: Drop = item.kind === 'rune' ? { type: 'rune', item } : item.kind === 'consumable' ? { type: 'consumable', item } : { type: 'item', item };
     this.loot.spawn(drop, { x: p.x + 0.4, y: p.y + 0.4 }, { x: p.x, y: p.y });
   }
 
@@ -603,6 +636,17 @@ export class GameScene extends Phaser.Scene {
         applyMilestones(profile); persist();
         self.codex.toggle(true);
       },
+      lootDemo() {
+        const p = self.world.player;
+        const drops: Drop[] = [
+          { type: 'item', item: generateItem(rng, { rarity: 'rare', unidentified: true, depth: 2 }) },
+          { type: 'item', item: generateItem(rng, { rarity: 'rare', unidentified: true, depth: 2 }) },
+          { type: 'consumable', item: createConsumable('sealed_chest', 2) }, { type: 'consumable', item: createConsumable('identify_scroll') },
+          { type: 'crystal', amount: 3 },
+        ];
+        self.loot.spawnDrops(p.x + 1.2, p.y + 0.4, drops);
+      },
+      pickAll() { const p = self.world.player; for (const gi of [...self.loot.items]) { p.x = gi.x; p.y = gi.y; self.tryPickup(gi); } self.loot.update(); },
       gotoSealed() { const se = self.sealed; const w = self.world; if (se) { w.player.x = se.x; w.player.y = se.y; w.player.invulnUntil = w.time + 999; for (const m of w.monsters) if (Math.hypot(m.x - se.x, m.y - se.y) < 7) { m.dead = true; m.view.destroy(); } } return !!se; },
       startChannel() { self.startChannel(); return !!self.channel; },
       depth() { return run.depth; },

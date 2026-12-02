@@ -31,5 +31,25 @@
       "superior": 1.4,
       "elite": 2.2
     }
+  },
+  "consumables": {
+    "identify_scroll": {
+      "name": "감정 두루마리",
+      "w": 1,
+      "h": 1,
+      "icon": "scroll",
+      "value": 40
+    },
+    "sealed_chest": {
+      "name": "봉인 상자",
+      "w": 2,
+      "h": 2,
+      "icon": "chest",
+      "valueByTier": {
+        "1": 60,
+        "2": 160,
+        "3": 380
+      }
+    }
   }
 }

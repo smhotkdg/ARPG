@@ -1,8 +1,9 @@
 // 아이템 생성 · 드랍 테이블 (Phaser 비의존 — 단위 테스트 대상)
-import { AFFIXES, BASES, CARDS, DROPTABLES, ECONOMY, getBase, getDepth, getQuality, getRune, getSkill, getUnique, QUALITIES, RARE_NAMES, RUNES, SKILL_MOD, UNIQUES } from './data';
+import gambleJson from '../data/gamble.json';
+import { AFFIXES, BASES, CARDS, DROPTABLES, ECONOMY, HIDEOUT, getBase, getDepth, getQuality, getRune, getSkill, getUnique, QUALITIES, RARE_NAMES, RUNES, SKILL_MOD, UNIQUES } from './data';
 import { rollMainSkill } from './weapons';
-import type { Rng } from './rng';
-import type { AffixDef, DropCategory, EquipItem, Item, Quality, Rarity, RuneItem, RuneTier } from './types';
+import { Rng } from './rng';
+import type { AffixDef, ConsumableId, ConsumableItem, DropCategory, EquipItem, Item, Quality, Rarity, RuneItem, RuneTier } from './types';
 
 let uidCounter = 1;
 export const nextUid = () => uidCounter++;
@@ -13,6 +14,7 @@ export function createItem(baseId: string, rarity: Rarity = 'normal', sockets = 
   return { kind: 'equip', uid: nextUid(), baseId, rarity, name: base.name, affixes: [], sockets, socketed: [] };
 }
 export function createRune(runeId: string): RuneItem { return { kind: 'rune', uid: nextUid(), runeId }; }
+export function createConsumable(cid: ConsumableId, tier?: number): ConsumableItem { return { kind: 'consumable', uid: nextUid(), cid, ...(tier ? { tier } : {}) }; }
 
 /** 등급 가중치 — 깊이별 표(depths.json). 매직 발견은 마법 이상, 유니크 발견은 유니크 가중치에 곱해진다 */
 export function rarityWeights(depth = 1, magicFind = 0, uniqueFind = 0): Record<Rarity, number> {
@@ -38,18 +40,26 @@ export function rollSockets(rng: Rng, maxSockets: number): number {
 function pickAffixes(rng: Rng, baseId: string, count: number, maxPerType: number): AffixDef[] {
   const s = getBase(baseId).slot;
   const pool = AFFIXES.filter((a) => !a.slots || a.slots.includes(s));
-  const chosen: AffixDef[] = [];
-  const shuffled = rng.shuffle([...pool]);
-  for (const a of shuffled) {
-    if (chosen.length >= count) break;
-    if (chosen.filter((c) => c.type === a.type).length >= maxPerType) continue;
-    if (chosen.some((c) => c.stat === a.stat)) continue;
-    chosen.push(a);
+  // 같은 스탯 중복 금지·접두/접미 상한 때문에 한 번의 섞기로 count를 못 채울 수 있다 → 몇 번 다시 섞어 가장 많이 채운 결과
+  let best: AffixDef[] = [];
+  for (let attempt = 0; attempt < 8 && best.length < count; attempt++) {
+    const chosen: AffixDef[] = [];
+    for (const a of rng.shuffle([...pool])) {
+      if (chosen.length >= count) break;
+      if (chosen.filter((c) => c.type === a.type).length >= maxPerType) continue;
+      if (chosen.some((c) => c.stat === a.stat)) continue;
+      chosen.push(a);
+    }
+    if (chosen.length > best.length) best = chosen;
   }
-  return chosen;
+  return best;
 }
 
-export interface GenOptions { rarity?: Rarity; baseId?: string; depth?: number; magicFind?: number; uniqueFind?: number; minRarity?: Rarity; quality?: Quality; smartSkills?: string[] }
+export interface GenOptions {
+  rarity?: Rarity; baseId?: string; depth?: number; magicFind?: number; uniqueFind?: number; minRarity?: Rarity; quality?: Quality; smartSkills?: string[];
+  /** 레어를 미감정으로 (드랍·도박상). 감정은 identifyItem */
+  unidentified?: boolean;
+}
 
 /** 스킬 전용 옵션 굴림: smartChance 확률로 현재 주력·보유 스킬의 수치형 카드, 아니면 전체 수치형 카드에서 */
 export function rollSkillMod(rng: Rng, smartSkills: string[] = []): { card: string; stacks: number; smart: boolean } {
@@ -94,25 +104,55 @@ export function generateItem(rng: Rng, opts: GenOptions = {}): EquipItem {
   const it = createItem(base.id, rarity);
   it.quality = quality;
   assignMainSkill(rng, it);
-  if (SKILL_MOD.rarities.includes(rarity) && rng.chance(SKILL_MOD.chance)) {
-    const sm = rollSkillMod(rng, opts.smartSkills);
-    it.skillMod = { card: sm.card, stacks: sm.stacks };
-  }
   if (rarity === 'normal') {
     it.sockets = rollSockets(rng, Math.min(maxSocketsFor(it), getDepth(depth).maxSockets));
     return it;
   }
+  if (rarity === 'rare') {
+    // 레어: 옵션은 시드로 정해 두고 감정할 때 공개 (같은 시드 = 같은 결과)
+    it.seed = rng.int(1, 2 ** 31 - 2);
+    it.hintSkills = opts.smartSkills;
+    if (opts.unidentified) { it.unid = true; it.name = `미감정 레어 ${base.name}`; return it; }
+    identifyItem(it);
+    return it;
+  }
+  rollAffixes(rng, it, rarity, 0);
+  return it;
+}
+
+/** 마법·레어 옵션 굴림 (기존 옵션은 지운다). minLines: 레어 최소 줄 수(감정소) */
+export function rollAffixes(rng: Rng, it: EquipItem, rarity: 'magic' | 'rare', minLines = 0, skillModBonus = 0) {
+  const base = getBase(it.baseId);
   const [lo, hi] = DROPTABLES.affixCount[rarity];
-  const n = rng.int(lo, hi);
+  const n = rng.int(Math.min(hi, Math.max(lo, minLines)), hi);
   const affs = pickAffixes(rng, base.id, n, rarity === 'magic' ? 1 : 3);
   it.affixes = affs.map((a) => ({ affixId: a.id, stat: a.stat, value: rng.int(a.min, a.max) }));
+  it.skillMod = undefined;
+  if (SKILL_MOD.rarities.includes(rarity) && rng.chance(Math.min(1, SKILL_MOD.chance + skillModBonus))) {
+    const sm = rollSkillMod(rng, it.hintSkills);
+    it.skillMod = { card: sm.card, stacks: sm.stacks };
+  }
   if (rarity === 'magic') {
     const pre = affs.find((a) => a.type === 'prefix'); const suf = affs.find((a) => a.type === 'suffix');
     it.name = [suf?.name, pre?.name, base.name].filter(Boolean).join(' ');
   } else {
     it.name = `${rng.pick(RARE_NAMES.first)}의 ${rng.pick(RARE_NAMES.second)}`;
   }
+}
+
+/** 감정: 시드로 레어 옵션을 결정적으로 굴린다 (감정소 단계에 따라 최소 줄 수·스킬 옵션 확률 상승) */
+export function identifyItem(it: EquipItem, minLines = 0, skillModBonus = 0) {
+  const r = new Rng(it.seed ?? 1);
+  rollAffixes(r, it, 'rare', minLines, skillModBonus);
+  it.unid = false;
   return it;
+}
+/** 감정 결과의 '좋음' 판정 (연출 강도용): 옵션 6줄 또는 최대값 옵션 2개 이상 또는 스킬 옵션 */
+export function identifyQuality(it: EquipItem): 'great' | 'good' | 'normal' {
+  const maxed = it.affixes.filter((a) => { const d = AFFIXES.find((x) => x.id === a.affixId); return d && a.value >= d.max; }).length;
+  if (it.affixes.length >= 6 || maxed >= 2 || (it.skillMod && it.skillMod.stacks >= 2)) return 'great';
+  if (it.skillMod || maxed >= 1 || it.affixes.length >= 5) return 'good';
+  return 'normal';
 }
 
 /** 효과가 구현된 룬인가 (드랍·합성 풀 기준) */
@@ -127,6 +167,11 @@ export function runeTierWeights(depth = 1): Partial<Record<RuneTier, number>> {
   return out;
 }
 /** 깊이에 맞는 룬 1개: 등급을 먼저 고르고, 등급 안에서 runeWeights(없으면 1)로 */
+/** 봉인 상자 등급 (깊이별 가중치, 마지막 행이 더 깊은 곳에도) */
+export function rollChestTier(rng: Rng, depth = 1): number {
+  const rows = GAMBLE.sealedChest.tierByDepth;
+  return Number(rng.weighted(rows[Math.min(depth, rows.length) - 1] as Record<string, number>));
+}
 export function rollRune(rng: Rng, depth = 1): string {
   const tier = rng.weighted(runeTierWeights(depth) as Record<RuneTier, number>);
   const pool = RUNES.filter((r) => r.tier === tier && runeImplemented(r.id));
@@ -138,16 +183,18 @@ export type Drop =
   | { type: 'rune'; item: RuneItem }
   | { type: 'gold'; amount: number }
   | { type: 'fragment' }
-  | { type: 'globe' };
+  | { type: 'globe' }
+  | { type: 'consumable'; item: ConsumableItem }
+  | { type: 'crystal'; amount: number };
 
-export interface DropContext { magicFind?: number; goldFind?: number; depth?: number; uniqueFind?: number; itemQuantity?: number; smartSkills?: string[] }
+export interface DropContext { magicFind?: number; goldFind?: number; depth?: number; uniqueFind?: number; itemQuantity?: number; smartSkills?: string[]; unidentified?: boolean }
 
 export function rollDrops(rng: Rng, category: DropCategory, ctx: DropContext = {}): Drop[] {
   const c = DROPTABLES.categories[category];
   const depth = ctx.depth ?? 1;
   const dc = getDepth(depth);
   const out: Drop[] = [];
-  const gen = (minRarity?: Rarity) => generateItem(rng, { depth, magicFind: ctx.magicFind, uniqueFind: ctx.uniqueFind, minRarity, smartSkills: ctx.smartSkills });
+  const gen = (minRarity?: Rarity) => generateItem(rng, { depth, magicFind: ctx.magicFind, uniqueFind: ctx.uniqueFind, minRarity, smartSkills: ctx.smartSkills, unidentified: ctx.unidentified });
   if (rng.chance(c.itemChance)) {
     for (let i = 0; i < c.itemCount; i++) out.push({ type: 'item', item: gen(i === 0 ? c.minRarity : undefined) });
   }
@@ -162,12 +209,26 @@ export function rollDrops(rng: Rng, category: DropCategory, ctx: DropContext = {
   }
   if (c.fragmentChance > 0 && rng.chance(Math.min(1, c.fragmentChance * dc.fragmentMul))) out.push({ type: 'fragment' });
   if (c.healthGlobeChance && rng.chance(c.healthGlobeChance * dc.healthGlobeMul)) out.push({ type: 'globe' });
+  // v0.7.0: 감정 두루마리 · 봉인 상자 · 심층 결정
+  if (rng.chance(HIDEOUT.identifyScroll.dropChance[category] ?? 0)) out.push({ type: 'consumable', item: createConsumable('identify_scroll') });
+  const chestChance = (GAMBLE.sealedChest.dropChance as Partial<Record<DropCategory, number>>)[category] ?? 0;
+  if (chestChance && rng.chance(chestChance)) out.push({ type: 'consumable', item: createConsumable('sealed_chest', rollChestTier(rng, depth)) });
+  const cr = HIDEOUT.crystals;
+  const deep = Math.max(0, depth - 3) * cr.perDepth;
+  if (category === 'boss' && depth >= cr.bossMinDepth) out.push({ type: 'crystal', amount: Math.round(rng.int(cr.bossAmount[0], cr.bossAmount[1]) + deep) });
+  if (category === 'elite' && depth >= cr.eliteMinDepth && rng.chance(cr.eliteChance)) out.push({ type: 'crystal', amount: Math.round(rng.int(cr.eliteAmount[0], cr.eliteAmount[1]) + deep) });
   return out;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const GAMBLE = gambleJson as any;
+const CONSUMABLES = (ECONOMY as unknown as { consumables: Record<ConsumableId, { name: string; w: number; h: number; icon: string; value?: number; valueByTier?: Record<string, number> }> }).consumables;
+export const consumableDef = (cid: ConsumableId) => CONSUMABLES[cid];
+
 /** 아이템 표시 색 키 */
-export function itemColorKey(item: Item): 'normal' | 'socket' | 'magic' | 'rare' | 'unique' | 'rune' | 'runeword' {
+export function itemColorKey(item: Item): 'normal' | 'socket' | 'magic' | 'rare' | 'unique' | 'rune' | 'runeword' | 'consumable' {
   if (item.kind === 'rune') return 'rune';
+  if (item.kind === 'consumable') return 'consumable';
   if (item.runeword) return 'runeword';
   if (item.rarity === 'normal') return item.sockets > 0 ? 'socket' : 'normal';
   return item.rarity;
@@ -175,12 +236,14 @@ export function itemColorKey(item: Item): 'normal' | 'socket' | 'magic' | 'rare'
 
 export function itemSize(item: Item) {
   if (item.kind === 'rune') return { w: 1, h: 1 };
+  if (item.kind === 'consumable') { const d = consumableDef(item.cid); return { w: d.w, h: d.h }; }
   const b = getBase(item.baseId);
   return { w: b.w, h: b.h };
 }
 
 export function itemDisplayName(item: Item) {
   if (item.kind === 'rune') return `${RUNES.find((r) => r.id === item.runeId)!.name} 룬`;
+  if (item.kind === 'consumable') return item.tier ? `${consumableDef(item.cid).name} (${item.tier}등급)` : consumableDef(item.cid).name;
   const q = getQuality(item.quality).name;
   const base = q ? `${q} ${item.name}` : item.name;
   return item.mainSkill ? `${base} [${getSkill(item.mainSkill).name}]` : base;
@@ -197,7 +260,9 @@ export function runeValue(runeId: string) {
 /** 아이템 추정 가치: 등급·소켓·박힌 룬·룬워드 기반 */
 export function itemValue(item: Item): number {
   if (item.kind === 'rune') return runeValue(item.runeId);
+  if (item.kind === 'consumable') { const d = consumableDef(item.cid); return d.valueByTier ? d.valueByTier[String(item.tier ?? 1)] : d.value ?? 10; }
   const v = ECONOMY.itemValue;
+  if (item.unid) return Math.round(v.rarity.rare * 1.6 * (v.qualityMul?.[item.quality ?? 'normal'] ?? 1));
   let total = (v.rarity[item.rarity] + item.sockets * v.perSocket) * (v.qualityMul?.[item.quality ?? 'normal'] ?? 1);
   for (const r of item.socketed) total += runeValue(r);
   if (item.runeword) total += v.runewordBonus;

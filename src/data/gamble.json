@@ -1,0 +1,271 @@
+{
+  "_comment": "도박 4종. 모든 확률은 화면에 공개된다. weight=가중치(합으로 나눠 %로 표시). jackpot=true인 결과가 잭팟. pity: 잭팟 없이 연속 start번 이상이면 그 뒤로 한 번마다 잭팟 가중치 +step (최대 maxBonus), 잭팟이 나오면 초기화.",
+  "sealedChest": {
+    "_comment": "봉인 상자: 판 중 드랍(정예·보스·보물 고블린), 가방 2×2. 거점에서 골드를 내고 연다. 등급(tier)이 높을수록 보상이 좋다.",
+    "dropChance": {
+      "elite": 0.12,
+      "goblin": 0.6,
+      "boss": 1.0
+    },
+    "tierByDepth": [
+      {
+        "1": 80,
+        "2": 18,
+        "3": 2
+      },
+      {
+        "1": 55,
+        "2": 37,
+        "3": 8
+      },
+      {
+        "1": 35,
+        "2": 45,
+        "3": 20
+      },
+      {
+        "1": 20,
+        "2": 45,
+        "3": 35
+      }
+    ],
+    "openCost": {
+      "1": 60,
+      "2": 160,
+      "3": 380
+    },
+    "outcomes": {
+      "1": [
+        {
+          "id": "gold_s",
+          "weight": 38,
+          "gold": [
+            50,
+            140
+          ]
+        },
+        {
+          "id": "magic",
+          "weight": 30,
+          "rarity": "magic"
+        },
+        {
+          "id": "rare",
+          "weight": 17,
+          "rarity": "rare"
+        },
+        {
+          "id": "runes",
+          "weight": 12,
+          "runes": 2,
+          "tier": "lesser"
+        },
+        {
+          "id": "jackpot",
+          "weight": 3,
+          "jackpot": true
+        }
+      ],
+      "2": [
+        {
+          "id": "gold_m",
+          "weight": 30,
+          "gold": [
+            150,
+            360
+          ]
+        },
+        {
+          "id": "rare",
+          "weight": 30,
+          "rarity": "rare"
+        },
+        {
+          "id": "runes",
+          "weight": 20,
+          "runes": 2,
+          "tier": "middle"
+        },
+        {
+          "id": "crystals",
+          "weight": 15,
+          "crystals": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "jackpot",
+          "weight": 5,
+          "jackpot": true
+        }
+      ],
+      "3": [
+        {
+          "id": "gold_l",
+          "weight": 25,
+          "gold": [
+            380,
+            800
+          ]
+        },
+        {
+          "id": "rare2",
+          "weight": 28,
+          "rarity": "rare",
+          "count": 2
+        },
+        {
+          "id": "runes",
+          "weight": 20,
+          "runes": 3,
+          "tier": "middle"
+        },
+        {
+          "id": "crystals",
+          "weight": 19,
+          "crystals": [
+            2,
+            4
+          ]
+        },
+        {
+          "id": "jackpot",
+          "weight": 8,
+          "jackpot": true
+        }
+      ]
+    },
+    "jackpots": [
+      {
+        "id": "unique",
+        "weight": 45,
+        "rarity": "unique"
+      },
+      {
+        "id": "greater_rune",
+        "weight": 30,
+        "runes": 1,
+        "tier": "greater"
+      },
+      {
+        "id": "crystal_pile",
+        "weight": 25,
+        "crystals": [
+          8,
+          12
+        ]
+      }
+    ],
+    "pity": {
+      "start": 6,
+      "step": 3,
+      "maxBonus": 40
+    }
+  },
+  "gambler": {
+    "_comment": "도박상: 부위·무기 종류를 골라 미감정 장비 구매. 가격 = 부위 가격 × (1 + depthMul × (최고 깊이 − 1)). 구매 즉시 감정 연출. 목표: 깊이 2 탈출 1회 골드로 1~2회.",
+    "price": {
+      "weapon": 600,
+      "helm": 500,
+      "armor": 560,
+      "shield": 500,
+      "gloves": 480
+    },
+    "depthMul": 0.25,
+    "outcomes": [
+      {
+        "id": "magic",
+        "weight": 60,
+        "rarity": "magic"
+      },
+      {
+        "id": "rare",
+        "weight": 33,
+        "rarity": "rare"
+      },
+      {
+        "id": "unique",
+        "weight": 3,
+        "rarity": "unique",
+        "jackpot": true
+      },
+      {
+        "id": "elite_max",
+        "weight": 4,
+        "rarity": "normal",
+        "quality": "elite",
+        "maxSockets": true,
+        "jackpot": true
+      }
+    ],
+    "pity": {
+      "start": 8,
+      "step": 2,
+      "maxBonus": 30
+    }
+  },
+  "runeDice": {
+    "_comment": "룬 주사위: 같은 등급 룬 3개 → 그중 가장 높은 순번 + 점프(최대 24). 꽝이면 하급 룬 1개.",
+    "outcomes": [
+      {
+        "id": "plus1",
+        "weight": 55,
+        "jump": 1
+      },
+      {
+        "id": "plus2",
+        "weight": 25,
+        "jump": 2
+      },
+      {
+        "id": "plus3",
+        "weight": 10,
+        "jump": 3
+      },
+      {
+        "id": "plus5",
+        "weight": 3,
+        "jump": 5,
+        "jackpot": true
+      },
+      {
+        "id": "fail",
+        "weight": 7,
+        "fail": true
+      }
+    ],
+    "pity": {
+      "start": 10,
+      "step": 2,
+      "maxBonus": 25
+    }
+  },
+  "corruption": {
+    "_comment": "타락: 가진 장비 하나. 잭팟 = 소켓 +1(최대치 초과 가능, 일반 등급) 또는 주력 스킬 강화 옵션 추가. 재굴림 = 마법·레어 옵션 전체 다시. 파괴 = 아이템 소멸. 타락한 장비는 대장간·재타락 불가.",
+    "outcomes": [
+      {
+        "id": "jackpot",
+        "weight": 25,
+        "jackpot": true
+      },
+      {
+        "id": "nothing",
+        "weight": 25
+      },
+      {
+        "id": "reroll",
+        "weight": 30
+      },
+      {
+        "id": "destroy",
+        "weight": 20
+      }
+    ],
+    "pity": {
+      "start": 4,
+      "step": 5,
+      "maxBonus": 30
+    }
+  }
+}

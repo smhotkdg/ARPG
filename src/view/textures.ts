@@ -247,8 +247,9 @@ export function generateTextures(scene: Phaser.Scene) {
 }
 
 export const RARITY_COLORS = {
-  normal: 0xffffff, socket: 0xa0a0a0, magic: 0x6f8cff, rare: 0xffe14a, unique: 0xff9a2a, rune: 0xff8c1a, runeword: 0xd4af37,
+  normal: 0xffffff, socket: 0xa0a0a0, magic: 0x6f8cff, rare: 0xffe14a, unique: 0xff9a2a, rune: 0xff8c1a, runeword: 0xd4af37, consumable: 0x9fd0ff,
 } as const;
 export const RARITY_CSS = {
   normal: '#ffffff', socket: '#a8a8a8', magic: '#7d97ff', rare: '#ffe14a', unique: '#ff9a2a', rune: '#ff8c1a', runeword: '#d4af37',
+  consumable: '#9fd0ff',
 } as const;

@@ -257,6 +257,43 @@ try {
     await ev(() => window.__debug.pickFirstChoice());
     console.log('main skill now:', await ev(() => window.__debug.mainSkill()));
   }
+  if (which === 'v070' || which === 'all') {
+    await boot();
+    await enterGame();
+    await ev(() => window.__debug.lootDemo());
+    await sleep(900);
+    await page.keyboard.down('Alt'); await sleep(150);
+    await shot('v070-loot-unid-chest');
+    await page.keyboard.up('Alt');
+    await ev(() => window.__debug.pickAll());
+    await sleep(300);
+    await page.keyboard.press('i'); await sleep(300);
+    const u = await page.locator('.inv-grid .inv-item.rare').first().boundingBox();
+    if (u) { await page.mouse.move(u.x + u.width / 2, u.y + u.height / 2); await sleep(250); await shot('v070-unid-tooltip'); }
+    await page.keyboard.press('i'); await sleep(200);
+    await ev(() => window.__debug.gotoSealed());
+    await sleep(300);
+    await ev(() => window.__debug.startChannel());
+    await sleep(4400);
+    await shot('v070-settlement');
+    const idBtn = page.locator('.overlay.result .btn.go');
+    if (await idBtn.count()) { await idBtn.click(); await sleep(1400); await shot('v070-identify'); await sleep(2500); }
+    const done = page.locator('.overlay.identify .btn');
+    if (await done.count()) { await done.click(); await sleep(300); await done.click().catch(() => {}); }
+    await page.waitForFunction(() => window.__game.scene.isActive('Town'), null, { timeout: 15000 });
+    await sleep(400);
+    await ev(() => window.__debug.hideoutDemo());
+    for (const t of ['vendor', 'collector', 'quests', 'facilities', 'gamble', 'gallery']) {
+      await ev((x) => window.__debug.setTab(x), t);
+      await sleep(250);
+      await shot(`v070-town-${t}`);
+    }
+    // 도박상 1회 + 봉인 상자 개봉
+    await ev(() => window.__debug.setTab('gamble'));
+    await page.locator('.gamble-page .hx-row .btn').first().click();
+    await sleep(1600);
+    await shot('v070-chest-open');
+  }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }
   await browser.close();

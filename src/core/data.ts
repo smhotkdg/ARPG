@@ -91,6 +91,15 @@ export function getDepth(depth: number): DepthConfig {
   return { ...row, depth: d, monsterMul: depthsJson.monsterMulBase + depthsJson.monsterMulPerDepth * (d - 1) };
 }
 
+import hideoutJson from '../data/hideout.json';
+export const HIDEOUT = hideoutJson as unknown as {
+  crystals: { bossMinDepth: number; bossAmount: [number, number]; eliteMinDepth: number; eliteChance: number; eliteAmount: [number, number]; perDepth: number };
+  identifyScroll: { dropChance: Partial<Record<DropCategory, number>>; price: number };
+  vendor: { sellPct: number; stockSize: number; reputation: number[]; stock: { kind: 'base' | 'socketBase' | 'magic' | 'scroll'; weight: number; price?: number }[] };
+  collector: { requests: number; types: { type: string; weight: number; count?: number; reward: Record<string, number | [number, number]> }[] };
+  quests: { active: number; rerollsPerVisit: number; types: { type: string; weight: number; depth?: number | [number, number]; count?: [number, number]; reward: Record<string, number> }[] };
+  gallery: { slots: number; jackpotLog: number };
+};
 export const ECONOMY = economyJson as unknown as {
   stash: { cols: number; rows: number };
   safePouch: { cols: number; rows: number };

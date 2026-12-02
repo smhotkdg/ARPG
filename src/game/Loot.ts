@@ -56,6 +56,12 @@ export class LootManager {
   spawn(drop: Drop, at: Vec, from?: Vec) {
     const scene = this.scene;
     let tex: string; let text: string; let color: string; let notable = true; let colorKey: keyof typeof RARITY_COLORS | null = null;
+    if (drop.type === 'consumable') {
+      tex = ensureIconTexture(scene, drop.item); colorKey = 'consumable';
+      text = itemDisplayName(drop.item); color = RARITY_CSS.consumable;
+      return this.finishSpawn(drop, at, from, tex, text, color, true, colorKey, 0.55);
+    }
+    if (drop.type === 'crystal') return this.finishSpawn(drop, at, from, 'shard', `심층 결정 ×${drop.amount}`, '#c8a0ff', true, null, 1.6);
     switch (drop.type) {
       case 'item': case 'rune': {
         tex = ensureIconTexture(scene, drop.item);
@@ -70,9 +76,16 @@ export class LootManager {
       case 'globe': tex = 'globe'; text = ''; color = '#ff6060'; notable = false; break;
       default: tex = 'fragment'; text = '고문서 조각'; color = '#e0c890'; notable = true;
     }
+    return this.finishSpawn(drop, at, from, tex, text, color, notable, colorKey, drop.type === 'item' ? 0.5 : drop.type === 'rune' ? 0.7 : 1, drop.type === 'item' ? -0.9 : 0);
+  }
+
+  private finishSpawn(drop: Drop, at: Vec, from: Vec | undefined, tex: string, text: string, color: string, notable: boolean,
+    colorKey: keyof typeof RARITY_COLORS | null, scale = 1, rot = 0) {
+    const scene = this.scene;
     const p = tileToScreen(at.x, at.y);
     const sprite = scene.add.image(p.x, p.y, tex).setDepth(depthOf(at.x, at.y, 0.2));
-    if (drop.type === 'item' || drop.type === 'rune') sprite.setScale(drop.type === 'rune' ? 0.7 : 0.5).setRotation(drop.type === 'item' ? -0.9 : 0);
+    sprite.setScale(scale).setRotation(rot);
+    if (drop.type === 'crystal') sprite.setTint(0xb080ff);
     const isRune = drop.type === 'rune';
     const label = scene.add.text(p.x, p.y - 22, text, {
       fontFamily: '"Malgun Gothic", sans-serif', fontSize: '13px', color,
@@ -100,6 +113,8 @@ export class LootManager {
     this.dirty = true;
     const d = gi.drop;
     if (d.type === 'gold') { playSfx('gold'); return; }
+    if (d.type === 'crystal') { gi.extras.push(...this.w.fx.lightBeam(gi.x, gi.y, 0xb080ff)); playSfx('dropRare'); return; }
+    if (d.type === 'consumable' && d.item.cid === 'sealed_chest') { gi.extras.push(...this.w.fx.lightBeam(gi.x, gi.y, 0x9a70ff)); playSfx('dropRare'); this.w.fx.shake(0.002, 80); return; }
     if (d.type === 'globe') {
       gi.extras.push(this.scene.add.image(gi.sprite.x, gi.sprite.y, 'glow').setTint(0xff3030).setBlendMode(Phaser.BlendModes.ADD).setDepth(gi.sprite.depth - 0.1).setScale(0.8));
       this.scene.tweens.add({ targets: gi.sprite, y: gi.sprite.y - 6, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -125,7 +140,7 @@ export class LootManager {
   /** 화면 좌표 아래의 바닥 아이템 (라벨 우선) */
   itemAtScreen(sx: number, sy: number): GroundItem | null {
     for (const gi of this.items) {
-      if (gi.drop.type === 'globe') continue;
+      if (gi.drop.type === 'globe' || gi.drop.type === 'crystal') continue;
       if (gi.label.visible && gi.label.getBounds().contains(sx, sy)) return gi;
     }
     let best: GroundItem | null = null, bd = 18 * 18;
@@ -154,6 +169,13 @@ export class LootManager {
         this.w.healPlayer(heal);
         this.w.fx.floatingText(p.x, p.y, p.view.height, `+${heal}`, '#60ff60', 16);
         this.w.fx.ring(p.x, p.y, 1, 0xff4040, 300, true);
+        playSfx('pickup');
+        this.remove(gi);
+        continue;
+      }
+      if (gi.drop.type === 'crystal' && gi.landed && Math.hypot(gi.x - p.x, gi.y - p.y) < 1.0) {
+        this.w.emit('crystalPicked', gi.drop.amount);
+        this.w.fx.floatingText(gi.x, gi.y, 14, `+${gi.drop.amount} 심층 결정`, '#c8a0ff', 14);
         playSfx('pickup');
         this.remove(gi);
         continue;

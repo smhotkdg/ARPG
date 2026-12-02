@@ -10,7 +10,7 @@ import type { Equipment, Item } from './types';
 import { SLOTS } from './types';
 
 /** 한 판 동안 들고 다닌 것 */
-export interface RunHaul { equipment: Equipment; bag: Inventory; safe: Inventory; gold: number }
+export interface RunHaul { equipment: Equipment; bag: Inventory; safe: Inventory; gold: number; crystals?: number }
 
 export interface Settlement {
   kept: Item[];                              // 계정으로 옮겨진 것
@@ -18,6 +18,8 @@ export interface Settlement {
   autoSold: { item: Item; value: number }[]; // 창고가 가득 차 자동 판매된 것
   goldKept: number;
   goldLost: number;
+  crystalsKept: number;
+  crystalsLost: number;
 }
 
 /** 기본 보급: 빈 반입 슬롯에 기본 장비를 무료로 장착. 이미 차 있는 슬롯 몫은 창고로(공간이 있으면). 받은 개수 반환 */
@@ -65,7 +67,8 @@ const equippedItems = (e: Equipment) => SLOTS.map((s) => e[s]).filter((x): x is 
 
 /** 탈출 성공: 전부 계정으로 */
 export function settleExtract(p: Profile, h: RunHaul): Settlement {
-  const s: Settlement = { kept: [], lost: [], autoSold: [], goldKept: h.gold, goldLost: 0 };
+  const s: Settlement = { kept: [], lost: [], autoSold: [], goldKept: h.gold, goldLost: 0, crystalsKept: h.crystals ?? 0, crystalsLost: 0 };
+  p.crystals += h.crystals ?? 0;
   bankItems(p, equippedItems(h.equipment), s, true);
   bankItems(p, [...h.bag.items(), ...h.safe.items()], s, false);
   p.gold += h.gold;
@@ -75,7 +78,7 @@ export function settleExtract(p: Profile, h: RunHaul): Settlement {
 
 /** 사망: 안전 주머니만 남는다 */
 export function settleDeath(p: Profile, h: RunHaul): Settlement {
-  const s: Settlement = { kept: [], lost: [...equippedItems(h.equipment), ...h.bag.items()], autoSold: [], goldKept: 0, goldLost: h.gold };
+  const s: Settlement = { kept: [], lost: [...equippedItems(h.equipment), ...h.bag.items()], autoSold: [], goldKept: 0, goldLost: h.gold, crystalsKept: 0, crystalsLost: h.crystals ?? 0 };
   bankItems(p, h.safe.items(), s, false);
   p.stats.deaths++;
   return s;
@@ -90,6 +93,7 @@ export function summarizeHaul(h: RunHaul): HaulSummary {
   for (const it of [...equippedItems(h.equipment), ...h.bag.items(), ...h.safe.items()]) {
     value += itemValue(it);
     if (it.kind === 'rune') { runes.push(it.runeId); continue; }
+    if (it.kind === 'consumable') { byRarity.consumable = (byRarity.consumable ?? 0) + 1; continue; }
     const k = it.runeword ? 'runeword' : it.rarity;
     byRarity[k] = (byRarity[k] ?? 0) + 1;
   }

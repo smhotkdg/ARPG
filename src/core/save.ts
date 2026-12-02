@@ -1,5 +1,6 @@
 // 계정 영구 저장 (localStorage). v2: 타르코프식 탈출 구조 — 창고(장비 그리드)·은행 골드·안전 주머니·반입 장비.
 // 룬 창고 · 룬워드 도감 · 고문서 힌트 진행도도 여기에 있다.
+import facilitiesJson from '../data/facilities.json';
 import { ECONOMY, RUNEWORDS, getBase, getRune, getUnique, runeByOrder } from './data';
 import { rollMainSkill } from './weapons';
 import { rng as globalRng } from './rng';
@@ -8,6 +9,8 @@ import { deserializeItem, runeImplemented, serializeItem, type StoredItem } from
 import { rollRunewordValues } from './runewords';
 import { applyMilestones, milestoneBonuses, RESONANCES } from './resonance';
 import type { Equipment, EquipItem, Item, Slot } from './types';
+import type { CollectorRequest, FacilityId, Quest, StockEntry } from './hideout';
+import type { GambleKind } from './gamble';
 import { SLOTS } from './types';
 
 export const SAVE_KEY = 'rune-arpg/save/v2';
@@ -34,6 +37,16 @@ export interface Profile {
   resonances: string[];                   // 발견한 룬 공명 id
   resonanceHints: Record<string, number>; // 공명 id → 힌트 단계(0~2)
   title: string | null;                   // 도감 마일스톤 칭호
+  // v0.7.0 은신처 · 도박
+  crystals: number;                       // 심층 결정
+  facilities: Record<FacilityId, number>; // 시설 단계 (0~3)
+  vendor: { stock: StockEntry[]; soldGold: number };
+  collector: CollectorRequest[];
+  quests: Quest[];
+  questRerollUsed: number;                // 이번 방문에서 쓴 의뢰 교체 수
+  gallery: Item[];                        // 전시실 (반입 불가)
+  records: { bestExtractValue: number; bestDepthRecorded: number; jackpots: { kind: string; text: string; at: number }[] };
+  pity: Partial<Record<GambleKind, number>>;
   stats: ProfileStats;
   settings: { controlMode: ControlMode };
 }
@@ -45,6 +58,10 @@ interface SavedProfile {
   pouch: string[]; gold: number; stashUpgrades?: number; resonances?: string[]; resonanceHints?: Record<string, number>;
   stash: GridData; safePouch: GridData; loadout: Partial<Record<Slot, StoredItem | null>>;
   stats: Partial<ProfileStats>; settings: Partial<Profile['settings']>;
+  crystals?: number; facilities?: Partial<Record<FacilityId, number>>;
+  vendor?: { stock: { item: StoredItem; price: number }[]; soldGold: number };
+  collector?: CollectorRequest[]; quests?: Quest[]; gallery?: StoredItem[];
+  records?: Profile['records']; pity?: Profile['pity'];
 }
 
 export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null });
@@ -55,6 +72,9 @@ export function defaultProfile(): Profile {
     stash: new Inventory(ECONOMY.stash.cols, ECONOMY.stash.rows),
     safePouch: new Inventory(ECONOMY.safePouch.cols, ECONOMY.safePouch.rows),
     loadout: emptyEquipment(), stashUpgrades: 0, resonances: [], resonanceHints: {}, title: null,
+    crystals: 0, facilities: { stash: 0, blacksmith: 0, appraiser: 0, altar: 0 }, vendor: { stock: [], soldGold: 0 },
+    collector: [], quests: [], questRerollUsed: 0, gallery: [],
+    records: { bestExtractValue: 0, bestDepthRecorded: 0, jackpots: [] }, pity: {},
     stats: { runs: 0, bossKills: 0, deaths: 0, maxDepth: 0, extracts: 0 },
     settings: { controlMode: 'action' },
   };
@@ -70,6 +90,9 @@ export function toSaved(p: Profile): SavedProfile {
     version: 2, runeStorage: p.runeStorage, codex: p.codex, hints: p.hints, fragments: p.fragments, pouch: p.pouch, gold: p.gold,
     stash: gridToData(p.stash), safePouch: gridToData(p.safePouch), loadout, stashUpgrades: p.stashUpgrades,
     resonances: p.resonances, resonanceHints: p.resonanceHints, stats: p.stats, settings: p.settings,
+    crystals: p.crystals, facilities: p.facilities,
+    vendor: { stock: p.vendor.stock.map((e) => ({ item: serializeItem(e.item), price: e.price })), soldGold: p.vendor.soldGold },
+    collector: p.collector, quests: p.quests, gallery: p.gallery.map(serializeItem), records: p.records, pity: p.pity,
   };
 }
 
@@ -84,6 +107,11 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
     stash: stash.inv, safePouch: safe.inv, loadout: emptyEquipment(), stashUpgrades: s.stashUpgrades ?? 0,
     resonances: [...(s.resonances ?? [])], resonanceHints: { ...(s.resonanceHints ?? {}) },
     stats: { ...d.stats, ...(s.stats ?? {}) }, settings: { ...d.settings, ...(s.settings ?? {}) },
+    crystals: s.crystals ?? 0, facilities: { ...d.facilities, ...(s.facilities ?? {}) },
+    vendor: { stock: (s.vendor?.stock ?? []).map((e) => ({ item: deserializeItem(e.item), price: e.price })), soldGold: s.vendor?.soldGold ?? 0 },
+    collector: [...(s.collector ?? [])], quests: [...(s.quests ?? [])], questRerollUsed: 0,
+    gallery: (s.gallery ?? []).map(deserializeItem),
+    records: { ...d.records, ...(s.records ?? {}) }, pity: { ...(s.pity ?? {}) },
   };
   for (const slot of SLOTS) {
     const it = s.loadout?.[slot];
@@ -196,16 +224,26 @@ export function removeFromPouch(p: Profile, index: number) {
   if (r) addRunes(p, [r]);
 }
 export const SYNTH_COST = 3;
+/** 합성 비용 (룬 제단 단계 반영) */
+export function synthCost(p?: Profile) {
+  if (!p) return { runes: SYNTH_COST, gold: 0 };
+  const lv = p.facilities?.altar ?? 0;
+  const e = facilitiesJson.facilities.altar.effects;   // 룬 제단 (facilities.json)
+  return { runes: e.synthCost[lv], gold: e.synthGold[lv], bonus: e.synthBonusChance[lv] };
+}
 /** 같은 룬 3개 → 다음 순번 룬 1개. 결과 룬의 효과가 아직 없으면 불가. */
 export function synthTarget(runeId: string) {
   const next = runeByOrder(getRune(runeId).order + 1);
   return next && runeImplemented(next.id) ? next : null;
 }
-export function synthesize(p: Profile, runeId: string): string | null {
+export function synthesize(p: Profile, runeId: string, rng: { chance: (x: number) => boolean } = globalRng): string | null {
   const next = synthTarget(runeId);
-  if (!next || (p.runeStorage[runeId] ?? 0) < SYNTH_COST) return null;
-  p.runeStorage[runeId] -= SYNTH_COST;
+  const c = synthCost(p);
+  if (!next || (p.runeStorage[runeId] ?? 0) < c.runes || p.gold < c.gold) return null;
+  p.runeStorage[runeId] -= c.runes;
+  p.gold -= c.gold;
   if (p.runeStorage[runeId] === 0) delete p.runeStorage[runeId];
-  p.runeStorage[next.id] = (p.runeStorage[next.id] ?? 0) + 1;
+  const n = c.bonus && rng.chance(c.bonus) ? 2 : 1;
+  p.runeStorage[next.id] = (p.runeStorage[next.id] ?? 0) + n;
   return next.id;
 }

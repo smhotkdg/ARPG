@@ -228,18 +228,21 @@ export class ItemBoard {
 
   /** 룬을 끌고 있을 때, 커서 아래의 소켓 아이템 */
   private socketTarget(e: MouseEvent): EquipItem | null {
-    if (!this.drag || this.drag.item.kind !== 'rune' || !this.hooks.onSocket) return null;
+    if (!this.drag || !this.hooks.onSocket) return null;
+    const isScroll = this.drag.item.kind === 'consumable' && this.drag.item.cid === 'identify_scroll';
+    if (this.drag.item.kind !== 'rune' && !isScroll) return null;
+    const ok = (it: EquipItem) => (isScroll ? !!it.unid : canTakeRune(it));
     const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
     const slotEl = under?.closest('.equip-slot') as HTMLElement | null;
     if (slotEl && this.equipBox?.contains(slotEl)) {
       const it = this.hooks.equipment()[slotEl.dataset.slot as Slot];
-      return it && canTakeRune(it) ? it : null;
+      return it && ok(it) ? it : null;
     }
     const g = this.gridUnder(e);
     if (!g) return null;
     const c = this.cellAt(e, g, { kind: 'rune', uid: -1, runeId: '' });
     const entry = g.inv.itemAt(Math.floor(c.fx), Math.floor(c.fy));
-    return entry && entry.item.kind === 'equip' && canTakeRune(entry.item) ? entry.item : null;
+    return entry && entry.item.kind === 'equip' && ok(entry.item) ? entry.item : null;
   }
 
   private onUp = (e: MouseEvent) => {
@@ -254,7 +257,7 @@ export class ItemBoard {
     const g = this.gridUnder(e);
     const removeFromSrc = () => { if (src.from === 'grid') src.grid.inv.remove(src.item.uid); else this.hooks.equipment()[src.slot] = null; };
 
-    if (sockTarget && src.item.kind === 'rune' && this.hooks.onSocket) {
+    if (sockTarget && src.item.kind !== 'equip' && this.hooks.onSocket) {
       if (this.hooks.onSocket(src.item, sockTarget)) { removeFromSrc(); changed = true; }
     } else if (slotEl && this.equipBox?.contains(slotEl) && src.item.kind === 'equip') {
       const slot = slotEl.dataset.slot as Slot;
