@@ -1,0 +1,136 @@
+// Playwright로 게임을 띄워 마일스톤별 스크린샷을 docs/screenshots/에 저장한다.
+// 사용: npm run build && node scripts/screenshots.mjs [m1|m2|m3|m4|all]
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+import { mkdirSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const which = process.argv[2] ?? 'all';
+const OUT = 'docs/screenshots';
+mkdirSync(OUT, { recursive: true });
+const PORT = 4179;
+
+const server = await preview({ preview: { port: PORT, strictPort: true }, logLevel: 'warn' });
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+async function boot(clearSave = true) {
+  await page.goto(`http://localhost:${PORT}/`);
+  if (clearSave) await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town') || window.__game?.scene?.isActive?.('Game'), null, { timeout: 15000 });
+  await sleep(600);
+}
+const ev = (fn, arg) => page.evaluate(fn, arg);
+const shot = async (name) => { await page.screenshot({ path: `${OUT}/${name}.png` }); console.log('saved', name); };
+
+/** 게임 씬 진입(거점이 있으면 출발) */
+async function enterGame() {
+  await ev(() => { const g = window.__game; if (g.scene.isActive('Town')) window.__debug.depart(); });
+  await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').world?.player, null, { timeout: 15000 });
+  await sleep(500);
+}
+
+/** 가장 가까운 몬스터 옆으로 순간이동 후 계속 공격 (ms 동안) */
+async function fightNearest(ms = 900) {
+  await ev(() => {
+    const s = window.__game.scene.getScene('Game'); const w = s.world; const p = w.player;
+    const m = w.monsters.filter((x) => !x.isBoss).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    if (!m) return;
+    for (const o of w.monsters) if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < 4) o.aggro = true;
+    p.x = m.x - 1.1; p.y = m.y + 0.2; p.invulnUntil = w.time + 999;
+  });
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    await ev(() => {
+      const s = window.__game.scene.getScene('Game'); const w = s.world; const p = w.player;
+      const m = w.monsters.filter((x) => !x.isBoss).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      if (m && !p.pending && !p.swing) {
+        if (p.mana > 10 && Math.random() < 0.5) { s.ctrl.hovered = m; p.pending = { kind: 'skill', skillId: 'bash', target: m, point: { x: m.x, y: m.y } }; }
+        else p.pending = { kind: 'basic', target: m };
+      }
+    });
+    await sleep(60);
+  }
+}
+
+try {
+  if (which === 'm1' || which === 'all') {
+    await boot();
+    await enterGame();
+    await shot('m1-field');
+    console.log('fps', await ev(() => window.__game.loop.actualFps));
+    await fightNearest(1500);
+    await shot('m1-combat');
+    await fightNearest(1200);
+    await shot('m1-combat2');
+  }
+  if (which === 'm2' || which === 'all') {
+    await boot();
+    await enterGame();
+    await ev(() => window.__debug.spawnLoot(10));
+    await sleep(700);
+    await shot('m2-loot');
+    await page.keyboard.down('Alt'); await sleep(150);
+    await shot('m2-loot-alt');
+    await page.keyboard.up('Alt');
+    await ev(() => window.__debug.fillInventory());
+    await page.keyboard.press('i'); await sleep(300);
+    await shot('m2-inventory');
+    const box = await page.locator('.inv-item').first().boundingBox();
+    if (box) { await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await sleep(250); await shot('m2-compare-tooltip'); }
+  }
+  if (which === 'm3' || which === 'all') {
+    await boot();
+    await enterGame();
+    await ev(() => window.__debug.runewordSetup());
+    await page.keyboard.press('i'); await sleep(300);
+    await shot('m3-sockets');
+    await ev(() => window.__debug.completeRuneword());
+    await sleep(500);
+    await shot('m3-runeword-complete');
+    await page.keyboard.press('i'); await sleep(200);
+    await ev(() => window.__debug.addFragments(4));
+    await page.keyboard.press('k'); await sleep(300);
+    await shot('m3-codex');
+  }
+  if (which === 'm4' || which === 'all') {
+    await boot();
+    await shot('m4-town');
+    await ev(() => window.__debug.grantRunes());
+    await sleep(200);
+    await shot('m4-town-runes');
+    await enterGame();
+    await ev(() => window.__debug.levelUp());
+    await sleep(400);
+    await shot('m4-levelup');
+    await ev(() => window.__debug.pickFirstChoice());
+    await ev(() => window.__debug.spawnShowcase());
+    await sleep(900);
+    await shot('m4-monsters');
+    await ev(() => window.__debug.gotoBoss());
+    await page.waitForFunction(() => window.__game.scene.getScene('Game').world?.monsters.some((m) => m.isBoss), null, { timeout: 15000 });
+    await ev(() => window.__debug.engageBoss());
+    await sleep(2500);
+    await shot('m4-boss');
+    await ev(() => window.__debug.killBoss());
+    await sleep(1500);
+    await shot('m4-return-stone');
+    await ev(() => window.__debug.chooseReturn());
+    await sleep(800);
+    await shot('m4-result');
+    await boot(false);
+    await enterGame();
+    await ev(() => window.__debug.killPlayer());
+    await sleep(1600);
+    await shot('m4-death');
+  }
+} finally {
+  if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }
+  await browser.close();
+  await server.close();
+}

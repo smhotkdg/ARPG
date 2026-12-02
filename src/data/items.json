@@ -1,0 +1,39 @@
+{
+  "_comment": "부위별 베이스 아이템. w/h는 인벤토리 칸 크기. stats는 기본 스탯(공통 스탯 키).",
+  "bases": [
+    { "id": "short_sword", "name": "짧은 검", "slot": "weapon", "icon": "sword", "w": 1, "h": 3, "maxSockets": 2,
+      "stats": [{ "stat": "minDamage", "value": 4 }, { "stat": "maxDamage", "value": 8 }, { "stat": "attackSpeed", "value": 1.45 }] },
+    { "id": "war_axe", "name": "전투 도끼", "slot": "weapon", "icon": "axe", "w": 2, "h": 3, "maxSockets": 4,
+      "stats": [{ "stat": "minDamage", "value": 5 }, { "stat": "maxDamage", "value": 12 }, { "stat": "attackSpeed", "value": 1.15 }] },
+    { "id": "flanged_mace", "name": "날 선 철퇴", "slot": "weapon", "icon": "mace", "w": 1, "h": 3, "maxSockets": 3,
+      "stats": [{ "stat": "minDamage", "value": 6 }, { "stat": "maxDamage", "value": 10 }, { "stat": "attackSpeed", "value": 1.25 }] },
+
+    { "id": "leather_cap", "name": "가죽 모자", "slot": "helm", "icon": "cap", "w": 2, "h": 2, "maxSockets": 2,
+      "stats": [{ "stat": "armor", "value": 4 }] },
+    { "id": "iron_helm", "name": "철 투구", "slot": "helm", "icon": "helm", "w": 2, "h": 2, "maxSockets": 3,
+      "stats": [{ "stat": "armor", "value": 8 }] },
+    { "id": "great_helm", "name": "대형 투구", "slot": "helm", "icon": "greathelm", "w": 2, "h": 2, "maxSockets": 3,
+      "stats": [{ "stat": "armor", "value": 12 }] },
+
+    { "id": "quilted_armor", "name": "누빈 갑옷", "slot": "armor", "icon": "robe", "w": 2, "h": 3, "maxSockets": 3,
+      "stats": [{ "stat": "armor", "value": 10 }] },
+    { "id": "chain_mail", "name": "사슬 갑옷", "slot": "armor", "icon": "chain", "w": 2, "h": 3, "maxSockets": 4,
+      "stats": [{ "stat": "armor", "value": 18 }] },
+    { "id": "plate_cuirass", "name": "판금 흉갑", "slot": "armor", "icon": "plate", "w": 2, "h": 3, "maxSockets": 5,
+      "stats": [{ "stat": "armor", "value": 26 }, { "stat": "moveSpeedPct", "value": -5 }] },
+
+    { "id": "buckler", "name": "버클러", "slot": "shield", "icon": "buckler", "w": 2, "h": 2, "maxSockets": 2,
+      "stats": [{ "stat": "armor", "value": 6 }] },
+    { "id": "round_shield", "name": "둥근 방패", "slot": "shield", "icon": "round", "w": 2, "h": 2, "maxSockets": 3,
+      "stats": [{ "stat": "armor", "value": 10 }] },
+    { "id": "tower_shield", "name": "탑 방패", "slot": "shield", "icon": "tower", "w": 2, "h": 3, "maxSockets": 4,
+      "stats": [{ "stat": "armor", "value": 16 }, { "stat": "moveSpeedPct", "value": -3 }] },
+
+    { "id": "leather_gloves", "name": "가죽 장갑", "slot": "gloves", "icon": "gloves", "w": 2, "h": 2, "maxSockets": 2,
+      "stats": [{ "stat": "armor", "value": 2 }] },
+    { "id": "chain_gloves", "name": "사슬 장갑", "slot": "gloves", "icon": "chaingloves", "w": 2, "h": 2, "maxSockets": 2,
+      "stats": [{ "stat": "armor", "value": 4 }] },
+    { "id": "gauntlets", "name": "건틀릿", "slot": "gloves", "icon": "gauntlets", "w": 2, "h": 2, "maxSockets": 3,
+      "stats": [{ "stat": "armor", "value": 6 }, { "stat": "attackSpeedPct", "value": -3 }] }
+  ]
+}

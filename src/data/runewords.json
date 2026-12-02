@@ -1,0 +1,18 @@
+{
+  "runewords": [
+    { "id": "ember", "name": "불씨", "slot": "weapon", "sockets": 2, "runes": ["kenaz", "raidho"],
+      "effects": [{ "stat": "fireExplodeChance", "value": 10 }, { "stat": "moveSpeedPct", "value": 10 }],
+      "description": "타격 시 10% 확률로 주변에 화염 폭발" },
+    { "id": "merchants_blessing", "name": "상인의 축복", "slot": "helm", "sockets": 3, "runes": ["fehu", "gebo", "wunjo"],
+      "effects": [{ "stat": "goldFind", "value": 60 }, { "stat": "magicFind", "value": 60 }],
+      "description": "부와 행운이 따른다" },
+    { "id": "crown_of_thorns", "name": "가시 왕관", "slot": "shield", "sockets": 3, "runes": ["thurisaz", "uruz", "thurisaz"],
+      "effects": [{ "stat": "reflectPct", "value": 40 }, { "stat": "maxHp", "value": 40 }],
+      "description": "때리는 자가 피를 흘린다" },
+    { "id": "frost_oath", "name": "서리 맹세", "slot": "armor", "sockets": 3, "runes": ["isa", "wunjo", "isa"],
+      "originalRunes": ["isa", "algiz", "isa"],
+      "_note": "원안은 이사-알기즈-이사. 알기즈가 프로토타입에 없어 이사-운조-이사로 대체. 알기즈 구현 시 runes를 originalRunes로 교체할 것.",
+      "effects": [{ "stat": "freezeOnHitChance", "value": 15 }, { "stat": "coldRes", "value": 30 }],
+      "description": "피격 시 15% 확률로 주변을 얼린다" }
+  ]
+}

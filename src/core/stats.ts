@@ -1,0 +1,149 @@
+// 스탯 계산은 이 모듈에서만 처리한다. (Phaser 비의존 — 단위 테스트 대상)
+import { getBase, getRune, getRuneword, getUnique, SKILL_CONFIG } from './data';
+import type { Effect, EquipItem, Equipment, Slot, StatKey } from './types';
+import { SLOTS } from './types';
+
+export const PLAYER_BASE = {
+  maxHp: 90, maxMana: 40, hpRegen: 0.6, manaRegen: 1.8, critChance: 5, critDamage: 50, moveSpeed: 4.4,
+  unarmed: { minDamage: 1, maxDamage: 3, attackSpeed: 1.3 },
+};
+export const RES_CAP = 75;
+
+export interface Stats {
+  minDamage: number; maxDamage: number; attacksPerSecond: number;
+  damagePct: number; fireDamage: number; coldDamage: number;
+  maxHp: number; maxMana: number; hpRegen: number; manaRegen: number; lifeOnKill: number;
+  armor: number; damageReduction: number; fireRes: number; coldRes: number;
+  moveSpeed: number; moveSpeedPct: number; attackSpeedPct: number;
+  goldFind: number; magicFind: number; bleedChance: number; reflectPct: number;
+  critChance: number; critDamage: number; fireExplodeChance: number; freezeOnHitChance: number; slowOnHit: number;
+}
+
+const ARMOR_SLOTS: Slot[] = ['helm', 'armor', 'shield', 'gloves'];
+
+/** 아이템 하나가 주는 모든 효과 (베이스 + 옵션 + 유니크 + 룬 + 룬워드). */
+export function itemEffects(item: EquipItem): Effect[] {
+  const base = getBase(item.baseId);
+  const out: Effect[] = [...base.stats];
+  for (const a of item.affixes) out.push({ stat: a.stat, value: a.value });
+  if (item.uniqueId) out.push(...getUnique(item.uniqueId).effects);
+  const table = base.slot === 'weapon' ? 'weapon' : 'armor';
+  for (const r of item.socketed) out.push(...getRune(r)[table]);
+  if (item.runeword) out.push(...getRuneword(item.runeword).effects);
+  return out;
+}
+
+/** 무기 기본 피해/공속은 "베이스" 값이므로 합산 대상에서 분리한다. */
+const WEAPON_BASE_KEYS: StatKey[] = ['minDamage', 'maxDamage', 'attackSpeed'];
+
+export function sumEffects(effects: Effect[]): Partial<Record<StatKey, number>> {
+  const s: Partial<Record<StatKey, number>> = {};
+  for (const e of effects) s[e.stat] = (s[e.stat] ?? 0) + e.value;
+  return s;
+}
+
+export interface StatInput {
+  level: number;
+  equipment: Partial<Equipment>;
+  buffs?: Effect[];       // 전투 함성 등 일시 효과
+}
+
+export function computeStats(input: StatInput): Stats {
+  const { level, equipment } = input;
+  const weapon = equipment.weapon ?? null;
+  const all: Effect[] = [];
+  for (const slot of SLOTS) {
+    const it = equipment[slot];
+    if (!it) continue;
+    for (const e of itemEffects(it)) {
+      if (slot === 'weapon' && WEAPON_BASE_KEYS.includes(e.stat)) continue;
+      all.push(e);
+    }
+  }
+  if (input.buffs) all.push(...input.buffs);
+  const per = SKILL_CONFIG.perLevel;
+  const lv = Math.max(0, level - 1);
+  all.push({ stat: 'maxHp', value: per.maxHp * lv }, { stat: 'maxMana', value: per.maxMana * lv }, { stat: 'damagePct', value: per.damagePct * lv });
+  const s = sumEffects(all);
+  const v = (k: StatKey) => s[k] ?? 0;
+
+  let baseMin = PLAYER_BASE.unarmed.minDamage, baseMax = PLAYER_BASE.unarmed.maxDamage, baseAps = PLAYER_BASE.unarmed.attackSpeed;
+  if (weapon) {
+    const ws = sumEffects(getBase(weapon.baseId).stats);
+    baseMin = ws.minDamage ?? baseMin; baseMax = ws.maxDamage ?? baseMax; baseAps = ws.attackSpeed ?? baseAps;
+  }
+  const dmgMul = 1 + v('damagePct') / 100;
+  const minDamage = Math.max(1, Math.round((baseMin + v('flatDamage') + v('minDamage')) * dmgMul));
+  const maxDamage = Math.max(minDamage, Math.round((baseMax + v('flatDamage') + v('maxDamage')) * dmgMul));
+  const armor = Math.max(0, v('armor'));
+  return {
+    minDamage, maxDamage,
+    attacksPerSecond: round2(baseAps * Math.max(0.3, 1 + v('attackSpeedPct') / 100)),
+    damagePct: v('damagePct'),
+    fireDamage: v('fireDamage'), coldDamage: v('coldDamage'),
+    maxHp: Math.round(PLAYER_BASE.maxHp + v('maxHp')),
+    maxMana: Math.round(PLAYER_BASE.maxMana + v('maxMana')),
+    hpRegen: round2(PLAYER_BASE.hpRegen + v('hpRegen')),
+    manaRegen: round2(PLAYER_BASE.manaRegen + v('manaRegen')),
+    lifeOnKill: v('lifeOnKill'),
+    armor, damageReduction: armorReduction(armor),
+    fireRes: Math.min(RES_CAP, v('fireRes')), coldRes: Math.min(RES_CAP, v('coldRes')),
+    moveSpeedPct: v('moveSpeedPct'), attackSpeedPct: v('attackSpeedPct'),
+    moveSpeed: round2(PLAYER_BASE.moveSpeed * Math.max(0.5, 1 + v('moveSpeedPct') / 100)),
+    goldFind: v('goldFind'), magicFind: v('magicFind'),
+    bleedChance: Math.min(100, v('bleedChance')), reflectPct: v('reflectPct'),
+    critChance: Math.min(75, PLAYER_BASE.critChance + v('critChance')), critDamage: PLAYER_BASE.critDamage + v('critDamage'),
+    fireExplodeChance: v('fireExplodeChance'), freezeOnHitChance: v('freezeOnHitChance'), slowOnHit: v('slowOnHit') > 0 ? 1 : 0,
+  };
+}
+
+/** 방어도 → 물리 피해 감소율 (최대 60%) */
+export function armorReduction(armor: number) { return Math.min(0.6, armor / (armor + 90)); }
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** 비교 툴팁용: 장착 교체 시 스탯 변화 */
+export const COMPARE_KEYS: { key: keyof Stats; label: string; fmt?: (n: number) => string }[] = [
+  { key: 'minDamage', label: '최소 피해' }, { key: 'maxDamage', label: '최대 피해' },
+  { key: 'attacksPerSecond', label: '초당 공격', fmt: (n) => n.toFixed(2) },
+  { key: 'fireDamage', label: '화염 피해' }, { key: 'coldDamage', label: '냉기 피해' },
+  { key: 'maxHp', label: '최대 체력' }, { key: 'maxMana', label: '최대 마나' },
+  { key: 'armor', label: '방어도' }, { key: 'hpRegen', label: '체력 재생/s', fmt: (n) => n.toFixed(1) },
+  { key: 'manaRegen', label: '마나 회복/s', fmt: (n) => n.toFixed(1) }, { key: 'lifeOnKill', label: '처치 시 체력' },
+  { key: 'fireRes', label: '화염 저항%' }, { key: 'coldRes', label: '냉기 저항%' },
+  { key: 'moveSpeed', label: '이동 속도', fmt: (n) => n.toFixed(2) },
+  { key: 'goldFind', label: '골드 획득%' }, { key: 'magicFind', label: '매직 발견%' },
+  { key: 'critChance', label: '치명타%' }, { key: 'bleedChance', label: '출혈 확률%' }, { key: 'reflectPct', label: '피해 반사%' },
+  { key: 'fireExplodeChance', label: '화염 폭발%' }, { key: 'freezeOnHitChance', label: '피격 빙결%' },
+];
+
+export function diffStats(before: Stats, after: Stats) {
+  const out: { label: string; before: number; after: number; delta: number; fmt?: (n: number) => string }[] = [];
+  for (const c of COMPARE_KEYS) {
+    const d = round2((after[c.key] as number) - (before[c.key] as number));
+    if (d !== 0) out.push({ label: c.label, before: before[c.key] as number, after: after[c.key] as number, delta: d, fmt: c.fmt });
+  }
+  return out;
+}
+
+/** 경험치 곡선: 다음 레벨까지 필요한 경험치 */
+export function xpToNext(level: number) {
+  const c = SKILL_CONFIG.xpCurve;
+  return Math.round(c.base * Math.pow(level, c.exponent));
+}
+
+export const STAT_LABELS: Record<StatKey, (v: number) => string> = {
+  minDamage: (v) => `최소 피해 +${v}`, maxDamage: (v) => `최대 피해 +${v}`, attackSpeed: (v) => `공격 속도 ${v}`,
+  flatDamage: (v) => `피해 +${v}`, damagePct: (v) => `피해 ${sign(v)}%`,
+  fireDamage: (v) => `화염 피해 +${v}`, coldDamage: (v) => `냉기 피해 +${v}`,
+  attackSpeedPct: (v) => `공격 속도 ${sign(v)}%`, moveSpeedPct: (v) => `이동 속도 ${sign(v)}%`,
+  maxHp: (v) => `최대 체력 ${sign(v)}`, maxMana: (v) => `최대 마나 ${sign(v)}`,
+  hpRegen: (v) => `체력 재생 +${v}/s`, manaRegen: (v) => `마나 회복 +${v}/s`, lifeOnKill: (v) => `처치 시 체력 회복 +${v}`,
+  armor: (v) => `방어도 ${sign(v)}`, fireRes: (v) => `화염 저항 +${v}%`, coldRes: (v) => `냉기 저항 +${v}%`,
+  goldFind: (v) => `골드 획득 +${v}%`, magicFind: (v) => `매직 아이템 발견 +${v}%`,
+  bleedChance: (v) => `출혈 확률 ${v}%`, reflectPct: (v) => `받은 피해 ${v}% 반사`,
+  critChance: (v) => `치명타 확률 +${v}%`, critDamage: (v) => `치명타 피해 +${v}%`,
+  fireExplodeChance: (v) => `타격 시 ${v}% 화염 폭발`, freezeOnHitChance: (v) => `피격 시 ${v}% 주변 빙결`, slowOnHit: () => `타격 시 둔화`,
+};
+const sign = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
+export function describeEffect(e: Effect) { return STAT_LABELS[e.stat](e.value); }

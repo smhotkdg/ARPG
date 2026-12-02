@@ -1,0 +1,29 @@
+{
+  "_comment": "마법·레어 옵션. slots가 없으면 모든 부위. 이름 표기: [접미] [접두] [베이스] (예: 곰의 날카로운 짧은 검)",
+  "affixes": [
+    { "id": "sharp", "type": "prefix", "name": "날카로운", "stat": "damagePct", "min": 10, "max": 30, "slots": ["weapon"] },
+    { "id": "brutal", "type": "prefix", "name": "잔혹한", "stat": "flatDamage", "min": 2, "max": 6, "slots": ["weapon", "gloves"] },
+    { "id": "blazing", "type": "prefix", "name": "타오르는", "stat": "fireDamage", "min": 3, "max": 9, "slots": ["weapon", "gloves"] },
+    { "id": "frosted", "type": "prefix", "name": "서리 낀", "stat": "coldDamage", "min": 3, "max": 8, "slots": ["weapon"] },
+    { "id": "sturdy", "type": "prefix", "name": "튼튼한", "stat": "armor", "min": 5, "max": 15, "slots": ["helm", "armor", "shield", "gloves"] },
+    { "id": "vital", "type": "prefix", "name": "강인한", "stat": "maxHp", "min": 10, "max": 30 },
+    { "id": "azure", "type": "prefix", "name": "푸른", "stat": "maxMana", "min": 8, "max": 20 },
+    { "id": "swift", "type": "prefix", "name": "신속한", "stat": "attackSpeedPct", "min": 5, "max": 15, "slots": ["weapon", "gloves"] },
+
+    { "id": "of_bear", "type": "suffix", "name": "곰의", "stat": "maxHp", "min": 15, "max": 40, "slots": ["helm", "armor", "shield"] },
+    { "id": "of_fox", "type": "suffix", "name": "여우의", "stat": "maxMana", "min": 10, "max": 25 },
+    { "id": "of_healing", "type": "suffix", "name": "치유의", "stat": "hpRegen", "min": 1, "max": 3 },
+    { "id": "of_speed", "type": "suffix", "name": "질풍의", "stat": "moveSpeedPct", "min": 5, "max": 12, "slots": ["armor", "gloves", "helm"] },
+    { "id": "of_luck", "type": "suffix", "name": "행운의", "stat": "magicFind", "min": 5, "max": 20 },
+    { "id": "of_greed", "type": "suffix", "name": "탐욕의", "stat": "goldFind", "min": 10, "max": 40 },
+    { "id": "of_flame_ward", "type": "suffix", "name": "불막이의", "stat": "fireRes", "min": 5, "max": 20 },
+    { "id": "of_frost_ward", "type": "suffix", "name": "서리막이의", "stat": "coldRes", "min": 5, "max": 20 },
+    { "id": "of_leech", "type": "suffix", "name": "흡혈귀의", "stat": "lifeOnKill", "min": 1, "max": 4, "slots": ["weapon", "gloves"] },
+    { "id": "of_precision", "type": "suffix", "name": "정밀의", "stat": "critChance", "min": 2, "max": 6, "slots": ["weapon", "gloves", "helm"] },
+    { "id": "of_thorns", "type": "suffix", "name": "가시의", "stat": "reflectPct", "min": 5, "max": 15, "slots": ["armor", "shield"] }
+  ],
+  "rareNames": {
+    "first": ["피", "재", "죽음", "뼈", "폭풍", "그림자", "황혼", "무덤", "서리", "핏빛"],
+    "second": ["송곳니", "울음", "수호", "갈퀴", "맹세", "인장", "포효", "손아귀", "장막", "비명"]
+  }
+}

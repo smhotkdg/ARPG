@@ -1,0 +1,438 @@
+// 월드: 맵 + 엔티티 + 전투 처리. 한 맵(필드/보스방)마다 새로 만든다.
+import Phaser from 'phaser';
+import { depthOf, dist, tileToScreen, type Vec } from '../core/iso';
+import type { GameMap } from '../core/mapgen';
+import { findPath, lineWalkable } from '../core/pathfinding';
+import { computeStats } from '../core/stats';
+import { ELITE, ELITE_PREFIXES, getMonster, SCALING } from '../core/data';
+import type { ElitePrefixDef } from '../core/types';
+import { rng } from '../core/rng';
+import { ActorView } from '../view/ActorView';
+import { Fx } from '../view/fx';
+import { CHAR_FOOT, CHAR_H } from '../view/textures';
+import { playSfx } from '../audio/sfx';
+import { Actor, Monster, Player, type Projectile } from './actors';
+import { run } from './RunState';
+import { updateMonster } from './MonsterAI';
+import { skillParams } from '../core/skills';
+
+export interface HitOptions {
+  knockback?: number;
+  hitstop?: number;
+  elemental?: boolean;   // 화염/냉기 추가 피해 적용 여부
+  procs?: boolean;       // 출혈/폭발/둔화 발동 여부
+  color?: string;
+  fixed?: number;        // 고정 피해 (배율 무시)
+}
+
+interface Scheduled { at: number; fn: () => void }
+
+export class World extends Phaser.Events.EventEmitter {
+  readonly fx: Fx;
+  player!: Player;
+  monsters: Monster[] = [];
+  projectiles: Projectile[] = [];
+  time = 0;                 // 게임 로직 시간(초). 히트스톱 중에는 멈춘다.
+  private hitstopLeft = 0;
+  private scheduled: Scheduled[] = [];
+  private walls = new Map<number, Phaser.GameObjects.Image>();
+  private fadedWalls: Phaser.GameObjects.Image[] = [];
+  private statsDirty = true;
+
+  constructor(readonly scene: Phaser.Scene, readonly map: GameMap) {
+    super();
+    this.fx = new Fx(scene);
+    this.renderMap();
+  }
+
+  // ---------------- 맵 렌더 ----------------
+  private renderMap() {
+    const m = this.map;
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      const p = tileToScreen(x, y);
+      if (m.isFloor(x, y)) {
+        const v = (x * 7 + y * 13 + ((x * y) % 5)) % 4;
+        this.scene.add.image(p.x, p.y, `floor${v}`).setDepth(-10000);
+      } else if (this.touchesFloor(x, y)) {
+        const img = this.scene.add.image(p.x, p.y, 'wall').setOrigin(0.5, 46 / 62).setDepth(depthOf(x, y, 0.4));
+        this.walls.set(y * m.width + x, img);
+      }
+    }
+    // 장식 묘비 (방 가장자리 바닥 일부)
+    for (const r of m.rooms) {
+      for (let k = 0; k < 2; k++) {
+        const x = r.x + (k ? r.w - 1 : 0), y = r.y + rng.int(1, Math.max(1, r.h - 2));
+        if (!m.isFloor(x, y)) continue;
+        const p = tileToScreen(x, y);
+        this.scene.add.image(p.x, p.y, 'floor_grave').setOrigin(0.5, (22 + 16) / 54).setDepth(depthOf(x, y, 0.3));
+        m.set(x, y, 0); // 묘비는 막힌 칸
+      }
+    }
+  }
+  private touchesFloor(x: number, y: number) {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.map.isFloor(x + dx, y + dy)) return true;
+    return false;
+  }
+
+  // ---------------- 생성 ----------------
+  spawnPlayer(at: Vec) {
+    const view = new ActorView(this.scene, { texture: 'warrior' });
+    const p = new Player(view);
+    p.x = at.x; p.y = at.y; p.radius = 0.3;
+    this.player = p;
+    this.refreshStats();
+    p.hp = run.hp < 0 ? p.maxHp : Math.min(run.hp, p.maxHp);
+    p.mana = run.mana < 0 ? p.stats.maxMana : Math.min(run.mana, p.stats.maxMana);
+    view.setPosition(p.x, p.y, 0);
+    return p;
+  }
+
+  spawnMonster(id: string, at: Vec, opts: { elite?: ElitePrefixDef | null; mapIndex?: number } = {}) {
+    const def = getMonster(id);
+    const mi = opts.mapIndex ?? run.mapIndex;
+    const tierMul = 1 + SCALING.empoweredMul * run.tier;
+    let hpMul = (1 + SCALING.perMapHpMul * mi) * tierMul;
+    let dmgMul = (1 + SCALING.perMapDamageMul * mi) * tierMul;
+    const elite = opts.elite ?? null;
+    if (elite) { hpMul *= ELITE.hpMul; dmgMul *= ELITE.damageMul; }
+    const isBoss = def.behavior === 'boss';
+    const view = new ActorView(this.scene, {
+      texture: id, hpBar: !isBoss, scale: elite ? ELITE.scale : 1,
+      label: elite ? `${elite.name} ${def.name}` : undefined, labelColor: '#8fb4ff',
+      tint: elite?.id === 'burning' ? 0xffb08a : elite?.id === 'hard' ? 0xb8c4ff : elite?.id === 'fast' ? 0xfff0a0 : undefined,
+      flying: def.behavior === 'swarm',
+      footY: isBoss ? 162 : CHAR_FOOT, texH: isBoss ? 170 : CHAR_H,
+    });
+    const m = new Monster(view, def, elite, hpMul, dmgMul);
+    m.x = at.x; m.y = at.y; m.spawnTime = this.time;
+    if (elite) {
+      m.xp *= ELITE.xpMul;
+      m.radius *= 1.15;
+      const e = elite.effects;
+      if (e.speedMul) m.speed *= e.speedMul;
+      if (e.attackCooldownMul) m.attackCooldown *= e.attackCooldownMul;
+      if (e.damageTakenMul) m.damageTakenMul = e.damageTakenMul;
+      if (e.fireDamage) m.fireDamage = e.fireDamage;
+    }
+    m.xp = Math.round(m.xp * (1 + 0.15 * mi) * tierMul);
+    view.setPosition(m.x, m.y, 0);
+    this.monsters.push(m);
+    return m;
+  }
+
+  randomElitePrefix() { return rng.pick(ELITE_PREFIXES); }
+
+  // ---------------- 스탯 ----------------
+  markStatsDirty() { this.statsDirty = true; }
+  refreshStats() {
+    const p = this.player;
+    const buffs = p.buffs.flatMap((b) => b.effects);
+    const oldMax = p.maxHp;
+    p.stats = computeStats({ level: run.level, equipment: run.equipment, buffs });
+    p.maxHp = p.stats.maxHp;
+    if (oldMax > 1 && p.maxHp > oldMax) p.hp += p.maxHp - oldMax;
+    p.hp = Math.min(p.hp, p.maxHp);
+    p.mana = Math.min(p.mana, p.stats.maxMana);
+    this.statsDirty = false;
+  }
+
+  // ---------------- 루프 ----------------
+  schedule(delay: number, fn: () => void) { this.scheduled.push({ at: this.time + delay, fn }); }
+  hitstop(ms: number) { this.hitstopLeft = Math.max(this.hitstopLeft, ms / 1000); }
+  get frozen() { return this.hitstopLeft > 0; }
+
+  update(dtReal: number, now: number, playerUpdate: (dt: number) => void) {
+    if (this.hitstopLeft > 0) {
+      this.hitstopLeft -= dtReal;
+      this.syncViews(now);
+      return;
+    }
+    const dt = Math.min(dtReal, 0.05);
+    this.time += dt;
+    if (this.statsDirty) this.refreshStats();
+
+    for (let i = this.scheduled.length - 1; i >= 0; i--) {
+      if (this.scheduled[i].at <= this.time) { const s = this.scheduled[i]; this.scheduled.splice(i, 1); s.fn(); }
+    }
+    playerUpdate(dt);
+    for (const m of this.monsters) if (!m.dead) updateMonster(this, m, dt);
+    this.updateProjectiles(dt);
+    this.updateDots(dt);
+    this.separate();
+    this.monsters = this.monsters.filter((m) => !m.dead);
+    this.syncViews(now);
+  }
+
+  private syncViews(now: number) {
+    const p = this.player;
+    p.view.setPosition(p.x, p.y, now);
+    for (const m of this.monsters) {
+      m.view.setPosition(m.x, m.y, now);
+      m.view.setHp(m.hp / m.maxHp);
+      m.view.setStatusTint(this.time < m.frozenUntil ? 0x8fd8ff : this.time < m.slowUntil ? 0xa8c8ff : null);
+    }
+    this.fadeWalls();
+  }
+
+  /** 플레이어 앞(화면 아래쪽)에 있는 벽을 반투명 처리 */
+  private fadeWalls() {
+    for (const w of this.fadedWalls) w.setAlpha(1);
+    this.fadedWalls.length = 0;
+    const px = Math.round(this.player.x), py = Math.round(this.player.y);
+    for (let dy = 0; dy <= 3; dy++) for (let dx = 0; dx <= 3; dx++) {
+      if (dx + dy === 0) continue;
+      const w = this.walls.get((py + dy) * this.map.width + (px + dx));
+      if (w) { w.setAlpha(0.35); this.fadedWalls.push(w); }
+    }
+  }
+
+  // ---------------- 이동 ----------------
+  /** 벽 충돌을 고려한 이동. 막히면 축별로 미끄러진다. */
+  moveActor(a: Actor, dx: number, dy: number) {
+    const r = a.radius * 0.8;
+    if (this.map.walkableR(a.x + dx, a.y + dy, r)) { a.x += dx; a.y += dy; return true; }
+    let moved = false;
+    if (dx && this.map.walkableR(a.x + dx, a.y, r)) { a.x += dx; moved = true; }
+    if (dy && this.map.walkableR(a.x, a.y + dy, r)) { a.y += dy; moved = true; }
+    return moved;
+  }
+
+  /** target 방향으로 speed*dt 만큼 이동 (직선 불가 시 A* 경로) */
+  steerTowards(a: Monster, target: Vec, speed: number, dt: number) {
+    const step = speed * dt;
+    let goal = target;
+    if (!lineWalkable(this.map, a, target, a.radius * 0.8)) {
+      a.repathT -= dt;
+      if (a.repathT <= 0 || a.path.length === 0) {
+        a.path = findPath(this.map, a, target, 1500) ?? [];
+        a.repathT = 0.5 + Math.random() * 0.3;
+      }
+      while (a.path.length && dist(a, a.path[0]) < 0.25) a.path.shift();
+      if (a.path.length) goal = a.path[0];
+    } else a.path.length = 0;
+    const d = dist(a, goal);
+    if (d < 0.01) return;
+    const dx = ((goal.x - a.x) / d) * Math.min(step, d), dy = ((goal.y - a.y) / d) * Math.min(step, d);
+    this.moveActor(a, dx, dy);
+    a.view.setFacing(tileToScreen(dx, dy).x);
+  }
+
+  private separate() {
+    const ms = this.monsters;
+    const p = this.player;
+    for (let i = 0; i < ms.length; i++) {
+      const a = ms[i];
+      if (a.dead) continue;
+      for (let j = i + 1; j < ms.length; j++) {
+        const b = ms[j];
+        if (b.dead) continue;
+        const dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy); const min = a.radius + b.radius;
+        if (d > 0 && d < min) {
+          const push = (min - d) / 2 * 0.5; const nx = dx / d, ny = dy / d;
+          this.moveActor(a, -nx * push, -ny * push); this.moveActor(b, nx * push, ny * push);
+        }
+      }
+      // 플레이어와 겹치지 않게 (몬스터만 밀림)
+      const dx = a.x - p.x, dy = a.y - p.y; const d = Math.hypot(dx, dy); const min = a.radius + p.radius;
+      if (d > 0 && d < min) this.moveActor(a, (dx / d) * (min - d), (dy / d) * (min - d));
+    }
+  }
+
+  private updateDots(dt: number) {
+    for (const m of this.monsters) {
+      if (m.dead) continue;
+      if (m.knockT > 0) {
+        const k = Math.min(dt, m.knockT);
+        this.moveActor(m, m.knockVx * k, m.knockVy * k);
+        m.knockT -= dt; m.knockVx *= 0.85; m.knockVy *= 0.85;
+      }
+      if (m.bleeds.length) {
+        m.bleeds = m.bleeds.filter((b) => b.until > this.time);
+        const dps = m.bleeds.reduce((s, b) => s + b.dps, 0);
+        if (dps > 0) {
+          m.hp -= dps * dt * m.damageTakenMul;
+          m.patternData.bleedAcc = (m.patternData.bleedAcc ?? 0) + dps * dt;
+          if (m.patternData.bleedAcc >= 4 || m.hp <= 0) {
+            this.fx.damageNumber(m.x, m.y, m.view.height, m.patternData.bleedAcc, { color: '#ff5a5a' });
+            m.patternData.bleedAcc = 0;
+          }
+          if (m.hp <= 0) this.killMonster(m);
+        }
+      }
+    }
+  }
+
+  // ---------------- 투사체 ----------------
+  fireArrow(from: Monster, damage: number, speed: number) {
+    const p = this.player;
+    const dx = p.x - from.x, dy = p.y - from.y; const d = Math.hypot(dx, dy) || 1;
+    const vx = (dx / d) * speed, vy = (dy / d) * speed;
+    const s = tileToScreen(vx, vy);
+    const sprite = this.scene.add.image(0, 0, 'arrow').setRotation(Math.atan2(s.y, s.x));
+    this.projectiles.push({ x: from.x, y: from.y, vx, vy, ttl: 2, damage, sprite });
+  }
+  private updateProjectiles(dt: number) {
+    const p = this.player;
+    for (const pr of this.projectiles) {
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.ttl -= dt;
+      const sp = tileToScreen(pr.x, pr.y);
+      pr.sprite.setPosition(sp.x, sp.y - 30).setDepth(depthOf(pr.x, pr.y, 2));
+      if (!this.map.walkable(pr.x, pr.y)) pr.ttl = 0;
+      else if (Math.hypot(pr.x - p.x, pr.y - p.y) < 0.45 && !p.dead) {
+        this.damagePlayer(pr.damage, 'phys', null);
+        pr.ttl = 0;
+      }
+      if (pr.ttl <= 0) pr.sprite.destroy();
+    }
+    this.projectiles = this.projectiles.filter((pr) => pr.ttl > 0);
+  }
+
+  // ---------------- 전투 ----------------
+  rollPlayerDamage(mult: number) {
+    const s = this.player.stats;
+    return rng.range(s.minDamage, s.maxDamage + 1) * mult;
+  }
+
+  /** 플레이어가 몬스터를 때린다. mult = 무기 피해 배율(1.0 = 100%) */
+  playerHit(m: Monster, mult: number, opts: HitOptions = {}) {
+    if (m.dead) return false;
+    const s = this.player.stats;
+    let dmg = opts.fixed ?? this.rollPlayerDamage(mult);
+    const elemental = opts.elemental ?? true;
+    if (elemental) dmg += s.fireDamage + s.coldDamage;
+    const crit = rng.chance(s.critChance / 100);
+    if (crit) dmg *= 1 + s.critDamage / 100;
+    if (crit) playSfx('crit'); else playSfx('hit');
+    const killed = this.damageMonster(m, dmg, { crit, color: opts.color, knockback: opts.knockback ?? 0.35, from: this.player });
+    this.hitstop(opts.hitstop ?? (crit ? 60 : 45));
+    if (opts.procs !== false && !killed) {
+      if (s.bleedChance > 0 && rng.chance(s.bleedChance / 100)) this.applyBleed(m, dmg * 0.25, 3);
+      if (s.slowOnHit) m.slowUntil = this.time + 2;
+      if (s.coldDamage > 0 && elemental) m.slowUntil = Math.max(m.slowUntil, this.time + 1);
+    }
+    if (opts.procs !== false && s.fireExplodeChance > 0 && rng.chance(s.fireExplodeChance / 100)) this.fireExplosion(m.x, m.y);
+    return killed;
+  }
+
+  applyBleed(m: Monster, dps: number, duration: number) {
+    m.bleeds.push({ dps, until: this.time + duration });
+  }
+
+  fireExplosion(x: number, y: number) {
+    this.fx.ring(x, y, 1.8, 0xff7a20, 320, true);
+    this.fx.ring(x, y, 1.8, 0xffc060, 300);
+    for (const o of this.monstersInRadius(x, y, 1.8)) {
+      const dmg = this.rollPlayerDamage(0.6) + this.player.stats.fireDamage * 2;
+      this.damageMonster(o, dmg, { color: '#ff9a40', knockback: 0.2, from: { x, y } });
+    }
+  }
+
+  /** 몬스터에게 피해. 반환값: 사망 여부 */
+  damageMonster(m: Monster, amount: number, o: { crit?: boolean; color?: string; knockback?: number; from?: Vec } = {}) {
+    if (m.dead) return false;
+    const dmg = Math.max(1, Math.round(amount * m.damageTakenMul));
+    m.hp -= dmg;
+    m.aggro = true;
+    if (m.aggroTime < 0) m.aggroTime = this.time;
+    m.view.flash();
+    this.fx.hitSpark(m.x, m.y, m.view.height, o.crit ? 0xffe14a : 0xffffff);
+    this.fx.damageNumber(m.x, m.y, m.view.height, dmg, { crit: o.crit, color: o.color });
+    if (o.knockback && o.from && !m.isBoss) {
+      const dx = m.x - o.from.x, dy = m.y - o.from.y; const d = Math.hypot(dx, dy) || 1;
+      const kb = o.knockback * (m.isElite ? 0.5 : 1);
+      m.knockVx = (dx / d) * kb * 8; m.knockVy = (dy / d) * kb * 8; m.knockT = 0.12;
+      if (m.windup > 0 && kb > 0.5) m.windup = 0; // 강한 넉백은 공격을 끊는다
+    }
+    if (m.hp <= 0) { this.killMonster(m); return true; }
+    return false;
+  }
+
+  killMonster(m: Monster) {
+    if (m.dead) return;
+    m.dead = true; m.hp = 0;
+    playSfx('monsterDie');
+    const color = Phaser.Display.Color.HexStringToColor(m.def.color).color;
+    this.fx.deathBurst(m.x, m.y, m.view.height, color, m.isBoss ? 40 : m.isElite ? 22 : 14);
+    m.view.destroy();
+    run.kills++;
+    const p = this.player;
+    if (p.stats.lifeOnKill > 0) this.healPlayer(p.stats.lifeOnKill);
+    if (m.elite?.effects.deathExplosion) {
+      const x = m.x, y = m.y;
+      const off = this.fx.telegraphCircle(x, y, 1.6, 600, 0xff6020);
+      this.schedule(0.6, () => {
+        off();
+        this.fx.ring(x, y, 1.6, 0xff7a20, 300, true);
+        if (Math.hypot(p.x - x, p.y - y) < 1.6) this.damagePlayer(m.damage[1] * 1.2, 'fire', null);
+      });
+    }
+    this.emit('monsterKilled', m);
+  }
+
+  healPlayer(n: number) {
+    const p = this.player;
+    p.hp = Math.min(p.maxHp, p.hp + n);
+  }
+
+  /** 플레이어 피격 */
+  damagePlayer(amount: number, type: 'phys' | 'fire' | 'cold', source: Monster | null) {
+    const p = this.player;
+    if (p.dead || this.time < p.invulnUntil) return;
+    const s = p.stats;
+    let dmg = amount;
+    if (type === 'phys') dmg *= 1 - s.damageReduction;
+    if (type === 'fire') dmg *= 1 - s.fireRes / 100;
+    if (type === 'cold') dmg *= 1 - s.coldRes / 100;
+    dmg = Math.max(1, Math.round(dmg));
+    p.hp -= dmg;
+    p.view.flash(70);
+    playSfx('playerHurt');
+    this.fx.damageNumber(p.x, p.y, p.view.height, dmg, { player: true });
+    this.fx.shake(0.0025, 70);
+    // 반사
+    if (source && !source.dead && s.reflectPct > 0) {
+      this.damageMonster(source, amount * (s.reflectPct / 100), { color: '#c080ff' });
+    }
+    // 서리 맹세: 피격 시 주변 빙결
+    if (s.freezeOnHitChance > 0 && rng.chance(s.freezeOnHitChance / 100)) {
+      this.fx.ring(p.x, p.y, 2.5, 0x8fd8ff, 400, true);
+      for (const m of this.monstersInRadius(p.x, p.y, 2.5)) if (!m.isBoss) { m.frozenUntil = this.time + 1.5; m.windup = 0; }
+    }
+    // 분노(패시브): 피격 시 공격속도 중첩
+    const rr = run.skills['rage'];
+    if (rr) {
+      const prm = skillParams('rage', rr);
+      p.rageStacks = Math.min(prm.maxStacks, p.rageStacks + 1);
+      p.rageUntil = this.time + prm.duration;
+    }
+    this.emit('playerDamaged', dmg);
+    if (p.hp <= 0) {
+      p.hp = 0; p.dead = true;
+      this.emit('playerDied');
+    }
+  }
+
+  monstersInRadius(x: number, y: number, r: number) {
+    return this.monsters.filter((m) => !m.dead && Math.hypot(m.x - x, m.y - y) <= r + m.radius);
+  }
+
+  /** 화면 좌표(월드 픽셀) 아래의 몬스터 */
+  monsterAtScreen(sx: number, sy: number): Monster | null {
+    let best: Monster | null = null, bestD = Infinity;
+    for (const m of this.monsters) {
+      if (m.dead) continue;
+      const p = tileToScreen(m.x, m.y);
+      const cy = p.y - m.view.height * 0.5;
+      const rx = Math.max(16, m.radius * 50), ry = Math.max(22, m.view.height * 0.55);
+      const nx = (sx - p.x) / rx, ny = (sy - cy) / ry;
+      const d = nx * nx + ny * ny;
+      if (d <= 1 && d < bestD) { bestD = d; best = m; }
+    }
+    return best;
+  }
+
+  destroy() {
+    for (const pr of this.projectiles) pr.sprite.destroy();
+    this.removeAllListeners();
+  }
+}

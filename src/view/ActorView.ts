@@ -1,0 +1,99 @@
+// 캐릭터/몬스터의 화면 표현. 게임 로직은 위치(타일 좌표)만 넘겨주고, 그리기는 여기서 처리.
+import Phaser from 'phaser';
+import { depthOf, tileToScreen } from '../core/iso';
+import { CHAR_FOOT, CHAR_H } from './textures';
+
+export interface ActorViewOptions {
+  texture: string; scale?: number; hpBar?: boolean; label?: string; labelColor?: string; tint?: number;
+  footY?: number; texH?: number; flying?: boolean;
+}
+
+export class ActorView {
+  readonly root: Phaser.GameObjects.Container;
+  readonly body: Phaser.GameObjects.Image;
+  private shadow: Phaser.GameObjects.Image;
+  private hpBg?: Phaser.GameObjects.Rectangle;
+  private hpFill?: Phaser.GameObjects.Rectangle;
+  private label?: Phaser.GameObjects.Text;
+  private flashTimer?: Phaser.Time.TimerEvent;
+  private baseTint?: number;
+  private bob = Math.random() * Math.PI * 2;
+  private lunge = { x: 0, y: 0 };
+  private flying: boolean;
+  readonly height: number;
+  private statusTint: number | null = null;
+  /** 도약 등 공중 높이(px) */
+  lift = 0;
+
+  constructor(private scene: Phaser.Scene, opts: ActorViewOptions) {
+    const s = opts.scale ?? 1;
+    const footY = opts.footY ?? CHAR_FOOT;
+    const texH = opts.texH ?? CHAR_H;
+    this.flying = !!opts.flying;
+    this.shadow = scene.add.image(0, 0, 'shadow').setScale(s * (opts.texture === 'grave_lord' ? 2 : 1));
+    this.body = scene.add.image(0, 0, opts.texture).setOrigin(0.5, footY / texH).setScale(s);
+    this.height = footY * s;
+    this.baseTint = opts.tint;
+    if (opts.tint !== undefined) this.body.setTint(opts.tint);
+    const children: Phaser.GameObjects.GameObject[] = [this.shadow, this.body];
+    if (opts.hpBar) {
+      const y = -this.height - 8;
+      this.hpBg = scene.add.rectangle(0, y, 40, 5, 0x000000, 0.7).setOrigin(0.5);
+      this.hpFill = scene.add.rectangle(-19, y, 38, 3, 0xd22d2d).setOrigin(0, 0.5);
+      this.hpBg.setVisible(false); this.hpFill.setVisible(false);
+      children.push(this.hpBg, this.hpFill);
+    }
+    if (opts.label) {
+      this.label = scene.add.text(0, -this.height - 22, opts.label, {
+        fontFamily: 'sans-serif', fontSize: '13px', color: opts.labelColor ?? '#ffffff', stroke: '#000', strokeThickness: 3,
+      }).setOrigin(0.5);
+      children.push(this.label);
+    }
+    this.root = scene.add.container(0, 0, children);
+  }
+
+  setPosition(tx: number, ty: number, time: number) {
+    const p = tileToScreen(tx, ty);
+    this.root.setPosition(p.x, p.y);
+    this.root.setDepth(depthOf(tx, ty, 1));
+    const bobY = this.flying ? -18 + Math.sin(time / 120 + this.bob) * 5 : 0;
+    this.body.setPosition(this.lunge.x, this.lunge.y + bobY - this.lift);
+  }
+  setFacing(dx: number) { if (Math.abs(dx) > 0.01) this.body.setFlipX(dx < 0); }
+  setHp(ratio: number) {
+    if (!this.hpFill || !this.hpBg) return;
+    const show = ratio < 0.999 && ratio > 0;
+    this.hpBg.setVisible(show); this.hpFill.setVisible(show);
+    this.hpFill.width = 38 * Math.max(0, ratio);
+  }
+  /** 피격 시 흰색 번쩍임 */
+  flash(ms = 80) {
+    this.body.setTintFill(0xffffff);
+    this.flashTimer?.remove();
+    this.flashTimer = this.scene.time.delayedCall(ms, () => this.restoreTint());
+  }
+  setStatusTint(t: number | null) {
+    if (this.statusTint === t) return;
+    this.statusTint = t;
+    if (!this.flashTimer || this.flashTimer.getProgress() >= 1) this.restoreTint();
+  }
+  private restoreTint() {
+    this.body.clearTint();
+    const t = this.statusTint ?? this.baseTint;
+    if (t !== undefined && t !== null) this.body.setTint(t);
+  }
+  /** 공격 모션: 방향(화면 좌표계)으로 몸을 내밀었다 복귀 */
+  attackLunge(dirX: number, dirY: number, dist = 10, ms = 90) {
+    this.scene.tweens.add({
+      targets: this.lunge, x: dirX * dist, y: dirY * dist * 0.5, duration: ms, yoyo: true, ease: 'Quad.easeOut',
+    });
+    this.scene.tweens.add({ targets: this.body, angle: { from: 0, to: dirX >= 0 ? 12 : -12 }, duration: ms, yoyo: true });
+  }
+  /** 공격 준비 자세 (텔레그래프) */
+  windup(ms: number) {
+    this.scene.tweens.add({ targets: this.body, scaleY: this.body.scaleY * 0.88, duration: ms * 0.8, yoyo: true, ease: 'Sine.easeInOut' });
+  }
+  setAlpha(a: number) { this.body.setAlpha(a); }
+  setLabel(text: string) { this.label?.setText(text); }
+  destroy() { this.flashTimer?.remove(); this.root.destroy(); }
+}
