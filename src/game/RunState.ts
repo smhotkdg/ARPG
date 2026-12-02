@@ -1,6 +1,8 @@
 // 한 판(런) 동안 유지되는 상태. 맵 이동 시에도 유지되고, 런이 끝나면 core/extraction 규칙으로 계정에 정산된다.
 import type { Equipment, EquipItem, Slot } from '../core/types';
 import { ECONOMY, SKILL_CONFIG, getBase } from '../core/data';
+import { mainSkillOf, weaponTag } from '../core/weapons';
+import type { BuildState } from '../core/progression';
 import { Inventory } from '../core/inventory';
 import { emptyEquipment } from '../core/save';
 import type { RunHaul } from '../core/extraction';
@@ -8,8 +10,12 @@ import type { RunHaul } from '../core/extraction';
 export class RunState {
   level = 1;
   xp = 0;
-  skills: Record<string, number> = { [SKILL_CONFIG.startingSkill]: 1 };
-  slots: (string | null)[] = [SKILL_CONFIG.startingSkill, null, null, null];
+  /** 보유한 액티브·패시브 (주력 스킬은 무기가 정한다) */
+  skills: string[] = [];
+  slots: (string | null)[] = Array(SKILL_CONFIG.activeSlots).fill(null);
+  /** 강화 카드 (card id → 중첩). 주력 카드는 주력 스킬별로 보관되어 같은 주력 무기를 다시 들면 켜진다 */
+  cards: Record<string, number> = {};
+  refreshesLeft = SKILL_CONFIG.levelUp.refreshes;
   hp = -1;    // -1: 최대치로 시작
   mana = -1;
   equipment: Equipment = emptyEquipment();   // 출발 시 반입 장비로 채워진다
@@ -28,6 +34,11 @@ export class RunState {
 
 export let run = new RunState();
 export function newRun() { run = new RunState(); return run; }
+/** 레벨업 선택용 빌드 상태 (run과 같은 배열·객체를 공유) */
+export const buildState = (): BuildState => {
+  const st = { skills: run.skills, slots: run.slots, cards: run.cards, mainSkill: mainSkillOf(run.equipment), tag: weaponTag(run.equipment) };
+  return st;
+};
 /** 정산용: 이번 판에 들고 있는 것 */
 export const runHaul = (): RunHaul => ({ equipment: run.equipment, bag: run.inventory, safe: run.safePouch, gold: run.gold });
 

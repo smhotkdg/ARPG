@@ -219,6 +219,21 @@ export class Fx {
     this.scene.tweens.add({ targets: s, alpha: 0, scaleY: 0.3, duration: 260, onComplete: () => s.destroy() });
   }
 
+  /** 투사체 꼬리 (짧게 남는 잔상) */
+  trail(tx: number, ty: number, rot: number, color = 0xfff4d0) {
+    const p = tileToScreen(tx, ty);
+    const s = this.scene.add.image(p.x, p.y - 30, 'streak').setRotation(rot + Math.PI).setOrigin(0, 0.5).setTint(color)
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 3).setScale(0.7, 0.5).setAlpha(0.7);
+    this.scene.tweens.add({ targets: s, alpha: 0, scaleX: 0.2, duration: 160, onComplete: () => s.destroy() });
+  }
+  /** 화살이 박힌 자국 (잠깐 남았다 사라짐) */
+  stuckArrow(tx: number, ty: number, height: number, rot: number) {
+    const p = tileToScreen(tx, ty);
+    const s = this.scene.add.image(p.x + (Math.random() - 0.5) * 10, p.y - height * (0.35 + Math.random() * 0.3), 'arrow')
+      .setRotation(rot).setScale(0.8).setDepth(depthOf(tx, ty, 0.6));
+    this.scene.tweens.add({ targets: s, alpha: 0, delay: 500, duration: 300, onComplete: () => s.destroy() });
+  }
+
   /** 두 타일 지점 사이의 빛줄기 (빛의 창, 관통 화살 등) */
   beam(ax: number, ay: number, bx: number, by: number, color = 0xfff0a0, width = 6, ms = 220, height = 30) {
     const a = tileToScreen(ax, ay), b = tileToScreen(bx, by);

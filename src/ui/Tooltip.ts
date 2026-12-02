@@ -1,5 +1,6 @@
 // 아이템 툴팁 + 장착 비교(초록/빨강)
-import { getBase, getQuality, getRune, getRuneword, getUnique } from '../core/data';
+import { getBase, getQuality, getRune, getRuneword, getSkill, getUnique, WEAPON_TYPES } from '../core/data';
+import { describeCard, describeSkill } from '../core/skills';
 import { itemColorKey, itemDisplayName, maxSocketsFor, RARITY_NAMES } from '../core/items';
 import { isPerfectRuneword, rollRange } from '../core/runewords';
 import { baseStats, computeStats, describeEffect, diffStats } from '../core/stats';
@@ -31,7 +32,13 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   const b = getBase(item.baseId);
   const rarityName = item.runeword ? '룬워드' : RARITY_NAMES[item.rarity];
   const q = getQuality(item.quality);
-  h.push(`<div class="tt-sub">${b.name} · ${SLOT_NAMES[b.slot]} · ${rarityName}</div>`);
+  const wt = b.weaponType ? WEAPON_TYPES[b.weaponType] : null;
+  h.push(`<div class="tt-sub">${b.name} · ${wt ? `${wt.name}${wt.twoHanded ? ' (양손)' : ''}` : SLOT_NAMES[b.slot]} · ${rarityName}</div>`);
+  if (item.mainSkill) {
+    const ms = getSkill(item.mainSkill);
+    h.push(`<div class="tt-main">주력: <b>${ms.name}</b>${item.mainRerolls ? ` <span class="tt-range">(재굴림 ${item.mainRerolls})</span>` : ''}</div>`);
+    h.push(`<div class="tt-main-desc">${describeSkill(item.mainSkill)}</div>`);
+  }
   h.push(`<div class="tt-quality q-${q.id}">품질: ${q.name || '일반'}${q.statMul !== 1 ? ` (기본 스탯 ×${q.statMul})` : ''}${q.socketBonus ? ` · 최대 소켓 +${q.socketBonus}` : ''}</div>`);
   // 베이스 스탯 (품질 반영)
   const bs = Object.fromEntries(baseStats(item).map((s) => [s.stat, s.value]));
@@ -42,6 +49,7 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   for (const s of baseStats(item)) if (!['minDamage', 'maxDamage', 'attackSpeed', 'armor'].includes(s.stat)) h.push(`<div class="tt-base">${describeEffect(s)}</div>`);
   if (item.rarity === 'normal' && !item.runeword) h.push(`<div class="tt-base dim">최대 소켓 ${maxSocketsFor(item)}</div>`);
   for (const a of item.affixes) h.push(`<div class="tt-mod">${describeEffect(a)}</div>`);
+  if (item.skillMod) h.push(`<div class="tt-mod skillmod">✦ ${describeCard(item.skillMod.card, item.skillMod.stacks)}</div>`);
   if (item.uniqueId) {
     const u = getUnique(item.uniqueId);
     for (const e of u.effects) h.push(`<div class="tt-mod unique">${describeEffect(e)}</div>`);

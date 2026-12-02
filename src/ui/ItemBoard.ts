@@ -9,6 +9,8 @@ import { CELL, iconUrlCached } from '../view/icons';
 import { RARITY_CSS } from '../view/textures';
 import { clear, el, toUi, uiRoot } from './dom';
 import { itemTooltipHtml, tooltip } from './Tooltip';
+import { isTwoHanded } from '../core/weapons';
+import { toast } from './Notify';
 
 /** 장비 슬롯 배치 (equip-box 내부 px) */
 export const SLOT_LAYOUT: Record<Slot, { x: number; y: number; w: number; h: number }> = {
@@ -43,6 +45,8 @@ export interface BoardHooks {
   hint?: (item: Item, where: 'grid' | 'equip') => string | undefined;
   /** 이 요소 위로 놓으면 패널 안으로 취급 */
   panelSelector: string;
+  /** 무기 툴팁에 붙일 추가 정보 (무기 교체 미리보기) */
+  extraTooltip?: (item: Item, where: 'grid' | 'equip') => string;
 }
 
 export type Src = { item: Item; from: 'grid'; grid: BoardGrid } | { item: EquipItem; from: 'equip'; slot: Slot };
@@ -88,6 +92,7 @@ export class ItemBoard {
         Object.assign(box.style, { left: `${L.x}px`, top: `${L.y}px`, width: `${L.w * CELL + 4}px`, height: `${L.h * CELL + 4}px` });
         box.dataset.slot = slot;
         const it = eq[slot];
+        if (!it && slot === 'shield' && isTwoHanded(eq.weapon)) { box.classList.add('disabled'); el('div', 'equip-label', box, '양손 무기'); continue; }
         if (!it) { el('div', 'equip-label', box, SLOT_NAMES[slot]); continue; }
         const d = this.itemEl(it, box, 'equip');
         const s = itemSize(it);
@@ -128,7 +133,7 @@ export class ItemBoard {
       if (this.drag) return;
       const p = toUi(e.clientX, e.clientY);
       const hint = this.hooks.hint?.(it, where) ?? (it.kind === 'equip' ? (where === 'grid' ? '우클릭: 장착' : '우클릭: 해제') : undefined);
-      tooltip.show(itemTooltipHtml(it, { compare: where === 'grid' && it.kind === 'equip', hint, equipment: this.hooks.equipment(), level: this.hooks.level() }), p.x, p.y);
+      tooltip.show(itemTooltipHtml(it, { compare: where === 'grid' && it.kind === 'equip', hint, equipment: this.hooks.equipment(), level: this.hooks.level() }) + (this.hooks.extraTooltip?.(it, where) ?? ''), p.x, p.y);
     });
     d.addEventListener('mousemove', (e) => { if (!this.drag) { const p = toUi(e.clientX, e.clientY); tooltip.move(p.x, p.y); } });
     d.addEventListener('mouseleave', () => tooltip.hide());
@@ -142,12 +147,21 @@ export class ItemBoard {
     const slot = getBase(item.baseId).slot;
     const entry = g.inv.get(item.uid);
     if (!entry) return false;
+    // 양손 무기 ↔ 방패
+    if (slot === 'shield' && isTwoHanded(eq.weapon)) { toast('양손 무기를 든 상태에서는 방패를 장착할 수 없습니다'); return false; }
+    if (slot === 'weapon' && isTwoHanded(item) && eq.shield) {
+      const sh = eq.shield;
+      g.inv.remove(item.uid);                // 무기가 빠진 자리도 방패 후보 공간
+      if (!g.inv.add(sh)) { g.inv.place(item, entry.x, entry.y); toast('방패를 넣을 공간이 없어 양손 무기를 장착할 수 없습니다'); return false; }
+      eq.shield = null;
+      toast('양손 무기 — 방패를 가방으로 옮겼습니다');
+    }
     const prev = eq[slot];
     g.inv.remove(item.uid);
     eq[slot] = item;
     if (prev) {
       if (g.inv.canPlace(prev, entry.x, entry.y)) g.inv.place(prev, entry.x, entry.y);
-      else if (!g.inv.add(prev)) { eq[slot] = prev; g.inv.place(item, entry.x, entry.y); return false; }
+      else if (!g.inv.add(prev)) { eq[slot] = prev; if (!g.inv.place(item, entry.x, entry.y)) g.inv.add(item); return false; }
     }
     return true;
   }

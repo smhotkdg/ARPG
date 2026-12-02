@@ -6,11 +6,13 @@ import affixesJson from '../data/affixes.json';
 import uniquesJson from '../data/uniques.json';
 import monstersJson from '../data/monsters.json';
 import skillsJson from '../data/skills.json';
+import skillCardsJson from '../data/skillCards.json';
 import droptablesJson from '../data/droptables.json';
 import depthsJson from '../data/depths.json';
 import economyJson from '../data/economy.json';
 import type {
   AffixDef, BaseItemDef, ElitePrefixDef, MonsterDef, RuneDef, RunewordDef, SkillDef, UniqueDef, DropCategory, Rarity, RuneTier, Quality, QualityDef,
+  SkillCardDef, WeaponType, WeaponTypeDef,
 } from './types';
 
 export const RUNES = runesJson.runes as unknown as RuneDef[];
@@ -20,6 +22,7 @@ export const QUALITIES = itemsJson.qualities as unknown as QualityDef[];
 export const getQuality = (q: Quality | undefined) => QUALITIES.find((x) => x.id === (q ?? 'normal'))!;
 export const AFFIXES = affixesJson.affixes as unknown as AffixDef[];
 export const RARE_NAMES = affixesJson.rareNames;
+export const SKILL_MOD = (affixesJson as unknown as { skillMod: { chance: number; smartChance: number; stacks: [number, number]; rarities: Rarity[] } }).skillMod;
 export const UNIQUES = uniquesJson.uniques as unknown as UniqueDef[];
 export const MONSTERS = monstersJson.monsters as unknown as MonsterDef[];
 export const ELITE_PREFIXES = monstersJson.elitePrefixes as unknown as ElitePrefixDef[];
@@ -28,13 +31,18 @@ export const SCALING = monstersJson.scaling;
 export const SPAWNS = monstersJson.spawns;
 export const SKILLS = skillsJson.skills as unknown as SkillDef[];
 export const SKILL_CONFIG = {
-  startingSkill: skillsJson.startingSkill,
   activeSlots: skillsJson.activeSlots,
-  levelUpChoices: skillsJson.levelUpChoices,
   maxLevel: skillsJson.maxLevel,
   xpCurve: skillsJson.xpCurve,
   perLevel: skillsJson.perLevel,
+  levelUp: skillsJson.levelUp as {
+    choices: number; weights: Record<'mainCard' | 'ownedCard' | 'newSkill' | 'passive', number>;
+    refreshes: number; replaceChance: number; firstSkillGuaranteed: boolean;
+  },
 };
+export const MAIN_COMBO = (skillsJson as unknown as { mainCombo: { every: number; damageMul: number; knockbackMul: number; resetAfter: number } }).mainCombo;
+export const CARDS = skillCardsJson.cards as unknown as SkillCardDef[];
+export const WEAPON_TYPES = itemsJson.weaponTypes as unknown as Record<WeaponType, WeaponTypeDef>;
 
 export interface DropCategoryDef {
   itemChance: number; itemCount: number; goldChance: number; gold: [number, number]; runeChance: number;
@@ -55,6 +63,7 @@ const baseMap = byId(BASES);
 const uniqueMap = byId(UNIQUES);
 const monsterMap = byId(MONSTERS);
 const skillMap = byId(SKILLS);
+const cardMap = byId(CARDS);
 
 function must<T>(m: Map<string, T>, id: string, kind: string): T {
   const v = m.get(id);
@@ -67,6 +76,7 @@ export const getBase = (id: string) => must(baseMap, id, 'base item');
 export const getUnique = (id: string) => must(uniqueMap, id, 'unique');
 export const getMonster = (id: string) => must(monsterMap, id, 'monster');
 export const getSkill = (id: string) => must(skillMap, id, 'skill');
+export const getCard = (id: string) => must(cardMap, id, 'skill card');
 export interface DepthDef {
   depth: number; rarity: Record<Rarity, number>; maxSockets: number;
   runeTierWeights: Partial<Record<RuneTier, number>>; healthGlobeMul: number; fragmentMul: number; goldMul: number;

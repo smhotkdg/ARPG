@@ -50,8 +50,7 @@ async function fightNearest(ms = 900) {
       const s = window.__game.scene.getScene('Game'); const w = s.world; const p = w.player;
       const m = w.monsters.filter((x) => !x.isBoss).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
       if (m && !p.pending && !p.swing) {
-        if (p.mana > 10 && Math.random() < 0.5) { s.ctrl.hovered = m; p.pending = { kind: 'skill', skillId: 'bash', target: m, point: { x: m.x, y: m.y } }; }
-        else p.pending = { kind: 'basic', target: m };
+        p.pending = { kind: 'basic', target: m, dir: { x: m.x - p.x, y: m.y - p.y } };
       }
     });
     await sleep(60);
@@ -207,6 +206,56 @@ try {
     await page.locator('.codex-tabs .town-tab').nth(1).click();
     await sleep(200);
     await shot('v050-codex-resonance');
+  }
+  if (which === 'v060' || which === 'all') {
+    // 주력 15종 · 액티브 18종을 전부 써 보며 런타임 오류 확인 + 대표 장면 캡처
+    await boot();
+    await enterGame();
+    const mains = { short_sword: ['bash', 'shield_bash', 'rend'], claymore: ['gs_whirl', 'cleave', 'sweep'], maul: ['smash', 'quake_line', 'shockwave'], pike: ['pierce', 'triple_thrust', 'spear_sweep'], long_bow: ['rapid_shot', 'pierce_arrow', 'spread_shot'] };
+    const setup = () => ev(() => {
+      const s = window.__game.scene.getScene('Game'); const w = s.world; const p = w.player;
+      for (const m of w.monsters) { m.dead = true; m.view.destroy(); }
+      w.monsters = [];
+      p.invulnUntil = w.time + 999; p.mana = 999;
+      const spots = [[1.6, 0], [2.4, 0.6], [2.2, -0.8], [3.4, 0.2], [1.2, 1.2], [4.5, 0]];
+      for (const [dx, dy] of spots) { const at = { x: p.x + dx, y: p.y + dy }; if (w.map.walkableR(at.x, at.y, 0.3)) { const m = w.spawnMonster('skeleton_warrior', at); m.hp = m.maxHp = 300; m.aggro = true; } }
+      s.ctrl.pointerTile = { x: p.x + 3, y: p.y }; s.ctrl.updatePointer = () => {};
+    });
+    for (const [base, ids] of Object.entries(mains)) {
+      for (const id of ids) {
+        await ev(([b, i]) => window.__debug.equipWeapon(b, i), [base, id]);
+        await setup();
+        await ev(() => { const s = window.__game.scene.getScene('Game'); s.ctrl.pointerDown = true; });
+        await sleep(900);
+        await ev(() => { const s = window.__game.scene.getScene('Game'); s.ctrl.pointerDown = false; });
+        if (['cleave', 'gs_whirl', 'quake_line', 'pierce', 'spread_shot', 'shield_bash'].includes(id)) await shot(`v060-main-${id}`);
+        await sleep(200);
+      }
+    }
+    // 액티브: 근접 무기로 근접·공용, 활로 원거리
+    const melee = ['leap', 'charge', 'chain_hook', 'tremor', 'execute', 'counter', 'rush', 'fissure', 'battle_cry', 'taunt', 'war_banner', 'throw_axe'];
+    const ranged = ['arrow_rain', 'barrage', 'explosive_arrow', 'trap', 'disengage', 'mark'];
+    const tryActive = async (id) => {
+      await setup();
+      await ev((i) => { const s = window.__game.scene.getScene('Game'); window.__debug.giveSkill(i); const slot = window.__debug.slotOf(i); s.world.player.skillCd[i] = 0; s.world.player.charges[i] = 1; s.ctrl.castSlot(slot); }, id);
+      await sleep(id === 'barrage' ? 1300 : 700);
+      if (['fissure', 'arrow_rain', 'war_banner', 'chain_hook', 'tremor', 'explosive_arrow'].includes(id)) await shot(`v060-active-${id}`);
+      // 슬롯 비우기
+      await ev((i) => { const s = window.__game.scene.getScene('Game'); const k = window.__debug.slotOf(i); }, id);
+    };
+    await ev(() => window.__debug.equipWeapon('claymore', 'cleave'));
+    for (const id of melee) { await ev(() => { const r = window.__game.scene.getScene('Game'); }); await ev((i) => { window.__debug.clearSlots?.(); }, id); await tryActive(id); }
+    await ev(() => window.__debug.equipWeapon('long_bow', 'rapid_shot'));
+    for (const id of ranged) { await ev(() => window.__debug.clearSlots?.()); await tryActive(id); }
+    // 레벨업 선택창 + 무기 교체 툴팁 + HUD 잠금
+    await ev(() => { window.__debug.clearSlots?.(); window.__debug.giveSkill('leap'); window.__debug.giveSkill('arrow_rain'); window.__debug.giveCard('cleave.dmg', 2); });
+    await sleep(300);
+    await shot('v060-hud-locked');
+    await ev(() => window.__debug.levelUp());
+    await sleep(1200);
+    await shot('v060-levelup');
+    await ev(() => window.__debug.pickFirstChoice());
+    console.log('main skill now:', await ev(() => window.__debug.mainSkill()));
   }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }

@@ -1,5 +1,6 @@
 // 아이템 생성 · 드랍 테이블 (Phaser 비의존 — 단위 테스트 대상)
-import { AFFIXES, BASES, DROPTABLES, ECONOMY, getBase, getDepth, getQuality, getRune, getUnique, QUALITIES, RARE_NAMES, RUNES, UNIQUES } from './data';
+import { AFFIXES, BASES, CARDS, DROPTABLES, ECONOMY, getBase, getDepth, getQuality, getRune, getSkill, getUnique, QUALITIES, RARE_NAMES, RUNES, SKILL_MOD, UNIQUES } from './data';
+import { rollMainSkill } from './weapons';
 import type { Rng } from './rng';
 import type { AffixDef, DropCategory, EquipItem, Item, Quality, Rarity, RuneItem, RuneTier } from './types';
 
@@ -48,7 +49,21 @@ function pickAffixes(rng: Rng, baseId: string, count: number, maxPerType: number
   return chosen;
 }
 
-export interface GenOptions { rarity?: Rarity; baseId?: string; depth?: number; magicFind?: number; uniqueFind?: number; minRarity?: Rarity; quality?: Quality }
+export interface GenOptions { rarity?: Rarity; baseId?: string; depth?: number; magicFind?: number; uniqueFind?: number; minRarity?: Rarity; quality?: Quality; smartSkills?: string[] }
+
+/** 스킬 전용 옵션 굴림: smartChance 확률로 현재 주력·보유 스킬의 수치형 카드, 아니면 전체 수치형 카드에서 */
+export function rollSkillMod(rng: Rng, smartSkills: string[] = []): { card: string; stacks: number; smart: boolean } {
+  const nums = CARDS.filter((c) => c.kind === 'num' && !getSkill(c.skill).hidden);
+  const smartPool = nums.filter((c) => smartSkills.includes(c.skill));
+  const smart = smartPool.length > 0 && rng.chance(SKILL_MOD.smartChance);
+  const c = rng.pick(smart ? smartPool : nums);
+  return { card: c.id, stacks: rng.int(SKILL_MOD.stacks[0], SKILL_MOD.stacks[1]), smart };
+}
+/** 무기면 주력 스킬을 굴려 붙인다 */
+function assignMainSkill(rng: Rng, it: EquipItem) {
+  const t = getBase(it.baseId).weaponType;
+  if (t) it.mainSkill = rollMainSkill(rng, t);
+}
 
 /** 베이스 품질 굴림 (items.json qualities 가중치) */
 export function rollQuality(rng: Rng): Quality {
@@ -72,11 +87,17 @@ export function generateItem(rng: Rng, opts: GenOptions = {}): EquipItem {
     const u = rng.pick(uniquePool(depth));
     const it = createItem(u.base, 'unique');
     it.uniqueId = u.id; it.name = u.name; it.quality = quality;
+    assignMainSkill(rng, it);
     return it;
   }
   const base = opts.baseId ? getBase(opts.baseId) : rng.pick(BASES);
   const it = createItem(base.id, rarity);
   it.quality = quality;
+  assignMainSkill(rng, it);
+  if (SKILL_MOD.rarities.includes(rarity) && rng.chance(SKILL_MOD.chance)) {
+    const sm = rollSkillMod(rng, opts.smartSkills);
+    it.skillMod = { card: sm.card, stacks: sm.stacks };
+  }
   if (rarity === 'normal') {
     it.sockets = rollSockets(rng, Math.min(maxSocketsFor(it), getDepth(depth).maxSockets));
     return it;
@@ -119,14 +140,14 @@ export type Drop =
   | { type: 'fragment' }
   | { type: 'globe' };
 
-export interface DropContext { magicFind?: number; goldFind?: number; depth?: number; uniqueFind?: number; itemQuantity?: number }
+export interface DropContext { magicFind?: number; goldFind?: number; depth?: number; uniqueFind?: number; itemQuantity?: number; smartSkills?: string[] }
 
 export function rollDrops(rng: Rng, category: DropCategory, ctx: DropContext = {}): Drop[] {
   const c = DROPTABLES.categories[category];
   const depth = ctx.depth ?? 1;
   const dc = getDepth(depth);
   const out: Drop[] = [];
-  const gen = (minRarity?: Rarity) => generateItem(rng, { depth, magicFind: ctx.magicFind, uniqueFind: ctx.uniqueFind, minRarity });
+  const gen = (minRarity?: Rarity) => generateItem(rng, { depth, magicFind: ctx.magicFind, uniqueFind: ctx.uniqueFind, minRarity, smartSkills: ctx.smartSkills });
   if (rng.chance(c.itemChance)) {
     for (let i = 0; i < c.itemCount; i++) out.push({ type: 'item', item: gen(i === 0 ? c.minRarity : undefined) });
   }
@@ -161,7 +182,8 @@ export function itemSize(item: Item) {
 export function itemDisplayName(item: Item) {
   if (item.kind === 'rune') return `${RUNES.find((r) => r.id === item.runeId)!.name} 룬`;
   const q = getQuality(item.quality).name;
-  return q ? `${q} ${item.name}` : item.name;
+  const base = q ? `${q} ${item.name}` : item.name;
+  return item.mainSkill ? `${base} [${getSkill(item.mainSkill).name}]` : base;
 }
 
 export const RARITY_NAMES: Record<string, string> = { normal: '일반', magic: '마법', rare: '레어', unique: '유니크', runeword: '룬워드', socket: '소켓', rune: '룬' };
@@ -179,6 +201,7 @@ export function itemValue(item: Item): number {
   let total = (v.rarity[item.rarity] + item.sockets * v.perSocket) * (v.qualityMul?.[item.quality ?? 'normal'] ?? 1);
   for (const r of item.socketed) total += runeValue(r);
   if (item.runeword) total += v.runewordBonus;
+  if (item.skillMod) total += 25 * item.skillMod.stacks;
   return Math.round(total);
 }
 

@@ -13,6 +13,7 @@ export interface InventoryHooks {
   onDropToGround: (item: Item) => void;
   onSocket?: (rune: Item, target: EquipItem) => boolean;   // 룬 소켓 장착
   getStats: () => Stats;
+  extraTooltip?: (item: Item, where: 'grid' | 'equip') => string;
 }
 
 export class InventoryPanel {
@@ -32,6 +33,7 @@ export class InventoryPanel {
       onChanged: () => this.hooks.onChanged(),
       onDropOutside: (item) => { this.hooks.onDropToGround(item); return true; },
       onSocket: hooks.onSocket,
+      extraTooltip: hooks.extraTooltip,
       panelSelector: '.inv-panel',
     });
     const body = el('div', 'inv-body', this.root);

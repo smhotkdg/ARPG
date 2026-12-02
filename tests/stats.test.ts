@@ -15,13 +15,13 @@ describe('스탯 계산', () => {
 
   it('무기 베이스 피해 + 피해% + 고정 피해', () => {
     const eq = empty();
-    const w = createItem('war_axe'); // 5~12
+    const w = createItem('war_axe'); // 전투 망치 10~19, 공속 1.0 (v0.6.0)
     w.affixes = [{ stat: 'damagePct', value: 20 }, { stat: 'flatDamage', value: 3 }];
     eq.weapon = w;
     const s = computeStats({ level: 1, equipment: eq });
-    expect(s.minDamage).toBe(Math.round((5 + 3) * 1.2));
-    expect(s.maxDamage).toBe(Math.round((12 + 3) * 1.2));
-    expect(s.attacksPerSecond).toBeCloseTo(1.15);
+    expect(s.minDamage).toBe(Math.round((10 + 3) * 1.2));
+    expect(s.maxDamage).toBe(Math.round((19 + 3) * 1.2));
+    expect(s.attacksPerSecond).toBeCloseTo(1.0);
   });
 
   it('무기 소켓 룬은 무기 효과, 방어구 소켓 룬은 방어구 효과', () => {

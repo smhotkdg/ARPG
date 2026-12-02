@@ -1,48 +1,316 @@
 {
-  "_comment": "전사 스킬 8종. 수치는 rank 1 기준이며 perRank 만큼 강화 단계마다 더해진다. damage는 무기 피해 배율(%).",
+  "_comment": "스킬. kind: main(주력, 좌클릭 — 무기가 정함) / active(Q E R F) / passive. tag: melee(근접 무기) / ranged(활) / common(항상). 주력 shape: cone·circle·line·single·projectile. damage는 무기 피해 배율(%). 강화는 skillCards.json의 카드로.",
   "skills": [
+    {
+      "id": "gs_whirl",
+      "name": "회오리 베기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "whirl",
+      "shape": "circle",
+      "params": {
+        "damage": 80,
+        "radius": 1.6,
+        "atkSpeed": 0.9,
+        "knockback": 0.5
+      },
+      "description": "몸을 한 바퀴 돌려 주변 {radius}타일의 모든 적에게 {damage}% 피해.",
+      "fx": "spin",
+      "color": "#cfe0ff"
+    },
+    {
+      "id": "cleave",
+      "name": "가르기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "cleave",
+      "shape": "cone",
+      "params": {
+        "damage": 95,
+        "radius": 1.8,
+        "angle": 75,
+        "atkSpeed": 1.0,
+        "knockback": 0.5
+      },
+      "description": "전방 {angle}° 부채꼴 {radius}타일을 크게 갈라 {damage}% 피해.",
+      "fx": "slash",
+      "color": "#ffffff"
+    },
+    {
+      "id": "sweep",
+      "name": "휩쓸기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "sweep",
+      "shape": "cone",
+      "params": {
+        "damage": 62,
+        "radius": 1.6,
+        "angle": 70,
+        "hits": 2,
+        "interval": 0.12,
+        "atkSpeed": 0.85,
+        "knockback": 1.2
+      },
+      "description": "전방을 {hits}번 연달아 휩쓸어 각 {damage}% 피해, 마지막 타격은 크게 밀쳐낸다.",
+      "fx": "slash",
+      "color": "#f0e0c0"
+    },
+    {
+      "id": "smash",
+      "name": "내려찍기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "smash",
+      "shape": "circle",
+      "params": {
+        "damage": 125,
+        "radius": 1.15,
+        "offset": 1.1,
+        "atkSpeed": 0.85,
+        "knockback": 0.7
+      },
+      "description": "앞을 내려찍어 반경 {radius}타일에 {damage}% 충격 피해.",
+      "fx": "smash",
+      "color": "#ffb040"
+    },
+    {
+      "id": "quake_line",
+      "name": "지진 강타",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "quake",
+      "shape": "line",
+      "params": {
+        "damage": 110,
+        "length": 3.2,
+        "width": 0.8,
+        "atkSpeed": 0.8,
+        "knockback": 0.3
+      },
+      "description": "전방 {length}타일 직선으로 짧은 균열을 내 {damage}% 피해.",
+      "fx": "crack",
+      "color": "#ffa050"
+    },
+    {
+      "id": "shockwave",
+      "name": "충격파",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "shock",
+      "shape": "cone",
+      "params": {
+        "damage": 90,
+        "radius": 2.6,
+        "angle": 40,
+        "atkSpeed": 0.85,
+        "knockback": 0.9
+      },
+      "description": "전방 {angle}° 원뿔 {radius}타일로 충격파를 보내 {damage}% 피해.",
+      "fx": "wave",
+      "color": "#e0c080"
+    },
+    {
+      "id": "pierce",
+      "name": "관통 찌르기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "thrust",
+      "shape": "line",
+      "params": {
+        "damage": 105,
+        "length": 2.7,
+        "width": 0.55,
+        "atkSpeed": 1.0,
+        "knockback": 0.35
+      },
+      "description": "전방 {length}타일을 꿰뚫어 경로의 모든 적에게 {damage}% 피해.",
+      "fx": "thrust",
+      "color": "#e8f0ff"
+    },
+    {
+      "id": "triple_thrust",
+      "name": "연속 찌르기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "thrust",
+      "shape": "line",
+      "params": {
+        "damage": 42,
+        "length": 2.1,
+        "width": 0.5,
+        "hits": 3,
+        "interval": 0.08,
+        "atkSpeed": 0.95,
+        "knockback": 0.15
+      },
+      "description": "빠르게 {hits}번 찔러 각 {damage}% 피해.",
+      "fx": "thrust",
+      "color": "#d0e0ff"
+    },
+    {
+      "id": "spear_sweep",
+      "name": "휘두르기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "sweep",
+      "shape": "cone",
+      "params": {
+        "damage": 85,
+        "radius": 2.2,
+        "angle": 100,
+        "atkSpeed": 0.9,
+        "knockback": 1.0
+      },
+      "description": "창대를 크게 휘둘러 {angle}° 반원 {radius}타일에 {damage}% 피해, 밀쳐낸다.",
+      "fx": "slash",
+      "color": "#e0e8ff"
+    },
     {
       "id": "bash",
       "name": "강타",
-      "type": "active",
-      "target": "single",
+      "kind": "main",
+      "tag": "melee",
       "icon": "bash",
-      "mana": 4,
-      "cooldown": 0,
+      "shape": "single",
       "params": {
-        "damage": 190,
-        "range": 1.4,
+        "damage": 150,
+        "range": 1.5,
+        "atkSpeed": 0.95,
         "knockback": 0.9
       },
-      "perRank": {
-        "damage": 35
-      },
-      "description": "적 하나를 강하게 내려쳐 {damage}% 피해를 주고 밀쳐낸다."
+      "description": "적 하나를 강하게 내려쳐 {damage}% 피해.",
+      "fx": "smash",
+      "color": "#ffb040"
     },
     {
-      "id": "whirlwind",
-      "name": "회오리 베기",
-      "type": "active",
-      "target": "self",
-      "icon": "whirl",
-      "mana": 10,
-      "cooldown": 1.2,
+      "id": "shield_bash",
+      "name": "방패 밀치기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "shield",
+      "shape": "cone",
       "params": {
-        "damage": 130,
-        "radius": 2.2
+        "damage": 85,
+        "radius": 1.4,
+        "angle": 55,
+        "atkSpeed": 1.0,
+        "knockback": 1.6,
+        "stun": 0.45
       },
-      "perRank": {
-        "damage": 25,
-        "radius": 0.15
+      "description": "방패로 밀쳐 {damage}% 피해, 크게 밀어내고 {stun}초 경직.",
+      "fx": "shield",
+      "color": "#9fc8ff"
+    },
+    {
+      "id": "rend",
+      "name": "출혈 베기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "rend",
+      "shape": "cone",
+      "params": {
+        "damage": 80,
+        "radius": 1.45,
+        "angle": 65,
+        "atkSpeed": 1.05,
+        "knockback": 0.3,
+        "bleed": 40,
+        "duration": 3
       },
-      "description": "주변 {radius}타일의 모든 적에게 {damage}% 피해."
+      "description": "베어 {damage}% 피해 후 {duration}초간 초당 무기 피해 {bleed}%의 출혈.",
+      "fx": "rend",
+      "color": "#ff5050"
+    },
+    {
+      "id": "rapid_shot",
+      "name": "속사",
+      "kind": "main",
+      "tag": "ranged",
+      "icon": "arrow",
+      "shape": "projectile",
+      "params": {
+        "damage": 70,
+        "speed": 17,
+        "range": 9,
+        "count": 1,
+        "spread": 0,
+        "pierce": 0,
+        "atkSpeed": 1.3,
+        "knockback": 0.2
+      },
+      "description": "빠르게 화살을 쏘아 {damage}% 피해.",
+      "fx": "arrow",
+      "color": "#f0e8c8"
+    },
+    {
+      "id": "pierce_arrow",
+      "name": "관통 화살",
+      "kind": "main",
+      "tag": "ranged",
+      "icon": "arrow",
+      "shape": "projectile",
+      "params": {
+        "damage": 82,
+        "speed": 19,
+        "range": 10,
+        "count": 1,
+        "spread": 0,
+        "pierce": 3,
+        "atkSpeed": 1.0,
+        "knockback": 0.3
+      },
+      "description": "적 {pierce}명을 꿰뚫는 화살로 각 {damage}% 피해.",
+      "fx": "arrow",
+      "color": "#e8f0ff"
+    },
+    {
+      "id": "spread_shot",
+      "name": "산탄 화살",
+      "kind": "main",
+      "tag": "ranged",
+      "icon": "arrow",
+      "shape": "projectile",
+      "params": {
+        "damage": 52,
+        "speed": 15,
+        "range": 7,
+        "count": 3,
+        "spread": 30,
+        "pierce": 0,
+        "atkSpeed": 0.95,
+        "knockback": 0.35
+      },
+      "description": "{spread}° 부채꼴로 화살 {count}발, 각 {damage}% 피해.",
+      "fx": "arrow",
+      "color": "#f8e0b0"
+    },
+    {
+      "id": "fists",
+      "name": "맨손",
+      "kind": "main",
+      "tag": "common",
+      "icon": "fist",
+      "shape": "cone",
+      "params": {
+        "damage": 100,
+        "radius": 1.1,
+        "angle": 60,
+        "atkSpeed": 1.0,
+        "knockback": 0.3
+      },
+      "description": "무기가 없다. 주먹으로 {damage}% 피해.",
+      "fx": "slash",
+      "color": "#ffffff",
+      "hidden": true
     },
     {
       "id": "leap",
       "name": "도약",
-      "type": "active",
-      "target": "point",
+      "kind": "active",
+      "tag": "melee",
       "icon": "leap",
+      "target": "point",
       "mana": 12,
       "cooldown": 4,
       "params": {
@@ -50,36 +318,16 @@
         "radius": 1.8,
         "range": 6
       },
-      "perRank": {
-        "damage": 30,
-        "range": 0.5
-      },
-      "description": "최대 {range}타일 도약, 착지 지점 {radius}타일에 {damage}% 피해."
+      "description": "최대 {range}타일 도약, 착지 지점 {radius}타일에 {damage}% 피해.",
+      "color": "#f0d890"
     },
     {
-      "id": "battle_cry",
-      "name": "전투 함성",
-      "type": "active",
-      "target": "self",
-      "icon": "cry",
-      "mana": 10,
-      "cooldown": 14,
-      "params": {
-        "damagePct": 30,
-        "duration": 8
-      },
-      "perRank": {
-        "damagePct": 10,
-        "duration": 1
-      },
-      "description": "{duration}초 동안 공격력 +{damagePct}%."
-    },
-    {
-      "id": "shield_charge",
-      "name": "방패 돌진",
-      "type": "active",
-      "target": "point",
+      "id": "charge",
+      "name": "돌진",
+      "kind": "active",
+      "tag": "melee",
       "icon": "charge",
+      "target": "point",
       "mana": 10,
       "cooldown": 5,
       "params": {
@@ -87,71 +335,390 @@
         "distance": 5,
         "knockback": 2.2
       },
-      "perRank": {
-        "damage": 25,
-        "distance": 0.5
-      },
-      "description": "{distance}타일 돌진하며 경로의 적에게 {damage}% 피해를 주고 크게 밀쳐낸다."
+      "description": "{distance}타일 돌진하며 경로의 적에게 {damage}% 피해를 주고 크게 밀쳐낸다.",
+      "color": "#9fc8ff"
     },
     {
-      "id": "earthquake",
-      "name": "지진 강타",
-      "type": "active",
+      "id": "chain_hook",
+      "name": "갈고리 사슬",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "hook",
       "target": "point",
-      "icon": "quake",
-      "mana": 16,
+      "mana": 8,
       "cooldown": 5,
       "params": {
-        "damage": 220,
-        "length": 7,
-        "width": 1.1
+        "damage": 90,
+        "range": 6.5,
+        "chains": 1
       },
-      "perRank": {
-        "damage": 40,
-        "length": 0.5
-      },
-      "description": "전방 {length}타일 직선으로 땅을 갈라 {damage}% 피해."
+      "description": "사슬을 던져 처음 맞은 적 {chains}명에게 {damage}% 피해를 주고 내 앞으로 끌어온다.",
+      "color": "#c0c8d0"
     },
     {
-      "id": "rend",
-      "name": "출혈 베기",
-      "type": "active",
-      "target": "single",
-      "icon": "rend",
-      "mana": 7,
-      "cooldown": 0,
+      "id": "tremor",
+      "name": "진동파",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "tremor",
+      "target": "self",
+      "mana": 12,
+      "cooldown": 7,
       "params": {
-        "damage": 100,
-        "range": 1.4,
-        "bleed": 60,
-        "duration": 4
+        "damage": 80,
+        "radius": 2.6,
+        "stun": 1.2
       },
-      "perRank": {
-        "damage": 15,
-        "bleed": 20
+      "description": "주변 {radius}타일에 {damage}% 피해를 주고 {stun}초 기절.",
+      "color": "#d8b070"
+    },
+    {
+      "id": "execute",
+      "name": "처형",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "execute",
+      "target": "single",
+      "mana": 8,
+      "cooldown": 3,
+      "params": {
+        "damage": 140,
+        "range": 1.7,
+        "threshold": 30,
+        "bonus": 250,
+        "manaRefund": 10
       },
-      "description": "{damage}% 피해 후 {duration}초간 초당 무기 피해 {bleed}%의 출혈."
+      "description": "{damage}% 피해. 체력 {threshold}% 이하 적에게는 {bonus}% 추가 피해, 처치 시 마나 {manaRefund} 회복.",
+      "color": "#ff4040"
+    },
+    {
+      "id": "counter",
+      "name": "반격 자세",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "counter",
+      "target": "self",
+      "mana": 6,
+      "cooldown": 6,
+      "params": {
+        "duration": 0.6,
+        "damage": 200
+      },
+      "description": "{duration}초간 막기 자세. 막아내면 반격해 {damage}% 피해, 화살은 튕겨낸다.",
+      "color": "#a0d0ff"
+    },
+    {
+      "id": "rush",
+      "name": "연속 돌격",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "rush",
+      "target": "point",
+      "mana": 12,
+      "cooldown": 6,
+      "params": {
+        "damage": 70,
+        "dashes": 3,
+        "distance": 2.2
+      },
+      "description": "짧은 돌격 {dashes}회, 경로의 적에게 각 {damage}% 피해.",
+      "color": "#ffd080"
+    },
+    {
+      "id": "fissure",
+      "name": "대지 균열",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "quake",
+      "target": "point",
+      "mana": 18,
+      "cooldown": 7,
+      "params": {
+        "damage": 260,
+        "length": 9,
+        "width": 1.4
+      },
+      "description": "전방 {length}타일 직선으로 땅을 크게 갈라 {damage}% 피해.",
+      "color": "#ff9040"
+    },
+    {
+      "id": "arrow_rain",
+      "name": "화살비",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "rain",
+      "target": "point",
+      "mana": 14,
+      "cooldown": 6,
+      "params": {
+        "damage": 55,
+        "radius": 2.2,
+        "waves": 5,
+        "range": 9
+      },
+      "description": "지점 반경 {radius}타일에 화살비 {waves}파, 파마다 {damage}% 피해.",
+      "color": "#e0e8ff"
+    },
+    {
+      "id": "barrage",
+      "name": "연사",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "barrage",
+      "target": "point",
+      "mana": 12,
+      "cooldown": 6,
+      "params": {
+        "damage": 42,
+        "arrows": 10,
+        "duration": 1.2
+      },
+      "description": "{duration}초 동안 커서 방향으로 화살 {arrows}발을 퍼붓는다. 각 {damage}% 피해.",
+      "color": "#f0e0c0"
+    },
+    {
+      "id": "explosive_arrow",
+      "name": "폭발 화살",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "boom",
+      "target": "point",
+      "mana": 10,
+      "cooldown": 3,
+      "params": {
+        "damage": 120,
+        "radius": 1.8,
+        "speed": 15
+      },
+      "description": "맞으면 폭발해 반경 {radius}타일에 {damage}% 화염 피해.",
+      "color": "#ff9040"
+    },
+    {
+      "id": "trap",
+      "name": "덫 설치",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "trap",
+      "target": "point",
+      "mana": 10,
+      "cooldown": 8,
+      "params": {
+        "damage": 150,
+        "radius": 1.6,
+        "root": 2.0,
+        "range": 7,
+        "traps": 1
+      },
+      "description": "지점에 덫 {traps}개. 적이 밟으면 {damage}% 피해 + {root}초 속박.",
+      "color": "#c0a060"
+    },
+    {
+      "id": "disengage",
+      "name": "후퇴 사격",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "disengage",
+      "target": "point",
+      "mana": 8,
+      "cooldown": 5,
+      "params": {
+        "damage": 70,
+        "distance": 3.5,
+        "arrows": 3
+      },
+      "description": "뒤로 {distance}타일 구르며 화살 {arrows}발 발사, 각 {damage}% 피해.",
+      "color": "#a0e0b0"
+    },
+    {
+      "id": "mark",
+      "name": "표식",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "mark",
+      "target": "single",
+      "mana": 6,
+      "cooldown": 8,
+      "params": {
+        "vuln": 30,
+        "duration": 6,
+        "range": 10
+      },
+      "description": "대상에 {duration}초 표식: 받는 피해 +{vuln}%.",
+      "color": "#ff70d0"
+    },
+    {
+      "id": "battle_cry",
+      "name": "전투 함성",
+      "kind": "active",
+      "tag": "common",
+      "icon": "cry",
+      "target": "self",
+      "mana": 10,
+      "cooldown": 14,
+      "params": {
+        "damagePct": 30,
+        "duration": 8
+      },
+      "description": "{duration}초 동안 공격력 +{damagePct}%.",
+      "color": "#ffc040"
+    },
+    {
+      "id": "taunt",
+      "name": "도발",
+      "kind": "active",
+      "tag": "common",
+      "icon": "taunt",
+      "target": "self",
+      "mana": 8,
+      "cooldown": 9,
+      "params": {
+        "radius": 5,
+        "duration": 3
+      },
+      "description": "주변 {radius}타일의 적이 {duration}초간 나에게 다가온다 (궁수도 활을 내리고 달려든다).",
+      "color": "#ff7040"
+    },
+    {
+      "id": "war_banner",
+      "name": "전쟁 깃발",
+      "kind": "active",
+      "tag": "common",
+      "icon": "banner",
+      "target": "self",
+      "mana": 14,
+      "cooldown": 16,
+      "params": {
+        "radius": 3,
+        "duration": 8,
+        "attackSpeedPct": 20,
+        "hpRegen": 3
+      },
+      "description": "깃발을 꽂아 {duration}초간 반경 {radius}타일 안에서 공격 속도 +{attackSpeedPct}%, 체력 재생 +{hpRegen}/s.",
+      "color": "#ffd040"
+    },
+    {
+      "id": "throw_axe",
+      "name": "투척 도끼",
+      "kind": "active",
+      "tag": "common",
+      "icon": "axe",
+      "target": "point",
+      "mana": 6,
+      "cooldown": 2.5,
+      "params": {
+        "damage": 120,
+        "speed": 13,
+        "range": 8,
+        "pierce": 99
+      },
+      "description": "꿰뚫는 도끼를 던져 경로의 모든 적에게 {damage}% 피해.",
+      "color": "#d0d8e0"
     },
     {
       "id": "rage",
       "name": "분노",
-      "type": "passive",
+      "kind": "passive",
+      "tag": "common",
       "icon": "rage",
       "params": {
         "attackSpeedPerStack": 6,
         "maxStacks": 5,
         "duration": 3
       },
-      "perRank": {
-        "attackSpeedPerStack": 2,
-        "maxStacks": 1
+      "description": "피격 시 {duration}초간 공격속도 +{attackSpeedPerStack}% (최대 {maxStacks}중첩).",
+      "color": "#c0502a"
+    },
+    {
+      "id": "iron_skin",
+      "name": "철피부",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "iron",
+      "params": {
+        "damageReductionPct": 8,
+        "armor": 15
       },
-      "description": "피격 시 {duration}초간 공격속도 +{attackSpeedPerStack}% (최대 {maxStacks}중첩)."
+      "description": "받는 피해 -{damageReductionPct}%, 방어도 +{armor}.",
+      "color": "#9aa4b0"
+    },
+    {
+      "id": "lifesteal",
+      "name": "흡혈",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "blood",
+      "params": {
+        "lifestealPct": 3
+      },
+      "description": "적중 피해의 {lifestealPct}%만큼 체력 흡수.",
+      "color": "#d02040"
+    },
+    {
+      "id": "berserker",
+      "name": "광전사",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "berserk",
+      "params": {
+        "maxBonus": 40
+      },
+      "description": "잃은 체력에 비례해 피해 증가 (체력 0 기준 +{maxBonus}%).",
+      "color": "#e04020"
+    },
+    {
+      "id": "kill_haste",
+      "name": "처치 가속",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "haste",
+      "params": {
+        "moveSpeedPct": 25,
+        "duration": 2
+      },
+      "description": "처치 시 {duration}초간 이동 속도 +{moveSpeedPct}%.",
+      "color": "#60d0a0"
+    },
+    {
+      "id": "sharp_blades",
+      "name": "날카로운 칼날",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "blade",
+      "params": {
+        "critChance": 5,
+        "critDamage": 25
+      },
+      "description": "치명타 확률 +{critChance}%, 치명타 피해 +{critDamage}%.",
+      "color": "#e0e0f0"
+    },
+    {
+      "id": "mana_flow",
+      "name": "마나 순환",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "flow",
+      "params": {
+        "refundPct": 30
+      },
+      "description": "스킬 사용 시 소모 마나의 {refundPct}%를 돌려받는다.",
+      "color": "#6080ff"
+    },
+    {
+      "id": "marksman",
+      "name": "명사수",
+      "kind": "passive",
+      "tag": "ranged",
+      "icon": "eye",
+      "params": {
+        "maxBonus": 35,
+        "near": 2,
+        "far": 6
+      },
+      "description": "먼 적일수록 피해 증가 ({near}타일 0% → {far}타일 이상 +{maxBonus}%).",
+      "color": "#80e0ff"
     }
   ],
-  "startingSkill": "bash",
   "activeSlots": 4,
-  "levelUpChoices": 3,
   "maxLevel": 30,
   "xpCurve": {
     "base": 20,
@@ -161,5 +728,25 @@
     "maxHp": 10,
     "maxMana": 3,
     "damagePct": 3
+  },
+  "levelUp": {
+    "_comment": "선택지 3장. 종류 가중치(주력 강화 / 보유 스킬 강화 / 새 스킬 / 패시브), 같은 종류만 3장 금지. refreshes=런당 새로고침. replaceChance=슬롯이 가득 찼을 때 새 스킬이 '교체' 카드로 나올 확률. firstSkillGuaranteed=액티브가 하나도 없으면 새 스킬 1장 보장.",
+    "choices": 3,
+    "weights": {
+      "mainCard": 40,
+      "ownedCard": 25,
+      "newSkill": 20,
+      "passive": 15
+    },
+    "refreshes": 2,
+    "replaceChance": 0.15,
+    "firstSkillGuaranteed": true
+  },
+  "mainCombo": {
+    "_comment": "근접 주력 스킬 공통 콤보: every번째 타격이 마무리 일격(피해·밀쳐내기 배율, 큰 연출)",
+    "every": 3,
+    "damageMul": 1.35,
+    "knockbackMul": 1.6,
+    "resetAfter": 0.9
   }
 }

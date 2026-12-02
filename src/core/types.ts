@@ -10,7 +10,9 @@ export type StatKey =
   // v0.4.0 룬·룬워드 확장
   | 'frostShardOnKill' | 'lowHpDamagePct' | 'manaOnKill' | 'damageReductionPct' | 'uniqueFind' | 'allRes'
   | 'undeadDamagePct' | 'hpRegenPct' | 'xpPct' | 'itemQuantity' | 'cooldownReduction' | 'skillDamagePct'
-  | 'hailstormOnKill' | 'lightLanceChance' | 'healAura';
+  | 'hailstormOnKill' | 'lightLanceChance' | 'healAura'
+  // v0.6.0 무기 빌드
+  | 'mainSkillDamagePct';
 
 export interface Effect { stat: StatKey; value: number }
 
@@ -34,6 +36,7 @@ export type Quality = 'crude' | 'normal' | 'superior' | 'elite';
 export interface QualityDef { id: Quality; name: string; chance: number; statMul: number; socketBonus: number; rwFloor: number }
 export interface BaseItemDef {
   id: string; name: string; slot: Slot; icon: string; w: number; h: number; maxSockets: number; stats: Effect[];
+  weaponType?: WeaponType;
 }
 export interface AffixDef {
   id: string; type: 'prefix' | 'suffix'; name: string; stat: StatKey; min: number; max: number; slots?: Slot[];
@@ -61,10 +64,22 @@ export interface ElitePrefixDef {
   effects: { speedMul?: number; attackCooldownMul?: number; damageTakenMul?: number; fireDamage?: [number, number]; deathExplosion?: number };
 }
 
+export type SkillKind = 'main' | 'active' | 'passive';
+export type SkillTag = 'melee' | 'ranged' | 'common';
+export type MainShape = 'cone' | 'circle' | 'line' | 'single' | 'projectile';
 export interface SkillDef {
-  id: string; name: string; type: 'active' | 'passive'; target?: 'single' | 'self' | 'point'; icon: string;
-  mana?: number; cooldown?: number; params: Record<string, number>; perRank: Record<string, number>; description: string;
+  id: string; name: string; kind: SkillKind; tag: SkillTag; icon: string; shape?: MainShape;
+  target?: 'single' | 'self' | 'point'; mana?: number; cooldown?: number;
+  params: Record<string, number>; description: string; fx?: string; color?: string; hidden?: boolean;
 }
+/** 스킬 강화 카드: num(수치, 중첩) / variant(변형, 그룹 배타) */
+export interface SkillCardDef {
+  id: string; skill: string; kind: 'num' | 'variant'; name: string; text: string;
+  param?: string; mul?: number; add?: number; max?: number;
+  group?: string; mod?: string; modParams?: Record<string, number>; params?: Record<string, number>;
+}
+export type WeaponType = 'greatsword' | 'hammer' | 'spear' | 'sword' | 'bow';
+export interface WeaponTypeDef { name: string; twoHanded: boolean; tag: 'melee' | 'ranged'; mains: Record<string, number> }
 
 export type DropCategory = 'normal' | 'swarm' | 'elite' | 'goblin' | 'boss';
 
@@ -82,6 +97,9 @@ export interface EquipItem {
   runeword?: string;      // 완성된 룬워드 id
   rwRolls?: number[];     // 룬워드 효과 굴림 값 (effects 순서)
   quality?: Quality;      // 베이스 품질 (없으면 normal)
+  mainSkill?: string;     // 무기 주력 스킬 (좌클릭)
+  mainRerolls?: number;   // 대장간 주력 재굴림 횟수
+  skillMod?: { card: string; stacks: number };   // 스킬 전용 옵션 (레어 이상, 최대 1줄)
 }
 export interface RuneItem { kind: 'rune'; uid: number; runeId: string }
 export type Item = EquipItem | RuneItem;

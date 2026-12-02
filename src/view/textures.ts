@@ -84,6 +84,26 @@ export function generateTextures(scene: Phaser.Scene) {
     g.fillStyle(0xeeeeee); poly(g, [18, 0, 24, 3, 18, 6]);
     g.fillStyle(0x8a5a3a); g.fillRect(0, 0, 4, 6);
   });
+  // 플레이어 화살 (밝고 길게) · 투척 도끼 · 덫 · 깃발
+  bake(scene, 'player_arrow', 34, 8, (g) => {
+    g.fillStyle(0xfff4d8); g.fillRect(0, 3, 26, 2);
+    g.fillStyle(0xffffff); poly(g, [26, 0, 34, 4, 26, 8]);
+    g.fillStyle(0x9fd0ff); g.fillRect(0, 1, 6, 2); g.fillRect(0, 5, 6, 2);
+  });
+  bake(scene, 'axe', 26, 26, (g) => {
+    g.fillStyle(0x6a4a2a); g.fillRect(11, 4, 4, 20);
+    g.fillStyle(0xd8dde4); poly(g, [13, 2, 25, 6, 25, 16, 13, 12]);
+    g.fillStyle(0xffffff, 0.7); poly(g, [24, 7, 25, 15, 22, 12]);
+  });
+  bake(scene, 'trap', 40, 22, (g) => {
+    g.lineStyle(2, 0x8a7040); g.strokeEllipse(20, 11, 36, 18);
+    g.fillStyle(0xc8c0a8); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; const x = 20 + Math.cos(a) * 14, y = 11 + Math.sin(a) * 7; poly(g, [x - 2, y + 2, x + 2, y + 2, x, y - 5]); }
+  });
+  bake(scene, 'banner', 30, 64, (g) => {
+    g.fillStyle(0x5a3a1a); g.fillRect(4, 4, 3, 60);
+    g.fillStyle(0xc89a20); poly(g, [7, 6, 28, 10, 22, 20, 28, 30, 7, 30]);
+    g.fillStyle(0xffe08a); g.fillRect(10, 14, 8, 3);
+  });
   bake(scene, 'portal', 64, 96, (g) => {
     g.fillStyle(0x2b6cff, 0.25); g.fillEllipse(32, 52, 60, 88);
     g.fillStyle(0x4f8dff, 0.55); g.fillEllipse(32, 52, 44, 72);

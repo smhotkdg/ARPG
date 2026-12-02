@@ -5,7 +5,7 @@ import { rng } from '../core/rng';
 import { dist, tileToScreen, depthOf } from '../core/iso';
 import { World } from '../game/World';
 import { PlayerController } from '../game/PlayerController';
-import { run, runHaul } from '../game/RunState';
+import { buildState, run, runHaul } from '../game/RunState';
 import { LootManager, type GroundItem } from '../game/Loot';
 import { populateField } from '../game/spawner';
 import { Hud } from '../ui/Hud';
@@ -20,10 +20,14 @@ import { createRune, generateItem, itemColorKey, itemDisplayName, itemValue, rol
 import { socketRune } from '../core/runewords';
 import { addFragment, discoverRuneword } from '../core/save';
 import { createItem } from '../core/items';
+import { isTwoHanded as isTwoHandedItem } from '../core/weapons';
 import { settleDeath, settleExtract, summarizeHaul, type Settlement } from '../core/extraction';
 import { activeResonances, applyMilestones, codexCount, discoverResonance, getResonance } from '../core/resonance';
 import { RARITY_CSS } from '../view/textures';
-import { applySkillChoice, rollSkillChoices } from '../core/progression';
+import { applyChoice, rollChoices } from '../core/progression';
+import { mainSkillOf, swapPreview, weaponTypeOf } from '../core/weapons';
+import { getSkill as getSkillDef } from '../core/data';
+import { escapeHtml } from '../ui/dom';
 import type { EquipItem, Item } from '../core/types';
 import type { Monster } from '../game/actors';
 import { persist, profile } from '../game/profile';
@@ -70,7 +74,8 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud();
     this.hud.mapName = `깊이 ${run.depth} · ${MAP_NAMES[run.mapIndex]}`;
     this.inv = new InventoryPanel({
-      onChanged: () => { this.world.refreshStats(); this.hud.invalidateSlots(); this.checkResonances(); },
+      onChanged: () => this.onEquipmentChanged(),
+      extraTooltip: (it, where) => this.weaponSwapTooltip(it, where),
       onDropToGround: (item) => this.dropItemToGround(item),
       getStats: () => this.world.player.stats,
       onSocket: (rune, target) => this.socket(rune, target),
@@ -129,7 +134,38 @@ export class GameScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.cleanup());
     banner(`${MAP_NAMES[run.mapIndex]} · 깊이 ${run.depth}`, this.isBossMap ? '무덤 군주가 잠들어 있다…' : run.depth > 1 ? `몬스터 ×${getDepth(run.depth).monsterMul.toFixed(1)} — 봉인된 탈출구로 언제든 나갈 수 있다` : '출구를 찾아 더 깊이 · 봉인된 탈출구로 중간 탈출 가능', 1800, this.isBossMap ? '#c080ff' : '#e8d8b0');
     this.installDebug();
+    this.syncEquipCards();
     this.time.delayedCall(600, () => this.checkResonances());
+  }
+
+  // ---------------- 무기 · 장비 ----------------
+  /** 장비의 스킬 전용 옵션 → 카드 중첩으로 */
+  private syncEquipCards() {
+    const ec: Record<string, number> = {};
+    for (const it of Object.values(run.equipment)) if (it?.skillMod) ec[it.skillMod.card] = (ec[it.skillMod.card] ?? 0) + it.skillMod.stacks;
+    this.world.player.equipCards = ec;
+  }
+  private lastMain = '';
+  onEquipmentChanged() {
+    this.syncEquipCards();
+    this.world.refreshStats(); this.hud.invalidateSlots(); this.checkResonances();
+    const main = mainSkillOf(run.equipment);
+    if (this.lastMain && main !== this.lastMain) {
+      const p = this.world.player;
+      this.world.fx.callout(p.x, p.y, p.view.height + 10, `주력: ${getSkillDef(main).name}`, getSkillDef(main).color ?? '#ffffff');
+      p.combo = 0;
+    }
+    this.lastMain = main;
+  }
+  /** 가방의 무기 툴팁: 바꾸면 주력·잠기는 스킬·다시 켜지는 카드 */
+  private weaponSwapTooltip(it: Item, where: 'grid' | 'equip') {
+    if (where !== 'grid' || it.kind !== 'equip' || !weaponTypeOf(it)) return '';
+    const pv = swapPreview(run.equipment, it, run.skills, run.cards);
+    const lines: string[] = [];
+    lines.push(pv.mainChanges ? `주력 변경: ${getSkillDef(pv.curMain).name} → <b>${getSkillDef(pv.nextMain).name}</b>` : `주력 유지: ${getSkillDef(pv.nextMain).name}`);
+    if (pv.restoredCards) lines.push(`<span style="color:#9fe39f">보관 중인 주력 카드 ${pv.restoredCards}장이 다시 켜집니다</span>`);
+    if (pv.locked.length) lines.push(`<span style="color:#ff8080">잠기는 스킬 ${pv.locked.length}개: ${pv.locked.map((s) => escapeHtml(getSkillDef(s).name)).join(', ')}</span>`);
+    return `<div class="tt-swap"><div class="tt-cmp-title">이 무기로 바꾸면</div>${lines.map((l) => `<div>${l}</div>`).join('')}</div>`;
   }
 
   // ---------------- 룬 공명 · 도감 마일스톤 ----------------
@@ -246,7 +282,8 @@ export class GameScene extends Phaser.Scene {
     this.gainXp(m.xp);
     const cat = m.isBoss ? 'boss' : m.isElite ? 'elite' : m.def.drop;
     const s = this.world.player.stats;
-    const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, depth: run.depth, uniqueFind: s.uniqueFind, itemQuantity: s.itemQuantity });
+    this.ctrl.runner.onKill(m);
+    const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, depth: run.depth, uniqueFind: s.uniqueFind, itemQuantity: s.itemQuantity, smartSkills: [mainSkillOf(run.equipment), ...run.skills] });
     // 얼어붙은 금고 공명: 빙결된 적 처치 시 골드 추가
     if (this.world.hasRes('frozen_vault') && m.frozenUntil > this.world.time) {
       const prm = getResonance('frozen_vault').params!;
@@ -405,13 +442,20 @@ export class GameScene extends Phaser.Scene {
     if (this.modal || this.pendingLevelUps <= 0 || this.world.player.dead || this.leaving) return;
     this.pendingLevelUps--;
     const level = run.level - this.pendingLevelUps;
-    const choices = rollSkillChoices(rng, run.skills);
+    const choices = rollChoices(rng, buildState());
     this.ctrl.pointerDown = false;
-    this.modal = showLevelUp(level, choices, (id) => {
-      applySkillChoice(run.skills, run.slots, id);
-      this.modal = null;
-      this.hud.invalidateSlots();
-      this.world.markStatsDirty();
+    if (!choices.length) return;   // 모든 강화를 다 얻음
+    this.modal = showLevelUp(level, choices, {
+      cards: run.cards, slots: run.slots, refreshesLeft: run.refreshesLeft,
+      onRefresh: () => { if (run.refreshesLeft <= 0) return null; run.refreshesLeft--; return rollChoices(rng, buildState()); },
+      onPick: (c, slot) => {
+        const st = buildState();
+        applyChoice(st, c, slot);
+        run.skills = st.skills;
+        this.modal = null;
+        this.hud.invalidateSlots();
+        this.world.markStatsDirty();
+      },
     });
   }
 
@@ -515,10 +559,20 @@ export class GameScene extends Phaser.Scene {
         self.time.delayedCall(1300, () => { const ex = self.exitPortal; if (ex) { w.player.x = ex.x - 0.3; w.player.y = ex.y; } });
       },
       giveSkill(id: string) {
-        if (!run.skills[id]) applySkillChoice(run.skills, run.slots, id);
-        if (!run.slots.includes(id)) run.slots[3] = id;
-        self.hud.invalidateSlots();
+        if (!run.skills.includes(id)) run.skills.push(id);
+        if (getSkillDef(id).kind === 'active' && !run.slots.includes(id)) { const i = run.slots.indexOf(null); run.slots[i >= 0 ? i : 3] = id; }
+        self.hud.invalidateSlots(); self.world.markStatsDirty();
       },
+      giveCard(cardId: string, n = 1) { for (let i = 0; i < n; i++) run.cards[cardId] = (run.cards[cardId] ?? 0) + 1; self.hud.invalidateSlots(); self.world.markStatsDirty(); },
+      equipWeapon(baseId: string, main?: string) {
+        const it = createItem(baseId, 'normal'); if (main) it.mainSkill = main; else it.mainSkill = undefined;
+        run.equipment.weapon = it; if (isTwoHandedItem(it)) run.equipment.shield = null;
+        self.onEquipmentChanged(); return mainSkillOf(run.equipment);
+      },
+      mainSkill() { return mainSkillOf(run.equipment); },
+      slots() { return [...run.slots]; },
+      setDepth(d: number) { const p = self.world.player; run.depth = d; run.mapIndex = 0; run.hp = p.hp; run.mana = p.mana; profile.stats.maxDepth = Math.max(profile.stats.maxDepth, d); self.leaving = true; self.scene.restart(); },
+      clearSlots() { run.slots.fill(null); run.skills = run.skills.filter((s) => getSkillDef(s).kind !== 'active'); self.hud.invalidateSlots(); },
       slotOf(id: string) { return run.slots.indexOf(id); },
       chooseReturn() { (document.querySelector('.overlay.return-stone .choice') as unknown as { __pick?: () => void } | null)?.__pick?.(); },
       chooseDeeper() { (document.querySelectorAll('.overlay.return-stone .choice')[1] as unknown as { __pick?: () => void } | null)?.__pick?.(); },

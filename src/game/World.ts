@@ -6,16 +6,16 @@ import { sweepCircle } from '../core/collision';
 import { findPath, lineWalkable } from '../core/pathfinding';
 import { computeStats } from '../core/stats';
 import { ELITE, ELITE_PREFIXES, getDepth, getMonster, SCALING } from '../core/data';
-import type { ElitePrefixDef } from '../core/types';
+import type { Effect, ElitePrefixDef } from '../core/types';
 import { rng } from '../core/rng';
 import { ActorView } from '../view/ActorView';
 import { Fx } from '../view/fx';
 import { CHAR_FOOT, CHAR_H } from '../view/textures';
 import { playSfx } from '../audio/sfx';
-import { Actor, Monster, Player, type Projectile } from './actors';
+import { Actor, Monster, Player, type PlayerProjectile, type Projectile } from './actors';
+import { passiveEffects, passiveMod, passiveOn, passiveParams } from './passives';
 import { run } from './RunState';
 import { updateMonster } from './MonsterAI';
-import { skillParams } from '../core/skills';
 import { getResonance } from '../core/resonance';
 
 export interface HitOptions {
@@ -26,8 +26,17 @@ export interface HitOptions {
   color?: string;
   fixed?: number;        // 고정 피해 (배율 무시)
   strong?: boolean;      // 스킬 등 강한 타격 (큰 리액션)
-  skill?: boolean;       // 스킬 타격 (스킬 피해% 적용, 빛의 창 미발동)
+  skill?: boolean;       // 액티브 스킬 타격 (스킬 피해% 적용, 빛의 창 미발동)
+  main?: boolean;        // 주력 스킬 타격 (주력 스킬 피해%, 빛의 창 발동)
+  ranged?: boolean;      // 원거리 타격 (명사수, 화염 폭발 미발동)
+  critBonus?: number;    // 이 타격의 치명타 확률 추가
+  bonusPct?: number;     // 이 타격의 피해 % 추가 (처형·근거리 사격 등)
 }
+
+/** 바닥 장판 (갈라진 땅 등): 점들 주변 반경 r 안의 적에게 주기적 피해 */
+export interface GroundField { pts: Vec[]; r: number; dpsMul: number; until: number; tick: number; color: number }
+export interface Trap { x: number; y: number; r: number; until: number; onTrigger: (m: Monster) => void; sprite: Phaser.GameObjects.Image }
+export interface Banner { x: number; y: number; r: number; until: number; effects: Effect[]; slow: boolean; sprite: Phaser.GameObjects.Image; flag: Phaser.GameObjects.Image }
 
 interface Scheduled { at: number; fn: () => void }
 
@@ -36,6 +45,10 @@ export class World extends Phaser.Events.EventEmitter {
   player!: Player;
   monsters: Monster[] = [];
   projectiles: Projectile[] = [];
+  playerProjectiles: PlayerProjectile[] = [];
+  fields: GroundField[] = [];
+  traps: Trap[] = [];
+  banners: Banner[] = [];
   time = 0;                 // 게임 로직 시간(초). 히트스톱 중에는 멈춘다.
   private hitstopLeft = 0;
   private scheduled: Scheduled[] = [];
@@ -129,7 +142,7 @@ export class World extends Phaser.Events.EventEmitter {
   markStatsDirty() { this.statsDirty = true; }
   refreshStats() {
     const p = this.player;
-    const buffs = p.buffs.flatMap((b) => b.effects);
+    const buffs = [...p.buffs.flatMap((b) => b.effects), ...passiveEffects(), ...p.bannerEffects];
     const oldMax = p.maxHp;
     p.stats = computeStats({ level: run.level, equipment: run.equipment, buffs });
     p.maxHp = p.stats.maxHp;
@@ -160,6 +173,8 @@ export class World extends Phaser.Events.EventEmitter {
     playerUpdate(dt);
     for (const m of this.monsters) if (!m.dead) updateMonster(this, m, dt);
     this.updateProjectiles(dt);
+    this.updatePlayerProjectiles(dt);
+    this.updateFields(dt);
     this.updateDots(dt);
     this.separate();
     this.monsters = this.monsters.filter((m) => !m.dead);
@@ -232,6 +247,7 @@ export class World extends Phaser.Events.EventEmitter {
 
   /** target 방향으로 speed*dt 만큼 이동 (직선 불가 시 A* 경로) */
   steerTowards(a: Monster, target: Vec, speed: number, dt: number) {
+    if (this.time < a.rootUntil) return;
     const step = speed * dt;
     let goal = target;
     if (!lineWalkable(this.map, a, target, a.radius * 0.8)) {
@@ -286,7 +302,7 @@ export class World extends Phaser.Events.EventEmitter {
           m.hp -= dps * dt * m.damageTakenMul;
           m.patternData.bleedAcc = (m.patternData.bleedAcc ?? 0) + dps * dt;
           if (m.patternData.bleedAcc >= 4 || m.hp <= 0) {
-            this.fx.damageNumber(m.x, m.y, m.view.height, m.patternData.bleedAcc, { color: '#ff5a5a' });
+            this.fx.damageNumber(m.x, m.y, m.view.height, m.patternData.bleedAcc, { color: m.bleeds[0]?.color ?? '#ff5a5a' });
             m.patternData.bleedAcc = 0;
           }
           if (m.hp <= 0) this.killMonster(m);
@@ -302,7 +318,7 @@ export class World extends Phaser.Events.EventEmitter {
     const vx = (dx / d) * speed, vy = (dy / d) * speed;
     const s = tileToScreen(vx, vy);
     const sprite = this.scene.add.image(0, 0, 'arrow').setRotation(Math.atan2(s.y, s.x));
-    this.projectiles.push({ x: from.x, y: from.y, vx, vy, ttl: 2, damage, sprite });
+    this.projectiles.push({ x: from.x, y: from.y, vx, vy, ttl: 2, damage, sprite, from });
   }
   private updateProjectiles(dt: number) {
     const p = this.player;
@@ -312,7 +328,8 @@ export class World extends Phaser.Events.EventEmitter {
       pr.sprite.setPosition(sp.x, sp.y - 30).setDepth(depthOf(pr.x, pr.y, 2));
       if (!this.map.walkable(pr.x, pr.y)) pr.ttl = 0;
       else if (Math.hypot(pr.x - p.x, pr.y - p.y) < 0.45 && !p.dead) {
-        this.damagePlayer(pr.damage, 'phys', null);
+        if (this.time < p.blockUntil) { this.emit('arrowBlocked', pr); this.fx.sparks(p.x, p.y, 40, 0xa0d0ff, 10, 1); }
+        else this.damagePlayer(pr.damage, 'phys', null);
         pr.ttl = 0;
       }
       if (pr.ttl <= 0) pr.sprite.destroy();
@@ -334,16 +351,43 @@ export class World extends Phaser.Events.EventEmitter {
     const elemental = opts.elemental ?? true;
     if (elemental) dmg += s.fireDamage + s.coldDamage;
     // 조건부 피해 증가 (룬 효과)
-    let bonus = 0;
+    let bonus = opts.bonusPct ?? 0;
     if (opts.skill) bonus += s.skillDamagePct;
+    if (opts.main) bonus += s.mainSkillDamagePct;
+    // 패시브: 광전사(잃은 체력 비례), 명사수(거리 비례), 분노 '피의 분노'
+    const pl = this.player;
+    if (passiveOn('berserker')) {
+      const at = passiveMod('berserker', 'berserkThreshold')?.at ?? 0;
+      const missing = 1 - pl.hp / pl.maxHp;
+      bonus += passiveParams('berserker').maxBonus * Math.min(1, missing / Math.max(0.01, 1 - at / 100));
+    }
+    if (opts.ranged && passiveOn('marksman')) {
+      const mp = passiveParams('marksman'); const d = Math.hypot(m.x - pl.x, m.y - pl.y);
+      bonus += mp.maxBonus * Math.max(0, Math.min(1, (d - mp.near) / Math.max(0.5, mp.far - mp.near)));
+    }
+    const rd = passiveMod('rage', 'rageDamage');
+    if (rd) bonus += rd.perStack * pl.rageStacks;
     if (m.def.undead) bonus += s.undeadDamagePct;
     if (s.lowHpDamagePct && this.player.hp / this.player.maxHp <= 0.35) bonus += s.lowHpDamagePct;
     if (bonus) dmg *= 1 + bonus / 100;
-    const crit = rng.chance(s.critChance / 100);
+    let critChance = s.critChance + (opts.critBonus ?? 0);
+    if (m.markedUntil > this.time) critChance += m.patternData.markCrit ?? 0;
+    if (opts.ranged && Math.hypot(m.x - pl.x, m.y - pl.y) >= 5) critChance += passiveMod('marksman', 'farCrit')?.crit ?? 0;
+    const crit = rng.chance(Math.min(95, critChance) / 100);
     if (crit) dmg *= 1 + s.critDamage / 100;
     if (crit) playSfx('crit'); else playSfx('hit');
     const strong = !!opts.strong || crit;
+    const hpBefore = m.hp;
     const killed = this.damageMonster(m, dmg, { crit, color: opts.color, knockback: opts.knockback ?? 0.35, from: this.player, strong });
+    // 흡혈
+    if (passiveOn('lifesteal')) {
+      const dealt = Math.max(0, hpBefore - Math.max(0, m.hp));
+      const mul = crit && passiveMod('lifesteal', 'lifestealCrit') ? 2 : 1;
+      this.healPlayer(dealt * passiveParams('lifesteal').lifestealPct / 100 * mul);
+    }
+    // 날카로운 칼날 '찢는 칼날': 치명타 시 출혈
+    const cb = crit ? passiveMod('sharp_blades', 'critBleed') : null;
+    if (cb && !killed) this.applyBleed(m, this.rollPlayerDamage(cb.bleed / 100), cb.duration);
     this.hitstop(opts.hitstop ?? (crit ? 95 : 65));
     // 타격마다 불꽃 + 미세한 화면 흔들림
     this.fx.sparks(m.x, m.y, m.view.height * 0.55, crit ? 0xffe14a : 0xfff0d0, crit ? 14 : 7, crit ? 1.3 : 1);
@@ -355,8 +399,9 @@ export class World extends Phaser.Events.EventEmitter {
       if (s.slowOnHit) m.slowUntil = this.time + 2;
       if (s.coldDamage > 0 && elemental) m.slowUntil = Math.max(m.slowUntil, this.time + 1);
     }
-    if (opts.procs !== false && s.fireExplodeChance > 0 && rng.chance(s.fireExplodeChance / 100)) this.fireExplosion(m.x, m.y);
-    if (opts.procs !== false && !opts.skill && s.lightLanceChance > 0 && rng.chance(s.lightLanceChance / 100)) this.lightLance(m);
+    // 불씨: 근접 공격 적중 시 화염 폭발 / 태양창: 주력 스킬 적중 시 빛의 창
+    if (opts.procs !== false && !opts.ranged && s.fireExplodeChance > 0 && rng.chance(s.fireExplodeChance / 100)) this.fireExplosion(m.x, m.y);
+    if (opts.procs !== false && opts.main && s.lightLanceChance > 0 && rng.chance(s.lightLanceChance / 100)) this.lightLance(m);
     return killed;
   }
 
@@ -435,7 +480,8 @@ export class World extends Phaser.Events.EventEmitter {
   /** 몬스터에게 피해. 반환값: 사망 여부 */
   damageMonster(m: Monster, amount: number, o: { crit?: boolean; color?: string; knockback?: number; from?: Vec; strong?: boolean } = {}) {
     if (m.dead) return false;
-    const dmg = Math.max(1, Math.round(amount * m.damageTakenMul));
+    const vuln = m.vulnUntil > this.time ? 1 + m.vulnPct / 100 : 1;
+    const dmg = Math.max(1, Math.round(amount * m.damageTakenMul * vuln));
     m.hp -= dmg;
     m.aggro = true;
     if (m.aggroTime < 0) m.aggroTime = this.time;
@@ -493,8 +539,12 @@ export class World extends Phaser.Events.EventEmitter {
   damagePlayer(amount: number, type: 'phys' | 'fire' | 'cold', source: Monster | null) {
     const p = this.player;
     if (p.dead || this.time < p.invulnUntil) return;
+    if (this.time < p.blockUntil) { this.emit('blocked', source); this.fx.sparks(p.x, p.y, 40, 0xa0d0ff, 12, 1.2); return; }
     const s = p.stats;
     let dmg = amount;
+    if (source && source.weakenUntil > this.time) dmg *= 1 - source.weakenPct / 100;
+    if (this.time < p.tauntDrUntil) dmg *= 1 - p.tauntDrPct / 100;
+    if (this.time < p.hasteUntil) dmg *= 1 - (passiveMod('kill_haste', 'hasteDr')?.dr ?? 0) / 100;
     if (type === 'phys') dmg *= 1 - s.damageReduction;
     dmg *= 1 - s.damageReductionPct / 100;
     if (type === 'fire') dmg *= 1 - s.fireRes / 100;
@@ -517,9 +567,8 @@ export class World extends Phaser.Events.EventEmitter {
       for (const m of this.monstersInRadius(p.x, p.y, 2.5)) this.freeze(m, 1.5);
     }
     // 분노(패시브): 피격 시 공격속도 중첩
-    const rr = run.skills['rage'];
-    if (rr) {
-      const prm = skillParams('rage', rr);
+    if (passiveOn('rage')) {
+      const prm = passiveParams('rage');
       p.rageStacks = Math.min(prm.maxStacks, p.rageStacks + 1);
       p.rageUntil = this.time + prm.duration;
     }
@@ -549,7 +598,78 @@ export class World extends Phaser.Events.EventEmitter {
     return best;
   }
 
+  // ---------------- 플레이어 투사체 · 장판 · 덫 · 깃발 ----------------
+  firePlayerProjectile(o: { from: Vec; dir: Vec; speed: number; range: number; width?: number; pierce?: number; texture?: string; tint?: number; spin?: number; scale?: number;
+    onHit: (m: Monster, pr: PlayerProjectile) => void; onEnd?: (pr: PlayerProjectile) => void }) {
+    const s = tileToScreen(o.dir.x, o.dir.y);
+    const sprite = this.scene.add.image(0, 0, o.texture ?? 'arrow').setRotation(Math.atan2(s.y, s.x)).setScale(o.scale ?? 1);
+    if (o.tint) sprite.setTint(o.tint);
+    const pr: PlayerProjectile = {
+      x: o.from.x + o.dir.x * 0.4, y: o.from.y + o.dir.y * 0.4, vx: o.dir.x * o.speed, vy: o.dir.y * o.speed, ttl: o.range / o.speed,
+      width: o.width ?? 0.35, pierce: o.pierce ?? 0, hit: new Set(), sprite, spin: o.spin, onHit: o.onHit, onEnd: o.onEnd,
+    };
+    this.playerProjectiles.push(pr);
+    return pr;
+  }
+  private updatePlayerProjectiles(dt: number) {
+    for (const pr of this.playerProjectiles) {
+      if (pr.ended) continue;
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.ttl -= dt;
+      const sp = tileToScreen(pr.x, pr.y);
+      pr.sprite.setPosition(sp.x, sp.y - 30).setDepth(depthOf(pr.x, pr.y, 2));
+      if (pr.spin) pr.sprite.rotation += pr.spin * dt;
+      pr.trail = (pr.trail ?? 0) + dt;
+      if (pr.trail > 0.03) { pr.trail = 0; this.fx.trail(pr.x, pr.y, pr.sprite.rotation); }
+      let end = pr.ttl <= 0 || !this.map.walkable(pr.x, pr.y);
+      if (!end) for (const m of this.monsters) {
+        if (m.dead || pr.hit.has(m.id)) continue;
+        if (Math.hypot(m.x - pr.x, m.y - pr.y) > m.radius + pr.width) continue;
+        pr.hit.add(m.id);
+        pr.onHit(m, pr);
+        if (pr.pierce-- <= 0) { end = true; break; }
+      }
+      if (end) { pr.ended = true; pr.onEnd?.(pr); pr.sprite.destroy(); }
+    }
+    this.playerProjectiles = this.playerProjectiles.filter((pr) => !pr.ended);
+  }
+  addField(f: GroundField) { this.fields.push(f); }
+  private updateFields(dt: number) {
+    const p = this.player;
+    for (const f of this.fields) {
+      f.tick -= dt;
+      if (f.tick <= 0) {
+        f.tick = 0.5;
+        for (const pt of f.pts) if (rng.chance(0.5)) this.fx.dust(pt.x, pt.y, 1, 0.5);
+        for (const m of this.monsters) {
+          if (m.dead || !f.pts.some((pt) => Math.hypot(m.x - pt.x, m.y - pt.y) <= f.r + m.radius)) continue;
+          this.damageMonster(m, this.rollPlayerDamage(f.dpsMul * 0.5), { color: '#ffb070' });
+        }
+      }
+    }
+    this.fields = this.fields.filter((f) => f.until > this.time);
+    // 덫
+    for (const t of this.traps) {
+      const m = this.monsters.find((o) => !o.dead && Math.hypot(o.x - t.x, o.y - t.y) <= t.r * 0.6 + o.radius);
+      if (m) { t.until = 0; t.onTrigger(m); }
+    }
+    for (const t of this.traps) if (t.until <= this.time) t.sprite.destroy();
+    this.traps = this.traps.filter((t) => t.until > this.time);
+    // 깃발: 범위 안이면 버프, 공포의 깃발이면 적 둔화
+    let inside: Effect[] = [];
+    for (const b of this.banners) {
+      if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r) inside = b.effects;
+      if (b.slow) for (const m of this.monstersInRadius(b.x, b.y, b.r)) m.slowUntil = Math.max(m.slowUntil, this.time + 0.3);
+      b.sprite.setAlpha(0.35 + Math.sin(this.time * 4) * 0.1);
+    }
+    if ((inside.length > 0) !== (p.bannerEffects.length > 0)) { p.bannerEffects = inside; this.markStatsDirty(); }
+    for (const b of this.banners) if (b.until <= this.time) { b.sprite.destroy(); b.flag.destroy(); }
+    this.banners = this.banners.filter((b) => b.until > this.time);
+  }
+
   destroy() {
+    for (const pr of this.playerProjectiles) pr.sprite.destroy();
+    for (const t of this.traps) t.sprite.destroy();
+    for (const b of this.banners) { b.sprite.destroy(); b.flag.destroy(); }
     for (const pr of this.projectiles) pr.sprite.destroy();
     this.removeAllListeners();
   }

@@ -1,10 +1,11 @@
 {
-  "_comment": "부위별 베이스 아이템. w/h는 인벤토리 칸 크기. stats는 기본 스탯(공통 스탯 키). qualities: 베이스 품질 4단계 — chance(가중치 %), statMul(기본 스탯 배율), socketBonus(최대 소켓 +), rwFloor(룬워드 수치 굴림 하한: 범위의 이 비율 이상).",
+  "_comment": "부위별 베이스 아이템. w/h는 인벤토리 칸 크기. stats는 기본 스탯(공통 스탯 키). qualities: 베이스 품질 4단계 — chance(가중치 %), statMul(기본 스탯 배율), socketBonus(최대 소켓 +), rwFloor(룬워드 수치 굴림 하한: 범위의 이 비율 이상). weaponTypes: 무기 종류(대검·망치·창·검·활) — twoHanded(방패 불가), tag(melee/ranged), mains(주력 스킬 후보 가중치). 무기 베이스는 weaponType으로 종류를 가리킨다.",
   "bases": [
     {
       "id": "short_sword",
       "name": "짧은 검",
       "slot": "weapon",
+      "weaponType": "sword",
       "icon": "sword",
       "w": 1,
       "h": 3,
@@ -25,33 +26,11 @@
       ]
     },
     {
-      "id": "war_axe",
-      "name": "전투 도끼",
+      "id": "broad_sword",
+      "name": "넓은 검",
       "slot": "weapon",
-      "icon": "axe",
-      "w": 2,
-      "h": 3,
-      "maxSockets": 4,
-      "stats": [
-        {
-          "stat": "minDamage",
-          "value": 5
-        },
-        {
-          "stat": "maxDamage",
-          "value": 12
-        },
-        {
-          "stat": "attackSpeed",
-          "value": 1.15
-        }
-      ]
-    },
-    {
-      "id": "flanged_mace",
-      "name": "날 선 철퇴",
-      "slot": "weapon",
-      "icon": "mace",
+      "weaponType": "sword",
+      "icon": "sword",
       "w": 1,
       "h": 3,
       "maxSockets": 3,
@@ -62,26 +41,27 @@
         },
         {
           "stat": "maxDamage",
-          "value": 10
+          "value": 12
         },
         {
           "stat": "attackSpeed",
-          "value": 1.25
+          "value": 1.4
         }
       ]
     },
     {
-      "id": "grand_blade",
-      "name": "대형 검",
+      "id": "knight_sword",
+      "name": "기사의 검",
       "slot": "weapon",
+      "weaponType": "sword",
       "icon": "sword",
-      "w": 2,
+      "w": 1,
       "h": 3,
-      "maxSockets": 5,
+      "maxSockets": 4,
       "stats": [
         {
           "stat": "minDamage",
-          "value": 7
+          "value": 8
         },
         {
           "stat": "maxDamage",
@@ -89,7 +69,271 @@
         },
         {
           "stat": "attackSpeed",
+          "value": 1.35
+        }
+      ]
+    },
+    {
+      "id": "claymore",
+      "name": "클레이모어",
+      "slot": "weapon",
+      "weaponType": "greatsword",
+      "icon": "greatsword",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 4,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 8
+        },
+        {
+          "stat": "maxDamage",
+          "value": 17
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.1
+        }
+      ]
+    },
+    {
+      "id": "grand_blade",
+      "name": "대형 검",
+      "slot": "weapon",
+      "weaponType": "greatsword",
+      "icon": "greatsword",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 5,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 10
+        },
+        {
+          "stat": "maxDamage",
+          "value": 20
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "flanged_mace",
+      "name": "날 선 철퇴",
+      "slot": "weapon",
+      "weaponType": "hammer",
+      "icon": "mace",
+      "w": 1,
+      "h": 3,
+      "maxSockets": 3,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 9
+        },
+        {
+          "stat": "maxDamage",
+          "value": 15
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.1
+        }
+      ]
+    },
+    {
+      "id": "war_axe",
+      "name": "전투 망치",
+      "slot": "weapon",
+      "weaponType": "hammer",
+      "icon": "mace",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 4,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 10
+        },
+        {
+          "stat": "maxDamage",
+          "value": 19
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.0
+        }
+      ]
+    },
+    {
+      "id": "maul",
+      "name": "대형 망치",
+      "slot": "weapon",
+      "weaponType": "hammer",
+      "icon": "mace",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 5,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 13
+        },
+        {
+          "stat": "maxDamage",
+          "value": 24
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 0.9
+        }
+      ]
+    },
+    {
+      "id": "short_spear",
+      "name": "짧은 창",
+      "slot": "weapon",
+      "weaponType": "spear",
+      "icon": "spear",
+      "w": 1,
+      "h": 3,
+      "maxSockets": 3,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 6
+        },
+        {
+          "stat": "maxDamage",
+          "value": 13
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.3
+        }
+      ]
+    },
+    {
+      "id": "pike",
+      "name": "장창",
+      "slot": "weapon",
+      "weaponType": "spear",
+      "icon": "spear",
+      "w": 1,
+      "h": 3,
+      "maxSockets": 4,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 8
+        },
+        {
+          "stat": "maxDamage",
+          "value": 15
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.2
+        }
+      ]
+    },
+    {
+      "id": "halberd",
+      "name": "미늘창",
+      "slot": "weapon",
+      "weaponType": "spear",
+      "icon": "spear",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 5,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 10
+        },
+        {
+          "stat": "maxDamage",
+          "value": 19
+        },
+        {
+          "stat": "attackSpeed",
           "value": 1.05
+        }
+      ]
+    },
+    {
+      "id": "short_bow",
+      "name": "짧은 활",
+      "slot": "weapon",
+      "weaponType": "bow",
+      "icon": "bow",
+      "w": 1,
+      "h": 3,
+      "maxSockets": 3,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 4
+        },
+        {
+          "stat": "maxDamage",
+          "value": 9
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.5
+        }
+      ]
+    },
+    {
+      "id": "long_bow",
+      "name": "장궁",
+      "slot": "weapon",
+      "weaponType": "bow",
+      "icon": "bow",
+      "w": 1,
+      "h": 3,
+      "maxSockets": 4,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 6
+        },
+        {
+          "stat": "maxDamage",
+          "value": 12
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.35
+        }
+      ]
+    },
+    {
+      "id": "war_bow",
+      "name": "전쟁 활",
+      "slot": "weapon",
+      "weaponType": "bow",
+      "icon": "bow",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 5,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 8
+        },
+        {
+          "stat": "maxDamage",
+          "value": 15
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.2
         }
       ]
     },
@@ -319,5 +563,57 @@
       "socketBonus": 1,
       "rwFloor": 0.6
     }
-  ]
+  ],
+  "weaponTypes": {
+    "greatsword": {
+      "name": "대검",
+      "twoHanded": true,
+      "tag": "melee",
+      "mains": {
+        "gs_whirl": 34,
+        "cleave": 38,
+        "sweep": 28
+      }
+    },
+    "hammer": {
+      "name": "망치",
+      "twoHanded": true,
+      "tag": "melee",
+      "mains": {
+        "smash": 38,
+        "quake_line": 30,
+        "shockwave": 32
+      }
+    },
+    "spear": {
+      "name": "창",
+      "twoHanded": true,
+      "tag": "melee",
+      "mains": {
+        "pierce": 36,
+        "triple_thrust": 32,
+        "spear_sweep": 32
+      }
+    },
+    "sword": {
+      "name": "검과 방패",
+      "twoHanded": false,
+      "tag": "melee",
+      "mains": {
+        "bash": 36,
+        "shield_bash": 30,
+        "rend": 34
+      }
+    },
+    "bow": {
+      "name": "활",
+      "twoHanded": true,
+      "tag": "ranged",
+      "mains": {
+        "rapid_shot": 38,
+        "pierce_arrow": 32,
+        "spread_shot": 30
+      }
+    }
+  }
 }

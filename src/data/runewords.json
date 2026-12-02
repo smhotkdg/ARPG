@@ -1,48 +1,314 @@
 {
-  "_comment": "룬워드. effects의 value는 [최소, 최대] 범위이고 룬워드가 완성될 때 굴린다(우수·정교 베이스는 하한 상승: items.json qualities.rwFloor). 기존 아이템은 id로 식별하므로 룬 조합이 바뀌어도 이미 완성된 것은 유효.",
+  "_comment": "룬워드. effects의 value는 [최소, 최대] 범위이고 룬워드가 완성될 때 굴린다(우수·정교 베이스는 하한 상승: items.json qualities.rwFloor). 기존 아이템은 id로 식별하므로 룬 조합이 바뀌어도 이미 완성된 것은 유효. v0.6.0: 불씨(근접 적중만)·태양창(주력 스킬 적중)·겨울의 문·황혼의 왕(주력 스킬 피해)·새벽을 스킬 계열로 조정.",
   "runewords": [
     {
-      "id": "ember", "name": "불씨", "slot": "weapon", "sockets": 2, "runes": ["kenaz", "raidho"],
-      "effects": [{ "stat": "fireExplodeChance", "value": [8, 14] }, { "stat": "moveSpeedPct", "value": [8, 12] }],
-      "description": "타격 시 확률로 주변에 화염 폭발"
+      "id": "ember",
+      "name": "불씨",
+      "slot": "weapon",
+      "sockets": 2,
+      "runes": [
+        "kenaz",
+        "raidho"
+      ],
+      "effects": [
+        {
+          "stat": "fireExplodeChance",
+          "value": [
+            8,
+            14
+          ]
+        },
+        {
+          "stat": "moveSpeedPct",
+          "value": [
+            8,
+            12
+          ]
+        }
+      ],
+      "description": "근접 공격 적중 시 확률로 주변에 화염 폭발"
     },
     {
-      "id": "merchants_blessing", "name": "상인의 축복", "slot": "helm", "sockets": 3, "runes": ["fehu", "gebo", "wunjo"],
-      "effects": [{ "stat": "goldFind", "value": [50, 70] }, { "stat": "magicFind", "value": [50, 70] }],
+      "id": "merchants_blessing",
+      "name": "상인의 축복",
+      "slot": "helm",
+      "sockets": 3,
+      "runes": [
+        "fehu",
+        "gebo",
+        "wunjo"
+      ],
+      "effects": [
+        {
+          "stat": "goldFind",
+          "value": [
+            50,
+            70
+          ]
+        },
+        {
+          "stat": "magicFind",
+          "value": [
+            50,
+            70
+          ]
+        }
+      ],
       "description": "부와 행운이 따른다"
     },
     {
-      "id": "crown_of_thorns", "name": "가시 왕관", "slot": "shield", "sockets": 3, "runes": ["thurisaz", "uruz", "thurisaz"],
-      "effects": [{ "stat": "reflectPct", "value": [32, 45] }, { "stat": "maxHp", "value": [30, 50] }],
+      "id": "crown_of_thorns",
+      "name": "가시 왕관",
+      "slot": "shield",
+      "sockets": 3,
+      "runes": [
+        "thurisaz",
+        "uruz",
+        "thurisaz"
+      ],
+      "effects": [
+        {
+          "stat": "reflectPct",
+          "value": [
+            32,
+            45
+          ]
+        },
+        {
+          "stat": "maxHp",
+          "value": [
+            30,
+            50
+          ]
+        }
+      ],
       "description": "때리는 자가 피를 흘린다"
     },
     {
-      "id": "frost_oath", "name": "서리 맹세", "slot": "armor", "sockets": 3, "runes": ["isa", "algiz", "isa"],
-      "legacyRunes": ["isa", "wunjo", "isa"],
+      "id": "frost_oath",
+      "name": "서리 맹세",
+      "slot": "armor",
+      "sockets": 3,
+      "runes": [
+        "isa",
+        "algiz",
+        "isa"
+      ],
+      "legacyRunes": [
+        "isa",
+        "wunjo",
+        "isa"
+      ],
       "_note": "v0.4.0: 원안(이사-알기즈-이사) 복원. v0.3.0 이전에 이사-운조-이사로 완성한 아이템은 id로 식별되어 그대로 유효.",
-      "effects": [{ "stat": "freezeOnHitChance", "value": [12, 18] }, { "stat": "coldRes", "value": [25, 35] }, { "stat": "allRes", "value": [5, 10] }],
+      "effects": [
+        {
+          "stat": "freezeOnHitChance",
+          "value": [
+            12,
+            18
+          ]
+        },
+        {
+          "stat": "coldRes",
+          "value": [
+            25,
+            35
+          ]
+        },
+        {
+          "stat": "allRes",
+          "value": [
+            5,
+            10
+          ]
+        }
+      ],
       "description": "피격 시 확률로 주변을 얼린다"
     },
     {
-      "id": "winters_gate", "name": "겨울의 문", "slot": "weapon", "sockets": 4, "runes": ["hagalaz", "naudiz", "isa", "jera"],
-      "effects": [{ "stat": "hailstormOnKill", "value": [20, 30] }, { "stat": "coldDamage", "value": [10, 16] }, { "stat": "manaOnKill", "value": [3, 6] }],
-      "description": "처치 시 확률로 우박 폭풍이 쏟아진다"
-    },
-    {
-      "id": "sunspear", "name": "태양창", "slot": "weapon", "sockets": 4, "runes": ["sowilo", "tiwaz", "kenaz", "sowilo"],
-      "effects": [{ "stat": "lightLanceChance", "value": [15, 25] }, { "stat": "undeadDamagePct", "value": [30, 50] }, { "stat": "critChance", "value": [5, 10] }],
-      "description": "타격 시 확률로 적을 꿰뚫는 빛의 창"
-    },
-    {
-      "id": "dawn", "name": "새벽", "slot": "armor", "sockets": 4, "runes": ["dagaz", "sowilo", "ehwaz", "mannaz"],
-      "effects": [{ "stat": "cooldownReduction", "value": [18, 22] }, { "stat": "healAura", "value": [3, 5] }, { "stat": "maxHp", "value": [40, 60] }],
-      "description": "재사용 대기시간 감소, 주변을 비추는 회복 오라"
-    },
-    {
-      "id": "twilight_king", "name": "황혼의 왕", "slot": "weapon", "sockets": 5, "runes": ["othala", "tiwaz", "ingwaz", "dagaz", "hagalaz"],
+      "id": "winters_gate",
+      "name": "겨울의 문",
+      "slot": "weapon",
+      "sockets": 4,
+      "runes": [
+        "hagalaz",
+        "naudiz",
+        "isa",
+        "jera"
+      ],
       "effects": [
-        { "stat": "damagePct", "value": [70, 100] }, { "stat": "skillDamagePct", "value": [30, 45] }, { "stat": "critChance", "value": [10, 15] },
-        { "stat": "cooldownReduction", "value": [12, 18] }, { "stat": "itemQuantity", "value": [20, 35] }, { "stat": "hailstormOnKill", "value": [15, 25] }
+        {
+          "stat": "hailstormOnKill",
+          "value": [
+            20,
+            30
+          ]
+        },
+        {
+          "stat": "coldDamage",
+          "value": [
+            10,
+            16
+          ]
+        },
+        {
+          "stat": "manaOnKill",
+          "value": [
+            3,
+            6
+          ]
+        },
+        {
+          "stat": "mainSkillDamagePct",
+          "value": [
+            10,
+            18
+          ]
+        }
+      ],
+      "description": "처치 시 확률로 우박 폭풍이 쏟아진다. 주력 스킬 강화"
+    },
+    {
+      "id": "sunspear",
+      "name": "태양창",
+      "slot": "weapon",
+      "sockets": 4,
+      "runes": [
+        "sowilo",
+        "tiwaz",
+        "kenaz",
+        "sowilo"
+      ],
+      "effects": [
+        {
+          "stat": "lightLanceChance",
+          "value": [
+            15,
+            25
+          ]
+        },
+        {
+          "stat": "undeadDamagePct",
+          "value": [
+            30,
+            50
+          ]
+        },
+        {
+          "stat": "critChance",
+          "value": [
+            5,
+            10
+          ]
+        },
+        {
+          "stat": "mainSkillDamagePct",
+          "value": [
+            15,
+            25
+          ]
+        }
+      ],
+      "description": "주력 스킬 적중 시 확률로 적을 꿰뚫는 빛의 창"
+    },
+    {
+      "id": "dawn",
+      "name": "새벽",
+      "slot": "armor",
+      "sockets": 4,
+      "runes": [
+        "dagaz",
+        "sowilo",
+        "ehwaz",
+        "mannaz"
+      ],
+      "effects": [
+        {
+          "stat": "cooldownReduction",
+          "value": [
+            18,
+            22
+          ]
+        },
+        {
+          "stat": "healAura",
+          "value": [
+            3,
+            5
+          ]
+        },
+        {
+          "stat": "maxHp",
+          "value": [
+            40,
+            60
+          ]
+        }
+      ],
+      "description": "스킬 재사용 대기시간 감소, 주변을 비추는 회복 오라"
+    },
+    {
+      "id": "twilight_king",
+      "name": "황혼의 왕",
+      "slot": "weapon",
+      "sockets": 5,
+      "runes": [
+        "othala",
+        "tiwaz",
+        "ingwaz",
+        "dagaz",
+        "hagalaz"
+      ],
+      "effects": [
+        {
+          "stat": "damagePct",
+          "value": [
+            70,
+            100
+          ]
+        },
+        {
+          "stat": "skillDamagePct",
+          "value": [
+            25,
+            35
+          ]
+        },
+        {
+          "stat": "critChance",
+          "value": [
+            10,
+            15
+          ]
+        },
+        {
+          "stat": "cooldownReduction",
+          "value": [
+            12,
+            18
+          ]
+        },
+        {
+          "stat": "itemQuantity",
+          "value": [
+            20,
+            35
+          ]
+        },
+        {
+          "stat": "hailstormOnKill",
+          "value": [
+            15,
+            25
+          ]
+        },
+        {
+          "stat": "mainSkillDamagePct",
+          "value": [
+            30,
+            45
+          ]
+        }
       ],
       "description": "최종 목표. 황혼 끝에 서는 왕의 검"
     }

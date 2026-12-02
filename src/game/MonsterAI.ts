@@ -8,7 +8,7 @@ import type { World } from './World';
 import { updateBoss } from './BossAI';
 
 export function updateMonster(w: World, m: Monster, dt: number) {
-  if (w.time < m.frozenUntil) return;
+  if (w.time < m.frozenUntil || w.time < m.stunUntil) return;
   const p = w.player;
   const slowMul = w.time < m.slowUntil ? 0.55 : 1;
   m.attackCd -= dt * slowMul;
@@ -20,6 +20,8 @@ export function updateMonster(w: World, m: Monster, dt: number) {
   }
   if (p.dead) { wander(w, m, dt); return; }
 
+  // 도발: 원거리도 활을 내리고 달려든다 (근접 후려치기)
+  if (w.time < m.tauntUntil && m.def.behavior === 'ranged') { taunted(w, m, dt, d, slowMul); return; }
   switch (m.def.behavior) {
     case 'melee': case 'swarm': melee(w, m, dt, d, slowMul); break;
     case 'ranged': ranged(w, m, dt, d, slowMul); break;
@@ -132,6 +134,12 @@ function ranged(w: World, m: Monster, dt: number, d: number, slowMul: number) {
   } else {
     w.steerTowards(m, p, m.speed * slowMul, dt);
   }
+}
+function taunted(w: World, m: Monster, dt: number, d: number, slowMul: number) {
+  const p = w.player; const reach = (m.def.panicRange ?? 1.2);
+  if (m.windup > 0) { ranged(w, m, dt, d, slowMul); return; }
+  if (d <= reach) { faceTo(m, p.x, p.y); if (m.attackCd <= 0) startWindup(m, 'bash', m.def.meleeWindup ?? 0.35); return; }
+  w.steerTowards(m, p, m.speed * slowMul, dt);
 }
 function startWindup(m: Monster, kind: 'shot' | 'bash', t: number) {
   m.windupKind = kind;

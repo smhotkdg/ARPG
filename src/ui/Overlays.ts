@@ -3,10 +3,10 @@ import { getRune, getSkill } from '../core/data';
 import { RARITY_NAMES } from '../core/items';
 import type { HaulSummary } from '../core/extraction';
 import { RARITY_CSS } from '../view/textures';
-import type { SkillChoice } from '../core/progression';
-import { describeSkill } from '../core/skills';
-import { el, uiRoot } from './dom';
-import { SKILL_COLOR, SKILL_GLYPH } from './Hud';
+import { choiceInfo, type Choice, type ChoiceCategory } from '../core/progression';
+import { cardCount, describeSkill, type CardStacks } from '../core/skills';
+import { clear, el, uiRoot } from './dom';
+import { skillGlyph } from './Hud';
 
 function overlay(cls = '') {
   return el('div', `overlay ${cls}`, uiRoot());
@@ -40,30 +40,91 @@ function guardChoices(o: HTMLElement) {
   };
 }
 
-export function showLevelUp(level: number, choices: SkillChoice[], onPick: (id: string) => void) {
+const TAG_NAMES = { melee: '근접', ranged: '원거리(활)', common: '공용' } as const;
+const CAT_NAMES: Record<ChoiceCategory, string> = { mainCard: '주력 강화', ownedCard: '스킬 강화', newSkill: '새 스킬', passive: '패시브' };
+
+export interface LevelUpOpts {
+  cards: CardStacks;
+  slots: (string | null)[];
+  refreshesLeft: number;
+  onRefresh: () => Choice[] | null;          // 새로고침 (남은 횟수가 없으면 null)
+  onPick: (c: Choice, replaceSlot?: number) => void;
+}
+
+/** 레벨업 3지선다. 새로고침 · 슬롯 교체(교체할 슬롯 고르기) 포함. 0.9초 잠금 규칙 동일 */
+export function showLevelUp(level: number, first: Choice[], opts: LevelUpOpts) {
   const o = overlay('levelup');
   el('h1', '', o, `레벨 ${level}`);
-  el('div', 'hint', o, '스킬 하나를 선택하세요 (가진 스킬은 강화 +1)').style.marginBottom = '16px';
+  const sub = el('div', 'hint', o, '하나를 선택하세요');
+  sub.style.marginBottom = '14px';
   const row = el('div', 'choice-row', o);
-  const g = guardChoices(o);
-  choices.forEach((c, i) => {
-    const def = getSkill(c.skillId);
-    const card = el('div', 'choice', row);
-    const icon = el('div', 'icon', card, SKILL_GLYPH[c.skillId] ?? '?');
-    icon.style.background = `radial-gradient(circle at 50% 35%, ${SKILL_COLOR[c.skillId]}, #1a1418 85%)`;
-    el('div', 'title', card, def.name);
-    el('div', 'tag', card, `${def.type === 'passive' ? '패시브' : '액티브'} · ${c.isUpgrade ? `강화 → ${c.nextRank}단계` : '새 스킬'}`);
-    el('div', 'desc', card, describeSkill(c.skillId, c.nextRank));
-    if (def.type === 'active') el('div', 'hint', card, `마나 ${def.mana} · 재사용 ${def.cooldown}s`);
-    el('div', 'hint', card, `[${i + 1}]`);
-    g.bind(card, () => { cleanup(); onPick(c.skillId); });
-  });
-  const onKey = (e: KeyboardEvent) => {
+  const foot = el('div', 'lv-foot', o);
+  let g = guardChoices(o);
+  let refreshes = opts.refreshesLeft;
+  let choices = first;
+  let onKey: (e: KeyboardEvent) => void = () => {};
+  const cleanup = () => { g.dispose(); window.removeEventListener('keydown', onKey); o.remove(); };
+
+  const renderChoices = () => {
+    clear(row); clear(foot);
+    sub.textContent = '하나를 선택하세요';
+    choices.forEach((c, i) => {
+      const { skillId, card } = choiceInfo(c);
+      const def = getSkill(skillId);
+      const el2 = el('div', `choice cat-${c.type} ${card?.kind === 'variant' ? 'variant' : ''}`, row);
+      const icon = el('div', 'icon', el2, skillGlyph(skillId));
+      icon.style.background = `radial-gradient(circle at 50% 35%, ${def.color ?? '#888'}, #1a1418 85%)`;
+      el('div', 'cat', el2, CAT_NAMES[c.type] + (c.type === 'newSkill' && c.replace ? ' · 슬롯 교체' : ''));
+      el('div', 'title', el2, card ? `${def.name}` : def.name);
+      if (card) {
+        el('div', 'card-name', el2, card.kind === 'variant' ? `◆ ${card.name} <span class="hint">(변형 · 택1)</span>` : `${card.name} <span class="hint">${(opts.cards[card.id] ?? 0) + 1}/${card.max ?? 3}</span>`);
+        el('div', 'desc', el2, card.text);
+      } else {
+        el('div', 'tag', el2, `${def.kind === 'passive' ? '패시브' : '액티브'} · ${TAG_NAMES[def.tag]}`);
+        el('div', 'desc', el2, describeSkill(skillId, opts.cards));
+        if (def.kind === 'active') el('div', 'hint', el2, `마나 ${def.mana} · 재사용 ${def.cooldown}s`);
+      }
+      el('div', 'hint', el2, `[${i + 1}]`);
+      g.bind(el2, () => pick(c));
+    });
+    const rb = el('button', 'btn small refresh', foot, `↻ 새로고침 (남은 ${refreshes})`);
+    rb.disabled = refreshes <= 0;
+    g.bind(rb, () => {
+      if (refreshes <= 0) return;
+      const next = opts.onRefresh();
+      if (!next) return;
+      refreshes--; choices = next;
+      g.dispose(); g = guardChoices(o); renderChoices();
+    });
+  };
+  const pick = (c: Choice) => {
+    if (c.type === 'newSkill' && c.replace) return renderReplace(c);
+    cleanup(); opts.onPick(c);
+  };
+  /** 슬롯 교체: 교체할 슬롯 선택 (교체된 스킬의 카드는 사라진다) */
+  const renderReplace = (c: Choice) => {
+    clear(row); clear(foot);
+    sub.innerHTML = `<b>${getSkill((c as { skillId: string }).skillId).name}</b>을(를) 넣을 슬롯을 고르세요 — <span style="color:#ff8080">교체된 스킬과 그 강화 카드는 사라집니다</span>`;
+    opts.slots.forEach((id, i) => {
+      if (!id) return;
+      const def = getSkill(id);
+      const n = cardCount(id, opts.cards);
+      const b = el('div', 'choice small slot-pick', row);
+      const icon = el('div', 'icon', b, skillGlyph(id));
+      icon.style.background = `radial-gradient(circle at 50% 35%, ${def.color ?? '#888'}, #1a1418 85%)`;
+      el('div', 'title', b, def.name);
+      el('div', 'tag', b, `슬롯 ${i + 1} · 카드 ${n}장`);
+      g.bind(b, () => { cleanup(); opts.onPick(c, i); });
+    });
+    const back = el('button', 'btn small', foot, '← 다른 카드 고르기');
+    g.bind(back, () => renderChoices());
+  };
+  onKey = (e: KeyboardEvent) => {
     if (e.repeat || !g.isArmed()) return;
-    const i = Number(e.key) - 1; if (choices[i]) { cleanup(); onPick(choices[i].skillId); }
+    const i = Number(e.key) - 1; if (choices[i] && row.querySelector('.slot-pick') === null) pick(choices[i]);
   };
   window.addEventListener('keydown', onKey);
-  const cleanup = () => { g.dispose(); window.removeEventListener('keydown', onKey); o.remove(); };
+  renderChoices();
   return o;
 }
 

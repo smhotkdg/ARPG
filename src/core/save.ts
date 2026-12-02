@@ -1,6 +1,8 @@
 // 계정 영구 저장 (localStorage). v2: 타르코프식 탈출 구조 — 창고(장비 그리드)·은행 골드·안전 주머니·반입 장비.
 // 룬 창고 · 룬워드 도감 · 고문서 힌트 진행도도 여기에 있다.
-import { ECONOMY, RUNEWORDS, getRune, runeByOrder } from './data';
+import { ECONOMY, RUNEWORDS, getBase, getRune, getUnique, runeByOrder } from './data';
+import { rollMainSkill } from './weapons';
+import { rng as globalRng } from './rng';
 import { Inventory, gridFromData, gridToData, type GridData } from './inventory';
 import { deserializeItem, runeImplemented, serializeItem, type StoredItem } from './items';
 import { rollRunewordValues } from './runewords';
@@ -87,9 +89,15 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
     const it = s.loadout?.[slot];
     if (it) p.loadout[slot] = deserializeItem(it) as EquipItem;
   }
-  // v0.4.0 이전 룬워드 아이템: 수치 범위가 생겼으므로 한 번 굴려 준다
   for (const it of [...SLOTS.map((sl) => p.loadout[sl]), ...p.stash.items()]) {
-    if (it && it.kind === 'equip' && it.runeword && !it.rwRolls) rollRunewordValues(it);
+    if (!it || it.kind !== 'equip') continue;
+    // v0.4.0 이전 룬워드 아이템: 수치 범위가 생겼으므로 한 번 굴려 준다
+    if (it.runeword && !it.rwRolls) rollRunewordValues(it);
+    // v0.6.0: 무기에 주력 스킬 부여 (무기 종류는 베이스 기준), 이름이 바뀐 베이스·유니크 정리
+    const base = getBase(it.baseId);
+    if (base.weaponType && !it.mainSkill) it.mainSkill = rollMainSkill(globalRng, base.weaponType);
+    if (it.uniqueId) it.name = getUnique(it.uniqueId).name;
+    else if (it.rarity === 'normal' && !it.runeword) it.name = base.name;
   }
   // 저장된 자리에 못 놓은 아이템은 창고 빈자리에 다시 넣는다 (창고를 줄이지 않는 한 생기지 않음)
   for (const it of [...stash.overflow, ...safe.overflow]) storeItem(p, it);

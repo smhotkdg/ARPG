@@ -1,5 +1,5 @@
 // 스탯 계산은 이 모듈에서만 처리한다. (Phaser 비의존 — 단위 테스트 대상)
-import { getBase, getQuality, getRune, getRuneword, getUnique, SKILL_CONFIG } from './data';
+import { getBase, getQuality, getRune, getRuneword, getUnique, SKILL_CONFIG, WEAPON_TYPES } from './data';
 import type { Effect, EquipItem, Equipment, Slot, StatKey } from './types';
 import { activeResonances } from './resonance';
 import { SLOTS } from './types';
@@ -21,7 +21,7 @@ export interface Stats {
   // v0.4.0
   frostShardOnKill: number; lowHpDamagePct: number; manaOnKill: number; damageReductionPct: number; uniqueFind: number;
   undeadDamagePct: number; xpPct: number; itemQuantity: number; cooldownReduction: number; skillDamagePct: number;
-  hailstormOnKill: number; lightLanceChance: number; healAura: number;
+  hailstormOnKill: number; lightLanceChance: number; healAura: number; mainSkillDamagePct: number;
   resonances: string[];   // 활성 룬 공명 id
 }
 
@@ -72,9 +72,11 @@ export function computeStats(input: StatInput): Stats {
   const { level, equipment } = input;
   const weapon = equipment.weapon ?? null;
   const all: Effect[] = [];
+  const twoHanded = !!weapon && !!getBase(weapon.baseId).weaponType && WEAPON_TYPES[getBase(weapon.baseId).weaponType!].twoHanded;
   for (const slot of SLOTS) {
     const it = equipment[slot];
     if (!it) continue;
+    if (slot === 'shield' && twoHanded) continue;   // 양손 무기면 방패 무효
     for (const e of itemEffects(it)) {
       if (slot === 'weapon' && WEAPON_BASE_KEYS.includes(e.stat)) continue;
       all.push(e);
@@ -121,6 +123,7 @@ export function computeStats(input: StatInput): Stats {
     undeadDamagePct: v('undeadDamagePct'), xpPct: v('xpPct'), itemQuantity: v('itemQuantity'),
     cooldownReduction: Math.min(CAPS.cooldownReduction, v('cooldownReduction')), skillDamagePct: v('skillDamagePct'),
     hailstormOnKill: Math.min(100, v('hailstormOnKill')), lightLanceChance: Math.min(100, v('lightLanceChance')), healAura: v('healAura'),
+    mainSkillDamagePct: v('mainSkillDamagePct'),
     resonances: res.map((r) => r.id),
   };
 }
@@ -148,7 +151,7 @@ export const COMPARE_KEYS: { key: keyof Stats; label: string; fmt?: (n: number) 
   { key: 'lowHpDamagePct', label: '위기 시 피해%' }, { key: 'manaOnKill', label: '처치 시 마나' },
   { key: 'uniqueFind', label: '유니크 발견%' }, { key: 'itemQuantity', label: '아이템 수량%' }, { key: 'xpPct', label: '경험치%' },
   { key: 'frostShardOnKill', label: '처치 냉기 파편%' }, { key: 'hailstormOnKill', label: '처치 우박 폭풍%' },
-  { key: 'lightLanceChance', label: '빛의 창%' },
+  { key: 'lightLanceChance', label: '빛의 창%' }, { key: 'mainSkillDamagePct', label: '주력 스킬 피해%' },
 ];
 
 export function diffStats(before: Stats, after: Stats) {
@@ -184,7 +187,7 @@ export const STAT_LABELS: Record<StatKey, (v: number) => string> = {
   uniqueFind: (v) => `유니크 발견 +${v}%`, allRes: (v) => `모든 저항 +${v}%`, undeadDamagePct: (v) => `언데드에게 피해 +${v}%`,
   hpRegenPct: (v) => `체력 재생 +${v}%`, xpPct: (v) => `경험치 +${v}%`, itemQuantity: (v) => `아이템 드랍 수량 +${v}%`,
   cooldownReduction: (v) => `재사용 대기시간 -${v}%`, skillDamagePct: (v) => `스킬 피해 +${v}%`,
-  hailstormOnKill: (v) => `처치 시 ${v}% 우박 폭풍`, lightLanceChance: (v) => `타격 시 ${v}% 빛의 창`, healAura: (v) => `회복 오라: 체력 +${v}/s`,
+  hailstormOnKill: (v) => `처치 시 ${v}% 우박 폭풍`, lightLanceChance: (v) => `타격 시 ${v}% 빛의 창`, healAura: (v) => `회복 오라: 체력 +${v}/s`, mainSkillDamagePct: (v) => `주력 스킬 피해 +${v}%`,
 };
 const sign = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
 export function describeEffect(e: Effect) { return STAT_LABELS[e.stat](e.value); }

@@ -288,3 +288,29 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .tt-res { font-size: 12px; color: #9a8ab8; margin-top: 2px; }
 .tt-res.on { color: #d0b0ff; text-shadow: 0 0 6px rgba(180,130,255,.7); }
 .town-titlebadge { color: #ffe08a; font-weight: normal; }
+.equip-slot.disabled { background: repeating-linear-gradient(45deg, rgba(0,0,0,.6), rgba(0,0,0,.6) 6px, rgba(40,30,20,.6) 6px, rgba(40,30,20,.6) 12px); }
+
+/* v0.6.0 레벨업 카드 */
+.choice .cat { font-size: 11px; letter-spacing: 1px; color: var(--muted); }
+.choice.cat-mainCard .cat { color: #ffd070; }
+.choice.cat-ownedCard .cat { color: #9fe39f; }
+.choice.cat-newSkill .cat { color: #8fd0ff; }
+.choice.cat-passive .cat { color: #d0a0ff; }
+.choice.cat-mainCard { border-color: #7a6020; }
+.choice.variant { box-shadow: inset 0 0 18px rgba(200,140,255,.18); }
+.choice .card-name { font-size: 14px; color: #f0e0b0; }
+.lv-foot { margin-top: 14px; display: flex; gap: 10px; justify-content: center; }
+.choice.slot-pick { width: 150px; }
+.skill-slot.locked { filter: grayscale(1) brightness(.55); }
+.skill-slot .sk-lock { position: absolute; right: 2px; top: 2px; font-size: 12px; }
+.skill-slot .sk-charges { position: absolute; left: 3px; top: 1px; font-size: 11px; color: #ffe08a; text-shadow: 0 0 3px #000; }
+.inactive-cards { font-size: 11px; color: #c8b080; text-align: center; min-height: 0; }
+
+.tt-main { font-size: 13px; color: #ffd890; margin-top: 2px; }
+.tt-main b { color: #ffe8b0; }
+.tt-main-desc { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.tt-mod.skillmod { color: #c8a0ff; }
+.tt-swap { margin-top: 6px; padding-top: 4px; border-top: 1px solid #3a3022; font-size: 12px; }
+/* 좌클릭 슬롯: 주력 스킬 이름 + 키 라벨 (겹치지 않게 키는 위쪽) */
+.lmb .sk-key { top: 1px; bottom: auto; font-size: 9px; color: #f0d890; }
+.lmb .sk-name { font-size: 9.5px; white-space: nowrap; overflow: hidden; }

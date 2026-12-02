@@ -8,6 +8,9 @@ import { runeImplemented } from '../core/items';
 import { ItemBoard } from '../ui/ItemBoard';
 import { Inventory } from '../core/inventory';
 import { codexCount, codexTotal } from '../core/resonance';
+import { mainRerollCost, rerollMainSkill } from '../core/blacksmith';
+import { weaponTypeOf } from '../core/weapons';
+import { getSkill as getSkillDef } from '../core/data';
 import { BLACKSMITH, canPunch, dismantle, dismantleRecoverCount, expandStash, punchSocket, qualityUpgradeInfo, reroll, rerollCost, socketPunchCost, stashExpandCost, upgradeQuality, type SmithResult } from '../core/blacksmith';
 import { itemColorKey, itemDisplayName, maxSocketsFor } from '../core/items';
 import { getQuality } from '../core/data';
@@ -103,7 +106,7 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.5.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.6.0</small>');
     const st = profile.stats;
     el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 깊이 ${st.maxDepth} · 도감 ${codexCount(profile)}/${codexTotal()}`);
 
@@ -241,6 +244,11 @@ export class TownScene extends Phaser.Scene {
       const have = rc.rune ? profile.runeStorage[rc.rune] ?? 0 : 0;
       act('재련 (수치 다시 굴림)', rc.rune ? `${rc.gold} 골드 + ${getRune(rc.rune).glyph} ${getRune(rc.rune).name} 룬 ${rc.runeCount}개 (보유 ${have})` : '',
         !it.runeword ? '룬워드 아이템만' : have < rc.runeCount ? `${getRune(rc.rune!).name} 룬이 필요합니다` : gold(rc.gold), () => reroll(profile, it, rng));
+    }
+    if (it) {
+      const mc = mainRerollCost(it);
+      act('주력 스킬 재굴림', it.mainSkill ? `${mc} 골드 · 지금: ${getSkillDef(it.mainSkill).name} → 같은 무기 종류의 다른 주력` : '',
+        weaponTypeOf(it) ? gold(mc) : '무기만', () => rerollMainSkill(profile, it, rng));
     }
     const ec = stashExpandCost(profile);
     act('창고 확장', ec !== null ? `${ec} 골드 · 창고 ${profile.stash.cols}×${profile.stash.rows} → ×${profile.stash.rows + BLACKSMITH.stashExpand.rowsPerPurchase}` : '',

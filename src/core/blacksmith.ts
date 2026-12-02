@@ -2,6 +2,7 @@
 import blacksmithJson from '../data/blacksmith.json';
 import { getBase, getRuneword, QUALITIES } from './data';
 import { maxSocketsFor } from './items';
+import { rollMainSkill, weaponTypeOf } from './weapons';
 import { rollRunewordValues } from './runewords';
 import { addRunes, takeRune, type Profile } from './save';
 import type { Rng } from './rng';
@@ -13,6 +14,7 @@ export const BLACKSMITH = blacksmithJson as unknown as {
   dismantle: { cost: number; recoverRatio: number; minRunes: number };
   reroll: { cost: number; runeCost: number };
   stashExpand: { baseCost: number; growth: number; rowsPerPurchase: number; maxPurchases: number };
+  mainReroll: { baseCost: number; growth: number };
 };
 
 export type SmithResult = { ok: true; msg: string; success?: boolean; runes?: string[] } | { ok: false; reason: string };
@@ -105,4 +107,19 @@ export function expandStash(p: Profile): SmithResult {
   p.stashUpgrades++;
   p.stash.resize(p.stash.cols, p.stash.rows + BLACKSMITH.stashExpand.rowsPerPurchase);
   return { ok: true, msg: `창고 ${p.stash.cols}×${p.stash.rows}` };
+}
+
+// ---------- 주력 스킬 재굴림 ----------
+export function mainRerollCost(item: EquipItem) {
+  const c = BLACKSMITH.mainReroll;
+  return Math.round(c.baseCost * Math.pow(c.growth, item.mainRerolls ?? 0));
+}
+export function rerollMainSkill(p: Profile, item: EquipItem, rng: Rng): SmithResult {
+  const t = weaponTypeOf(item);
+  if (!t) return fail('무기만 주력 스킬을 다시 굴릴 수 있습니다');
+  const cost = mainRerollCost(item);
+  if (!pay(p, cost)) return fail(`골드가 부족합니다 (${cost})`);
+  item.mainSkill = rollMainSkill(rng, t, item.mainSkill);
+  item.mainRerolls = (item.mainRerolls ?? 0) + 1;
+  return { ok: true, msg: '주력 스킬이 바뀌었습니다' };
 }

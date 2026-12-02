@@ -1,6 +1,6 @@
 {
   "uniques": [
-    { "id": "gravekeeper_axe", "name": "묘지기의 도끼", "base": "war_axe",
+    { "id": "gravekeeper_axe", "name": "묘지기의 망치", "base": "war_axe",
       "effects": [{ "stat": "damagePct", "value": 45 }, { "stat": "coldDamage", "value": 10 }, { "stat": "slowOnHit", "value": 1 }, { "stat": "lifeOnKill", "value": 5 }],
       "flavor": "흙을 덮는 손이 칼날을 쥐었다." },
     { "id": "crownless_king", "name": "왕관 없는 왕", "base": "great_helm",

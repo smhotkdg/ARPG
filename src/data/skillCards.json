@@ -1,0 +1,2121 @@
+{
+  "_comment": "스킬별 강화 카드. kind num: param에 mul(비율) 또는 add(고정)를 중첩(max까지). kind variant: 같은 group 안에서 하나만 — mod는 전투 동작 키, modParams는 그 수치, params는 스킬 수치 덮어쓰기.",
+  "cards": [
+    {
+      "id": "gs_whirl.dmg",
+      "skill": "gs_whirl",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "gs_whirl.spd",
+      "skill": "gs_whirl",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "gs_whirl.radius",
+      "skill": "gs_whirl",
+      "kind": "num",
+      "name": "넓은 회전",
+      "text": "범위 +20%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "gs_whirl.kb",
+      "skill": "gs_whirl",
+      "kind": "num",
+      "name": "원심력",
+      "text": "밀쳐내기 +40%",
+      "param": "knockback",
+      "max": 3,
+      "mul": 0.4
+    },
+    {
+      "id": "gs_whirl.pull",
+      "skill": "gs_whirl",
+      "kind": "variant",
+      "group": "gs_whirl.a",
+      "name": "소용돌이",
+      "text": "회전이 적을 중심으로 끌어당긴다",
+      "mod": "pull",
+      "modParams": {
+        "pull": 0.8
+      }
+    },
+    {
+      "id": "gs_whirl.bleed",
+      "skill": "gs_whirl",
+      "kind": "variant",
+      "group": "gs_whirl.a",
+      "name": "피의 회오리",
+      "text": "적중한 적에게 출혈 (3초, 초당 30%)",
+      "mod": "bleed",
+      "modParams": {
+        "bleed": 30,
+        "duration": 3
+      }
+    },
+    {
+      "id": "cleave.dmg",
+      "skill": "cleave",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "cleave.spd",
+      "skill": "cleave",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "cleave.radius",
+      "skill": "cleave",
+      "kind": "num",
+      "name": "긴 칼날",
+      "text": "사거리 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "cleave.angle",
+      "skill": "cleave",
+      "kind": "num",
+      "name": "크게 휘두르기",
+      "text": "부채꼴 각도 +20%",
+      "param": "angle",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "cleave.slow",
+      "skill": "cleave",
+      "kind": "variant",
+      "group": "cleave.a",
+      "name": "무거운 일격",
+      "text": "맞은 적 2초 둔화",
+      "mod": "slow",
+      "modParams": {
+        "duration": 2
+      }
+    },
+    {
+      "id": "cleave.exec",
+      "skill": "cleave",
+      "kind": "variant",
+      "group": "cleave.a",
+      "name": "마무리 일격",
+      "text": "체력 30% 이하 적에게 피해 +60%",
+      "mod": "lowHpBonus",
+      "modParams": {
+        "threshold": 30,
+        "bonus": 60
+      }
+    },
+    {
+      "id": "sweep.dmg",
+      "skill": "sweep",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "sweep.spd",
+      "skill": "sweep",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "sweep.radius",
+      "skill": "sweep",
+      "kind": "num",
+      "name": "넓은 궤적",
+      "text": "범위 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "sweep.kb",
+      "skill": "sweep",
+      "kind": "num",
+      "name": "거센 바람",
+      "text": "밀쳐내기 +40%",
+      "param": "knockback",
+      "max": 3,
+      "mul": 0.4
+    },
+    {
+      "id": "sweep.three",
+      "skill": "sweep",
+      "kind": "variant",
+      "group": "sweep.a",
+      "name": "세 번째 궤적",
+      "text": "한 번 더 휩쓴다 (3연타)",
+      "mod": "extraHit",
+      "params": {
+        "hits": 3
+      }
+    },
+    {
+      "id": "sweep.stun",
+      "skill": "sweep",
+      "kind": "variant",
+      "group": "sweep.a",
+      "name": "후려치기",
+      "text": "마지막 타격이 0.6초 기절",
+      "mod": "stunLast",
+      "modParams": {
+        "stun": 0.6
+      }
+    },
+    {
+      "id": "smash.dmg",
+      "skill": "smash",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "smash.spd",
+      "skill": "smash",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "smash.radius",
+      "skill": "smash",
+      "kind": "num",
+      "name": "큰 충격",
+      "text": "충격 범위 +20%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "smash.offset",
+      "skill": "smash",
+      "kind": "num",
+      "name": "긴 자루",
+      "text": "내려찍는 거리 +20%",
+      "param": "offset",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "smash.after",
+      "skill": "smash",
+      "kind": "variant",
+      "group": "smash.a",
+      "name": "여진",
+      "text": "0.35초 뒤 같은 자리에 50% 피해 여진",
+      "mod": "aftershock",
+      "modParams": {
+        "delay": 0.35,
+        "damage": 50
+      }
+    },
+    {
+      "id": "smash.stun",
+      "skill": "smash",
+      "kind": "variant",
+      "group": "smash.a",
+      "name": "두개골 깨기",
+      "text": "맞은 적 0.5초 기절",
+      "mod": "stun",
+      "modParams": {
+        "stun": 0.5
+      }
+    },
+    {
+      "id": "quake_line.dmg",
+      "skill": "quake_line",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "quake_line.spd",
+      "skill": "quake_line",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "quake_line.len",
+      "skill": "quake_line",
+      "kind": "num",
+      "name": "깊은 균열",
+      "text": "균열 길이 +20%",
+      "param": "length",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "quake_line.width",
+      "skill": "quake_line",
+      "kind": "num",
+      "name": "넓은 균열",
+      "text": "균열 폭 +25%",
+      "param": "width",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "quake_line.linger",
+      "skill": "quake_line",
+      "kind": "variant",
+      "group": "quake_line.a",
+      "name": "갈라진 땅",
+      "text": "균열이 2초간 남아 초당 25% 피해",
+      "mod": "lingering",
+      "modParams": {
+        "duration": 2,
+        "dps": 25
+      }
+    },
+    {
+      "id": "quake_line.three",
+      "skill": "quake_line",
+      "kind": "variant",
+      "group": "quake_line.a",
+      "name": "세 갈래",
+      "text": "균열이 세 갈래로 퍼진다 (갈래당 70% 피해)",
+      "mod": "threeWay",
+      "modParams": {
+        "damageMul": 0.7
+      }
+    },
+    {
+      "id": "shockwave.dmg",
+      "skill": "shockwave",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "shockwave.spd",
+      "skill": "shockwave",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "shockwave.radius",
+      "skill": "shockwave",
+      "kind": "num",
+      "name": "멀리 퍼지는 파동",
+      "text": "사거리 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "shockwave.angle",
+      "skill": "shockwave",
+      "kind": "num",
+      "name": "넓은 파동",
+      "text": "원뿔 각도 +25%",
+      "param": "angle",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "shockwave.up",
+      "skill": "shockwave",
+      "kind": "variant",
+      "group": "shockwave.a",
+      "name": "띄우기",
+      "text": "맞은 적을 띄워 0.4초 기절",
+      "mod": "stun",
+      "modParams": {
+        "stun": 0.4,
+        "knockup": 1
+      }
+    },
+    {
+      "id": "shockwave.slow",
+      "skill": "shockwave",
+      "kind": "variant",
+      "group": "shockwave.a",
+      "name": "진탕",
+      "text": "맞은 적 2.5초 둔화",
+      "mod": "slow",
+      "modParams": {
+        "duration": 2.5
+      }
+    },
+    {
+      "id": "pierce.dmg",
+      "skill": "pierce",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "pierce.spd",
+      "skill": "pierce",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "pierce.len",
+      "skill": "pierce",
+      "kind": "num",
+      "name": "긴 창날",
+      "text": "사거리 +15%",
+      "param": "length",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "pierce.width",
+      "skill": "pierce",
+      "kind": "num",
+      "name": "넓은 찌르기",
+      "text": "폭 +25%",
+      "param": "width",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "pierce.bleed",
+      "skill": "pierce",
+      "kind": "variant",
+      "group": "pierce.a",
+      "name": "갈고리 창날",
+      "text": "출혈 (3초, 초당 35%)",
+      "mod": "bleed",
+      "modParams": {
+        "bleed": 35,
+        "duration": 3
+      }
+    },
+    {
+      "id": "pierce.crit",
+      "skill": "pierce",
+      "kind": "variant",
+      "group": "pierce.a",
+      "name": "급소 찌르기",
+      "text": "치명타 확률 +15% (이 스킬)",
+      "mod": "critBonus",
+      "modParams": {
+        "crit": 15
+      }
+    },
+    {
+      "id": "triple_thrust.dmg",
+      "skill": "triple_thrust",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "triple_thrust.spd",
+      "skill": "triple_thrust",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "triple_thrust.len",
+      "skill": "triple_thrust",
+      "kind": "num",
+      "name": "깊은 찌르기",
+      "text": "사거리 +15%",
+      "param": "length",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "triple_thrust.kb",
+      "skill": "triple_thrust",
+      "kind": "num",
+      "name": "밀어붙이기",
+      "text": "밀쳐내기 +60%",
+      "param": "knockback",
+      "max": 3,
+      "mul": 0.6
+    },
+    {
+      "id": "triple_thrust.four",
+      "skill": "triple_thrust",
+      "kind": "variant",
+      "group": "triple_thrust.a",
+      "name": "네 번째 찌르기",
+      "text": "4연타",
+      "mod": "extraHit",
+      "params": {
+        "hits": 4
+      }
+    },
+    {
+      "id": "triple_thrust.vuln",
+      "skill": "triple_thrust",
+      "kind": "variant",
+      "group": "triple_thrust.a",
+      "name": "약점 노출",
+      "text": "맞은 적이 3초간 받는 피해 +15%",
+      "mod": "vuln",
+      "modParams": {
+        "vuln": 15,
+        "duration": 3
+      }
+    },
+    {
+      "id": "spear_sweep.dmg",
+      "skill": "spear_sweep",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "spear_sweep.spd",
+      "skill": "spear_sweep",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "spear_sweep.radius",
+      "skill": "spear_sweep",
+      "kind": "num",
+      "name": "긴 창대",
+      "text": "사거리 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "spear_sweep.angle",
+      "skill": "spear_sweep",
+      "kind": "num",
+      "name": "완전한 반원",
+      "text": "각도 +20%",
+      "param": "angle",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "spear_sweep.stun",
+      "skill": "spear_sweep",
+      "kind": "variant",
+      "group": "spear_sweep.a",
+      "name": "다리 걸기",
+      "text": "맞은 적 0.5초 기절",
+      "mod": "stun",
+      "modParams": {
+        "stun": 0.5
+      }
+    },
+    {
+      "id": "spear_sweep.pull",
+      "skill": "spear_sweep",
+      "kind": "variant",
+      "group": "spear_sweep.a",
+      "name": "끌어 베기",
+      "text": "적을 내 앞쪽으로 끌어당긴다",
+      "mod": "pull",
+      "modParams": {
+        "pull": 0.6
+      }
+    },
+    {
+      "id": "bash.dmg",
+      "skill": "bash",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "bash.spd",
+      "skill": "bash",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "bash.range",
+      "skill": "bash",
+      "kind": "num",
+      "name": "긴 팔",
+      "text": "사거리 +20%",
+      "param": "range",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "bash.kb",
+      "skill": "bash",
+      "kind": "num",
+      "name": "무게 실린 일격",
+      "text": "밀쳐내기 +40%",
+      "param": "knockback",
+      "max": 3,
+      "mul": 0.4
+    },
+    {
+      "id": "bash.wave",
+      "skill": "bash",
+      "kind": "variant",
+      "group": "bash.a",
+      "name": "충격파",
+      "text": "타격 지점에서 전방 부채꼴로 60% 피해가 퍼진다",
+      "mod": "shockSpread",
+      "modParams": {
+        "damage": 60,
+        "radius": 2.0,
+        "angle": 70
+      }
+    },
+    {
+      "id": "bash.break",
+      "skill": "bash",
+      "kind": "variant",
+      "group": "bash.a",
+      "name": "갑옷 파괴",
+      "text": "맞은 적이 4초간 받는 피해 +20%",
+      "mod": "vuln",
+      "modParams": {
+        "vuln": 20,
+        "duration": 4
+      }
+    },
+    {
+      "id": "shield_bash.dmg",
+      "skill": "shield_bash",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "shield_bash.spd",
+      "skill": "shield_bash",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "shield_bash.radius",
+      "skill": "shield_bash",
+      "kind": "num",
+      "name": "큰 방패",
+      "text": "범위 +20%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "shield_bash.kb",
+      "skill": "shield_bash",
+      "kind": "num",
+      "name": "밀어내기",
+      "text": "밀쳐내기 +40%",
+      "param": "knockback",
+      "max": 3,
+      "mul": 0.4
+    },
+    {
+      "id": "shield_bash.stun",
+      "skill": "shield_bash",
+      "kind": "variant",
+      "group": "shield_bash.a",
+      "name": "기절 강타",
+      "text": "경직 시간 +0.6초",
+      "mod": "stun",
+      "modParams": {
+        "stun": 0.6
+      }
+    },
+    {
+      "id": "shield_bash.wave",
+      "skill": "shield_bash",
+      "kind": "variant",
+      "group": "shield_bash.a",
+      "name": "방패 파동",
+      "text": "부채꼴이 2배 넓어지고 피해 +20%",
+      "mod": "wide",
+      "modParams": {
+        "damageMul": 1.2
+      },
+      "params": {
+        "angle": 110
+      }
+    },
+    {
+      "id": "rend.dmg",
+      "skill": "rend",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "rend.spd",
+      "skill": "rend",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "rend.bleed",
+      "skill": "rend",
+      "kind": "num",
+      "name": "깊은 상처",
+      "text": "출혈 피해 +25%",
+      "param": "bleed",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "rend.radius",
+      "skill": "rend",
+      "kind": "num",
+      "name": "긴 칼날",
+      "text": "사거리 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "rend.stack",
+      "skill": "rend",
+      "kind": "variant",
+      "group": "rend.a",
+      "name": "출혈 중첩",
+      "text": "출혈이 최대 3번 겹쳐 쌓인다 (출혈 피해 +30%)",
+      "mod": "bleedStack",
+      "modParams": {
+        "bleedMul": 1.3
+      }
+    },
+    {
+      "id": "rend.burst",
+      "skill": "rend",
+      "kind": "variant",
+      "group": "rend.a",
+      "name": "피의 폭발",
+      "text": "출혈 중인 적 처치 시 폭발 (반경 1.6, 80% 피해)",
+      "mod": "explodeOnKill",
+      "modParams": {
+        "radius": 1.6,
+        "damage": 80,
+        "needBleed": 1
+      }
+    },
+    {
+      "id": "rapid_shot.dmg",
+      "skill": "rapid_shot",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "rapid_shot.spd",
+      "skill": "rapid_shot",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "rapid_shot.speed",
+      "skill": "rapid_shot",
+      "kind": "num",
+      "name": "강한 시위",
+      "text": "화살 속도 +20%",
+      "param": "speed",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "rapid_shot.range",
+      "skill": "rapid_shot",
+      "kind": "num",
+      "name": "먼 사거리",
+      "text": "사거리 +15%",
+      "param": "range",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "rapid_shot.double",
+      "skill": "rapid_shot",
+      "kind": "variant",
+      "group": "rapid_shot.a",
+      "name": "쌍발",
+      "text": "화살 2발 (각 65% 피해)",
+      "mod": "multiShot",
+      "modParams": {
+        "damageMul": 0.65
+      },
+      "params": {
+        "count": 2,
+        "spread": 8
+      }
+    },
+    {
+      "id": "rapid_shot.slow",
+      "skill": "rapid_shot",
+      "kind": "variant",
+      "group": "rapid_shot.a",
+      "name": "끈끈이 화살촉",
+      "text": "맞은 적 1.5초 둔화",
+      "mod": "slow",
+      "modParams": {
+        "duration": 1.5
+      }
+    },
+    {
+      "id": "pierce_arrow.dmg",
+      "skill": "pierce_arrow",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "pierce_arrow.spd",
+      "skill": "pierce_arrow",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "pierce_arrow.pierce",
+      "skill": "pierce_arrow",
+      "kind": "num",
+      "name": "관통력",
+      "text": "관통 +1",
+      "param": "pierce",
+      "max": 3,
+      "add": 1
+    },
+    {
+      "id": "pierce_arrow.speed",
+      "skill": "pierce_arrow",
+      "kind": "num",
+      "name": "강한 시위",
+      "text": "화살 속도 +20%",
+      "param": "speed",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "pierce_arrow.boom",
+      "skill": "pierce_arrow",
+      "kind": "variant",
+      "group": "pierce_arrow.a",
+      "name": "끝에서 폭발",
+      "text": "화살이 멈춘 곳에서 폭발 (반경 1.4, 70% 피해)",
+      "mod": "endExplode",
+      "modParams": {
+        "radius": 1.4,
+        "damage": 70
+      }
+    },
+    {
+      "id": "pierce_arrow.wide",
+      "skill": "pierce_arrow",
+      "kind": "variant",
+      "group": "pierce_arrow.a",
+      "name": "넓은 화살촉",
+      "text": "판정 폭 2배, 피해 +10%",
+      "mod": "wideProjectile",
+      "modParams": {
+        "widthMul": 2,
+        "damageMul": 1.1
+      }
+    },
+    {
+      "id": "spread_shot.dmg",
+      "skill": "spread_shot",
+      "kind": "num",
+      "name": "날 선 기술",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "spread_shot.spd",
+      "skill": "spread_shot",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "spread_shot.spread",
+      "skill": "spread_shot",
+      "kind": "num",
+      "name": "넓은 산개",
+      "text": "산개 각도 +20%",
+      "param": "spread",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "spread_shot.range",
+      "skill": "spread_shot",
+      "kind": "num",
+      "name": "먼 사거리",
+      "text": "사거리 +15%",
+      "param": "range",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "spread_shot.five",
+      "skill": "spread_shot",
+      "kind": "variant",
+      "group": "spread_shot.a",
+      "name": "다섯 갈래",
+      "text": "화살 5발",
+      "mod": "multiShot",
+      "params": {
+        "count": 5
+      }
+    },
+    {
+      "id": "spread_shot.knock",
+      "skill": "spread_shot",
+      "kind": "variant",
+      "group": "spread_shot.a",
+      "name": "근거리 사격",
+      "text": "3타일 안의 적에게 피해 +40%, 크게 밀쳐낸다",
+      "mod": "pointBlank",
+      "modParams": {
+        "range": 3,
+        "bonus": 40,
+        "knockback": 1.2
+      }
+    },
+    {
+      "id": "leap.dmg",
+      "skill": "leap",
+      "kind": "num",
+      "name": "무거운 착지",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "leap.range",
+      "skill": "leap",
+      "kind": "num",
+      "name": "긴 도약",
+      "text": "도약 거리 +20%",
+      "param": "range",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "leap.stun",
+      "skill": "leap",
+      "kind": "variant",
+      "group": "leap.a",
+      "name": "착지 기절",
+      "text": "착지 지점의 적 1초 기절",
+      "mod": "stun",
+      "modParams": {
+        "stun": 1.0
+      }
+    },
+    {
+      "id": "leap.charges",
+      "skill": "leap",
+      "kind": "variant",
+      "group": "leap.a",
+      "name": "2회 충전",
+      "text": "재사용 대기 중에도 한 번 더 도약할 수 있다",
+      "mod": "charges",
+      "modParams": {
+        "charges": 2
+      }
+    },
+    {
+      "id": "charge.dmg",
+      "skill": "charge",
+      "kind": "num",
+      "name": "육중한 돌진",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "charge.dist",
+      "skill": "charge",
+      "kind": "num",
+      "name": "먼 돌진",
+      "text": "돌진 거리 +20%",
+      "param": "distance",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "charge.wall",
+      "skill": "charge",
+      "kind": "variant",
+      "group": "charge.a",
+      "name": "벽 충돌",
+      "text": "적이 벽에 부딪히면 1초 기절 + 80% 추가 피해",
+      "mod": "wallStun",
+      "modParams": {
+        "stun": 1.0,
+        "damage": 80
+      }
+    },
+    {
+      "id": "charge.guard",
+      "skill": "charge",
+      "kind": "variant",
+      "group": "charge.a",
+      "name": "돌진 방벽",
+      "text": "돌진 후 1초간 피해 무효",
+      "mod": "postInvuln",
+      "modParams": {
+        "duration": 1.0
+      }
+    },
+    {
+      "id": "chain_hook.dmg",
+      "skill": "chain_hook",
+      "kind": "num",
+      "name": "무거운 갈고리",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "chain_hook.range",
+      "skill": "chain_hook",
+      "kind": "num",
+      "name": "긴 사슬",
+      "text": "사거리 +20%",
+      "param": "range",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "chain_hook.chain",
+      "skill": "chain_hook",
+      "kind": "variant",
+      "group": "chain_hook.a",
+      "name": "연쇄",
+      "text": "2명까지 연쇄로 끌어온다",
+      "mod": "chain",
+      "params": {
+        "chains": 2
+      }
+    },
+    {
+      "id": "chain_hook.stun",
+      "skill": "chain_hook",
+      "kind": "variant",
+      "group": "chain_hook.a",
+      "name": "끌어온 적 기절",
+      "text": "끌어온 적 1초 기절",
+      "mod": "stun",
+      "modParams": {
+        "stun": 1.0
+      }
+    },
+    {
+      "id": "tremor.dmg",
+      "skill": "tremor",
+      "kind": "num",
+      "name": "강한 진동",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "tremor.radius",
+      "skill": "tremor",
+      "kind": "num",
+      "name": "넓은 진동",
+      "text": "범위 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "tremor.wide",
+      "skill": "tremor",
+      "kind": "variant",
+      "group": "tremor.a",
+      "name": "투사체 소멸",
+      "text": "범위 +30%, 주변 적 화살 소멸",
+      "mod": "clearProjectiles",
+      "modParams": {
+        "radiusMul": 1.3
+      }
+    },
+    {
+      "id": "tremor.long",
+      "skill": "tremor",
+      "kind": "variant",
+      "group": "tremor.a",
+      "name": "긴 기절",
+      "text": "기절 시간 +0.8초",
+      "mod": "stunPlus",
+      "modParams": {
+        "stun": 0.8
+      }
+    },
+    {
+      "id": "execute.dmg",
+      "skill": "execute",
+      "kind": "num",
+      "name": "참수",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "execute.bonus",
+      "skill": "execute",
+      "kind": "num",
+      "name": "처형인",
+      "text": "처형 추가 피해 +25%",
+      "param": "bonus",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "execute.reset",
+      "skill": "execute",
+      "kind": "variant",
+      "group": "execute.a",
+      "name": "연쇄 처형",
+      "text": "처치 시 재사용 대기시간 초기화",
+      "mod": "cdResetOnKill"
+    },
+    {
+      "id": "execute.thresh",
+      "skill": "execute",
+      "kind": "variant",
+      "group": "execute.a",
+      "name": "넓은 처형 기준",
+      "text": "처형 기준 30% → 40%",
+      "mod": "threshold",
+      "params": {
+        "threshold": 40
+      }
+    },
+    {
+      "id": "counter.dmg",
+      "skill": "counter",
+      "kind": "num",
+      "name": "날카로운 반격",
+      "text": "반격 피해 +25%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "counter.dur",
+      "skill": "counter",
+      "kind": "num",
+      "name": "긴 자세",
+      "text": "막기 시간 +25%",
+      "param": "duration",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "counter.reflect",
+      "skill": "counter",
+      "kind": "variant",
+      "group": "counter.a",
+      "name": "되돌려 쏘기",
+      "text": "막은 화살을 쏜 적에게 되돌린다 (200% 피해)",
+      "mod": "reflectToShooter",
+      "modParams": {
+        "damage": 200
+      }
+    },
+    {
+      "id": "counter.rage",
+      "skill": "counter",
+      "kind": "variant",
+      "group": "counter.a",
+      "name": "반격의 기세",
+      "text": "막으면 3초간 공격력 +30%",
+      "mod": "blockBuff",
+      "modParams": {
+        "damagePct": 30,
+        "duration": 3
+      }
+    },
+    {
+      "id": "rush.dmg",
+      "skill": "rush",
+      "kind": "num",
+      "name": "맹렬한 돌격",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "rush.dist",
+      "skill": "rush",
+      "kind": "num",
+      "name": "긴 돌격",
+      "text": "돌격 거리 +20%",
+      "param": "distance",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "rush.four",
+      "skill": "rush",
+      "kind": "variant",
+      "group": "rush.a",
+      "name": "4회 돌격",
+      "text": "돌격 4회",
+      "mod": "extraDash",
+      "params": {
+        "dashes": 4
+      }
+    },
+    {
+      "id": "rush.whirl",
+      "skill": "rush",
+      "kind": "variant",
+      "group": "rush.a",
+      "name": "회오리 마무리",
+      "text": "마지막 돌격 후 주변에 120% 회오리 피해",
+      "mod": "finishWhirl",
+      "modParams": {
+        "damage": 120,
+        "radius": 2.0
+      }
+    },
+    {
+      "id": "fissure.dmg",
+      "skill": "fissure",
+      "kind": "num",
+      "name": "깊은 균열",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "fissure.len",
+      "skill": "fissure",
+      "kind": "num",
+      "name": "긴 균열",
+      "text": "길이 +20%",
+      "param": "length",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "fissure.linger",
+      "skill": "fissure",
+      "kind": "variant",
+      "group": "fissure.a",
+      "name": "갈라진 땅",
+      "text": "균열이 3초간 남아 초당 40% 피해",
+      "mod": "lingering",
+      "modParams": {
+        "duration": 3,
+        "dps": 40
+      }
+    },
+    {
+      "id": "fissure.three",
+      "skill": "fissure",
+      "kind": "variant",
+      "group": "fissure.a",
+      "name": "세 갈래",
+      "text": "세 갈래로 퍼진다 (갈래당 70% 피해)",
+      "mod": "threeWay",
+      "modParams": {
+        "damageMul": 0.7
+      }
+    },
+    {
+      "id": "arrow_rain.dmg",
+      "skill": "arrow_rain",
+      "kind": "num",
+      "name": "무거운 화살촉",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "arrow_rain.radius",
+      "skill": "arrow_rain",
+      "kind": "num",
+      "name": "넓은 화살비",
+      "text": "범위 +20%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "arrow_rain.slow",
+      "skill": "arrow_rain",
+      "kind": "variant",
+      "group": "arrow_rain.a",
+      "name": "얼어붙은 화살비",
+      "text": "맞은 적 2초 둔화",
+      "mod": "slow",
+      "modParams": {
+        "duration": 2
+      }
+    },
+    {
+      "id": "arrow_rain.waves",
+      "skill": "arrow_rain",
+      "kind": "variant",
+      "group": "arrow_rain.a",
+      "name": "폭우",
+      "text": "파 수 +3",
+      "mod": "moreWaves",
+      "params": {
+        "waves": 8
+      }
+    },
+    {
+      "id": "barrage.dmg",
+      "skill": "barrage",
+      "kind": "num",
+      "name": "날카로운 화살",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "barrage.arrows",
+      "skill": "barrage",
+      "kind": "num",
+      "name": "속사 연습",
+      "text": "화살 수 +20%",
+      "param": "arrows",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "barrage.pierce",
+      "skill": "barrage",
+      "kind": "variant",
+      "group": "barrage.a",
+      "name": "관통 연사",
+      "text": "화살이 1명 관통",
+      "mod": "pierceShots",
+      "modParams": {
+        "pierce": 1
+      }
+    },
+    {
+      "id": "barrage.spread",
+      "skill": "barrage",
+      "kind": "variant",
+      "group": "barrage.a",
+      "name": "흩뿌리기",
+      "text": "부채꼴 25°로 흩뿌린다",
+      "mod": "spreadShots",
+      "modParams": {
+        "spread": 25
+      }
+    },
+    {
+      "id": "explosive_arrow.dmg",
+      "skill": "explosive_arrow",
+      "kind": "num",
+      "name": "강한 화약",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "explosive_arrow.radius",
+      "skill": "explosive_arrow",
+      "kind": "num",
+      "name": "큰 폭발",
+      "text": "폭발 범위 +20%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "explosive_arrow.cluster",
+      "skill": "explosive_arrow",
+      "kind": "variant",
+      "group": "explosive_arrow.a",
+      "name": "집속탄",
+      "text": "폭발 후 작은 폭발 3개 (각 40%)",
+      "mod": "cluster",
+      "modParams": {
+        "count": 3,
+        "damage": 40
+      }
+    },
+    {
+      "id": "explosive_arrow.burn",
+      "skill": "explosive_arrow",
+      "kind": "variant",
+      "group": "explosive_arrow.a",
+      "name": "소이탄",
+      "text": "맞은 적 3초간 초당 30% 화상",
+      "mod": "burn",
+      "modParams": {
+        "burn": 30,
+        "duration": 3
+      }
+    },
+    {
+      "id": "trap.dmg",
+      "skill": "trap",
+      "kind": "num",
+      "name": "날카로운 이빨",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "trap.root",
+      "skill": "trap",
+      "kind": "num",
+      "name": "단단한 덫",
+      "text": "속박 시간 +25%",
+      "param": "root",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "trap.two",
+      "skill": "trap",
+      "kind": "variant",
+      "group": "trap.a",
+      "name": "덫 두 개",
+      "text": "덫을 2개 설치",
+      "mod": "moreTraps",
+      "params": {
+        "traps": 2
+      }
+    },
+    {
+      "id": "trap.vuln",
+      "skill": "trap",
+      "kind": "variant",
+      "group": "trap.a",
+      "name": "독 바른 덫",
+      "text": "걸린 적이 5초간 받는 피해 +25%",
+      "mod": "vuln",
+      "modParams": {
+        "vuln": 25,
+        "duration": 5
+      }
+    },
+    {
+      "id": "disengage.dmg",
+      "skill": "disengage",
+      "kind": "num",
+      "name": "정확한 사격",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "disengage.dist",
+      "skill": "disengage",
+      "kind": "num",
+      "name": "먼 후퇴",
+      "text": "후퇴 거리 +20%",
+      "param": "distance",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "disengage.invuln",
+      "skill": "disengage",
+      "kind": "variant",
+      "group": "disengage.a",
+      "name": "잔상",
+      "text": "후퇴 중과 후 0.8초 무적",
+      "mod": "postInvuln",
+      "modParams": {
+        "duration": 0.8
+      }
+    },
+    {
+      "id": "disengage.slow",
+      "skill": "disengage",
+      "kind": "variant",
+      "group": "disengage.a",
+      "name": "다리 사격",
+      "text": "맞은 적 2초 둔화",
+      "mod": "slow",
+      "modParams": {
+        "duration": 2
+      }
+    },
+    {
+      "id": "mark.vuln",
+      "skill": "mark",
+      "kind": "num",
+      "name": "깊은 표식",
+      "text": "받는 피해 증가량 +20%",
+      "param": "vuln",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "mark.dur",
+      "skill": "mark",
+      "kind": "num",
+      "name": "오래가는 표식",
+      "text": "지속시간 +30%",
+      "param": "duration",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "mark.spread",
+      "skill": "mark",
+      "kind": "variant",
+      "group": "mark.a",
+      "name": "전이",
+      "text": "표식이 찍힌 적이 죽으면 가장 가까운 적에게 옮겨간다",
+      "mod": "spreadOnKill"
+    },
+    {
+      "id": "mark.crit",
+      "skill": "mark",
+      "kind": "variant",
+      "group": "mark.a",
+      "name": "약점 포착",
+      "text": "표식 대상에게 치명타 확률 +20%",
+      "mod": "critBonus",
+      "modParams": {
+        "crit": 20
+      }
+    },
+    {
+      "id": "battle_cry.dmg",
+      "skill": "battle_cry",
+      "kind": "num",
+      "name": "우렁찬 함성",
+      "text": "공격력 증가량 +25%",
+      "param": "damagePct",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "battle_cry.dur",
+      "skill": "battle_cry",
+      "kind": "num",
+      "name": "긴 함성",
+      "text": "지속시간 +25%",
+      "param": "duration",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "battle_cry.fear",
+      "skill": "battle_cry",
+      "kind": "variant",
+      "group": "battle_cry.a",
+      "name": "위협",
+      "text": "주변 적의 공격력 -30% (지속시간 동안)",
+      "mod": "intimidate",
+      "modParams": {
+        "weaken": 30,
+        "radius": 4
+      }
+    },
+    {
+      "id": "battle_cry.extend",
+      "skill": "battle_cry",
+      "kind": "variant",
+      "group": "battle_cry.a",
+      "name": "전장의 외침",
+      "text": "지속 중 처치하면 지속시간 +1초",
+      "mod": "extendOnKill",
+      "modParams": {
+        "seconds": 1
+      }
+    },
+    {
+      "id": "taunt.radius",
+      "skill": "taunt",
+      "kind": "num",
+      "name": "큰 외침",
+      "text": "범위 +20%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "taunt.dur",
+      "skill": "taunt",
+      "kind": "num",
+      "name": "끈질긴 도발",
+      "text": "지속시간 +30%",
+      "param": "duration",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "taunt.dr",
+      "skill": "taunt",
+      "kind": "variant",
+      "group": "taunt.a",
+      "name": "버티기",
+      "text": "도발 중 받는 피해 -25%",
+      "mod": "tauntDr",
+      "modParams": {
+        "dr": 25
+      }
+    },
+    {
+      "id": "taunt.vuln",
+      "skill": "taunt",
+      "kind": "variant",
+      "group": "taunt.a",
+      "name": "분노 유발",
+      "text": "도발한 적이 받는 피해 +20%",
+      "mod": "vuln",
+      "modParams": {
+        "vuln": 20,
+        "duration": 3
+      }
+    },
+    {
+      "id": "war_banner.aspd",
+      "skill": "war_banner",
+      "kind": "num",
+      "name": "전투 북소리",
+      "text": "공격 속도 증가량 +25%",
+      "param": "attackSpeedPct",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "war_banner.radius",
+      "skill": "war_banner",
+      "kind": "num",
+      "name": "넓은 깃발",
+      "text": "범위 +20%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "war_banner.slow",
+      "skill": "war_banner",
+      "kind": "variant",
+      "group": "war_banner.a",
+      "name": "공포의 깃발",
+      "text": "범위 안 적 둔화",
+      "mod": "bannerSlow"
+    },
+    {
+      "id": "war_banner.two",
+      "skill": "war_banner",
+      "kind": "variant",
+      "group": "war_banner.a",
+      "name": "깃발 두 개",
+      "text": "깃발을 2개까지 꽂아 둘 수 있다",
+      "mod": "twoBanners"
+    },
+    {
+      "id": "throw_axe.dmg",
+      "skill": "throw_axe",
+      "kind": "num",
+      "name": "무거운 도끼",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "throw_axe.range",
+      "skill": "throw_axe",
+      "kind": "num",
+      "name": "멀리 던지기",
+      "text": "사거리 +20%",
+      "param": "range",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "throw_axe.boomerang",
+      "skill": "throw_axe",
+      "kind": "variant",
+      "group": "throw_axe.a",
+      "name": "되돌아오는 도끼",
+      "text": "도끼가 되돌아오며 다시 타격",
+      "mod": "boomerang"
+    },
+    {
+      "id": "throw_axe.three",
+      "skill": "throw_axe",
+      "kind": "variant",
+      "group": "throw_axe.a",
+      "name": "세 갈래 투척",
+      "text": "도끼 3개를 부채꼴로",
+      "mod": "threeWay",
+      "modParams": {
+        "damageMul": 0.8
+      }
+    },
+    {
+      "id": "rage.aspd",
+      "skill": "rage",
+      "kind": "num",
+      "name": "끓는 피",
+      "text": "중첩당 공격 속도 +25%",
+      "param": "attackSpeedPerStack",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "rage.stacks",
+      "skill": "rage",
+      "kind": "num",
+      "name": "끝없는 분노",
+      "text": "최대 중첩 +1",
+      "param": "maxStacks",
+      "max": 3,
+      "add": 1
+    },
+    {
+      "id": "rage.dmg",
+      "skill": "rage",
+      "kind": "variant",
+      "group": "rage.a",
+      "name": "피의 분노",
+      "text": "중첩당 피해 +3%",
+      "mod": "rageDamage",
+      "modParams": {
+        "perStack": 3
+      }
+    },
+    {
+      "id": "rage.long",
+      "skill": "rage",
+      "kind": "variant",
+      "group": "rage.a",
+      "name": "식지 않는 분노",
+      "text": "지속시간 +2초",
+      "mod": "rageLong",
+      "params": {
+        "duration": 5
+      }
+    },
+    {
+      "id": "iron_skin.dr",
+      "skill": "iron_skin",
+      "kind": "num",
+      "name": "단련된 피부",
+      "text": "피해 감소 +25%",
+      "param": "damageReductionPct",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "iron_skin.armor",
+      "skill": "iron_skin",
+      "kind": "num",
+      "name": "강철 근육",
+      "text": "방어도 +40%",
+      "param": "armor",
+      "max": 3,
+      "mul": 0.4
+    },
+    {
+      "id": "iron_skin.thorns",
+      "skill": "iron_skin",
+      "kind": "variant",
+      "group": "iron_skin.a",
+      "name": "가시 피부",
+      "text": "피해 반사 +15%",
+      "mod": "statBonus",
+      "modParams": {
+        "reflectPct": 15
+      }
+    },
+    {
+      "id": "iron_skin.regen",
+      "skill": "iron_skin",
+      "kind": "variant",
+      "group": "iron_skin.a",
+      "name": "재생 피부",
+      "text": "체력 재생 +2/s",
+      "mod": "statBonus",
+      "modParams": {
+        "hpRegen": 2
+      }
+    },
+    {
+      "id": "lifesteal.pct",
+      "skill": "lifesteal",
+      "kind": "num",
+      "name": "갈증",
+      "text": "흡혈량 +30%",
+      "param": "lifestealPct",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "lifesteal.pct2",
+      "skill": "lifesteal",
+      "kind": "num",
+      "name": "피의 맛",
+      "text": "흡혈량 +20%",
+      "param": "lifestealPct",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "lifesteal.crit",
+      "skill": "lifesteal",
+      "kind": "variant",
+      "group": "lifesteal.a",
+      "name": "치명적인 흡혈",
+      "text": "치명타 시 흡혈 2배",
+      "mod": "lifestealCrit"
+    },
+    {
+      "id": "lifesteal.kill",
+      "skill": "lifesteal",
+      "kind": "variant",
+      "group": "lifesteal.a",
+      "name": "포식",
+      "text": "처치 시 최대 체력 3% 회복",
+      "mod": "healOnKill",
+      "modParams": {
+        "pct": 3
+      }
+    },
+    {
+      "id": "berserker.max",
+      "skill": "berserker",
+      "kind": "num",
+      "name": "광기",
+      "text": "최대 피해 증가 +25%",
+      "param": "maxBonus",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "berserker.max2",
+      "skill": "berserker",
+      "kind": "num",
+      "name": "피의 축제",
+      "text": "최대 피해 증가 +15%",
+      "param": "maxBonus",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "berserker.speed",
+      "skill": "berserker",
+      "kind": "variant",
+      "group": "berserker.a",
+      "name": "광란",
+      "text": "같은 비율로 공격 속도도 증가 (절반)",
+      "mod": "berserkSpeed"
+    },
+    {
+      "id": "berserker.thresh",
+      "skill": "berserker",
+      "kind": "variant",
+      "group": "berserker.a",
+      "name": "벼랑 끝",
+      "text": "체력 30%에서 이미 최대치",
+      "mod": "berserkThreshold",
+      "modParams": {
+        "at": 30
+      }
+    },
+    {
+      "id": "kill_haste.spd",
+      "skill": "kill_haste",
+      "kind": "num",
+      "name": "질주",
+      "text": "이동 속도 증가량 +25%",
+      "param": "moveSpeedPct",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "kill_haste.dur",
+      "skill": "kill_haste",
+      "kind": "num",
+      "name": "긴 질주",
+      "text": "지속시간 +40%",
+      "param": "duration",
+      "max": 3,
+      "mul": 0.4
+    },
+    {
+      "id": "kill_haste.atk",
+      "skill": "kill_haste",
+      "kind": "variant",
+      "group": "kill_haste.a",
+      "name": "추격 본능",
+      "text": "같은 시간 동안 공격 속도 +15%",
+      "mod": "hasteAttack",
+      "modParams": {
+        "attackSpeedPct": 15
+      }
+    },
+    {
+      "id": "kill_haste.ghost",
+      "skill": "kill_haste",
+      "kind": "variant",
+      "group": "kill_haste.a",
+      "name": "유령 걸음",
+      "text": "가속 중 받는 피해 -20%",
+      "mod": "hasteDr",
+      "modParams": {
+        "dr": 20
+      }
+    },
+    {
+      "id": "sharp_blades.crit",
+      "skill": "sharp_blades",
+      "kind": "num",
+      "name": "벼린 날",
+      "text": "치명타 확률 +30%",
+      "param": "critChance",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "sharp_blades.cdmg",
+      "skill": "sharp_blades",
+      "kind": "num",
+      "name": "급소",
+      "text": "치명타 피해 +30%",
+      "param": "critDamage",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "sharp_blades.bleed",
+      "skill": "sharp_blades",
+      "kind": "variant",
+      "group": "sharp_blades.a",
+      "name": "찢는 칼날",
+      "text": "치명타 시 출혈 (3초, 초당 25%)",
+      "mod": "critBleed",
+      "modParams": {
+        "bleed": 25,
+        "duration": 3
+      }
+    },
+    {
+      "id": "sharp_blades.big",
+      "skill": "sharp_blades",
+      "kind": "variant",
+      "group": "sharp_blades.a",
+      "name": "일격필살",
+      "text": "치명타 피해 +40%",
+      "mod": "statBonus",
+      "modParams": {
+        "critDamage": 40
+      }
+    },
+    {
+      "id": "mana_flow.pct",
+      "skill": "mana_flow",
+      "kind": "num",
+      "name": "순환 숙련",
+      "text": "환급량 +25%",
+      "param": "refundPct",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "mana_flow.pct2",
+      "skill": "mana_flow",
+      "kind": "num",
+      "name": "깊은 순환",
+      "text": "환급량 +15%",
+      "param": "refundPct",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "mana_flow.regen",
+      "skill": "mana_flow",
+      "kind": "variant",
+      "group": "mana_flow.a",
+      "name": "마나 샘",
+      "text": "마나 회복 +3/s",
+      "mod": "statBonus",
+      "modParams": {
+        "manaRegen": 3
+      }
+    },
+    {
+      "id": "mana_flow.cdr",
+      "skill": "mana_flow",
+      "kind": "variant",
+      "group": "mana_flow.a",
+      "name": "흐름",
+      "text": "스킬 사용 시 다른 스킬 재사용 대기 0.3초 감소",
+      "mod": "flowCdr",
+      "modParams": {
+        "seconds": 0.3
+      }
+    },
+    {
+      "id": "marksman.max",
+      "skill": "marksman",
+      "kind": "num",
+      "name": "매의 눈",
+      "text": "최대 피해 증가 +25%",
+      "param": "maxBonus",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "marksman.far",
+      "skill": "marksman",
+      "kind": "num",
+      "name": "가까운 표적",
+      "text": "최대치 거리 -1타일",
+      "param": "far",
+      "max": 3,
+      "add": -1
+    },
+    {
+      "id": "marksman.pierce",
+      "skill": "marksman",
+      "kind": "variant",
+      "group": "marksman.a",
+      "name": "관통 사격",
+      "text": "모든 화살 관통 +1",
+      "mod": "pierceAll",
+      "modParams": {
+        "pierce": 1
+      }
+    },
+    {
+      "id": "marksman.crit",
+      "skill": "marksman",
+      "kind": "variant",
+      "group": "marksman.a",
+      "name": "저격",
+      "text": "먼 적에게 치명타 확률 +10%",
+      "mod": "farCrit",
+      "modParams": {
+        "crit": 10
+      }
+    }
+  ]
+}

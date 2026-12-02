@@ -1,12 +1,44 @@
 {
   "_comment": "대장간 비용(골드). 경제 목표: 깊이 2까지 내려갔다 탈출 1회(평균 ~1,230골드, scripts/econ-sim.ts)로 소켓 뚫기 1~2회.",
-  "socketPunch": { "_comment": "비용 = baseCost × growth^(현재 소켓 수). 일반 등급·룬워드 아님·최대 소켓(베이스+품질) 미만만", "baseCost": 300, "growth": 1.5 },
+  "socketPunch": {
+    "_comment": "비용 = baseCost × growth^(현재 소켓 수). 일반 등급·룬워드 아님·최대 소켓(베이스+품질) 미만만",
+    "baseCost": 300,
+    "growth": 1.5
+  },
   "qualityUpgrade": {
     "_comment": "현재 품질 → 다음 품질. 실패하면 골드만 소모",
-    "cost": { "crude": 150, "normal": 400, "superior": 900 },
-    "chance": { "crude": 0.9, "normal": 0.6, "superior": 0.3 }
+    "cost": {
+      "crude": 150,
+      "normal": 400,
+      "superior": 900
+    },
+    "chance": {
+      "crude": 0.9,
+      "normal": 0.6,
+      "superior": 0.3
+    }
   },
-  "dismantle": { "_comment": "룬워드 → 빈 베이스(소켓 유지). 박힌 룬의 절반(내림, 최소 1)을 무작위 회수", "cost": 100, "recoverRatio": 0.5, "minRunes": 1 },
-  "reroll": { "_comment": "룬워드 수치 재굴림: 골드 + 그 룬워드의 첫 룬 1개", "cost": 250, "runeCost": 1 },
-  "stashExpand": { "_comment": "창고 줄 추가. 비용 = baseCost × growth^(구매 횟수)", "baseCost": 500, "growth": 1.6, "rowsPerPurchase": 1, "maxPurchases": 6 }
+  "dismantle": {
+    "_comment": "룬워드 → 빈 베이스(소켓 유지). 박힌 룬의 절반(내림, 최소 1)을 무작위 회수",
+    "cost": 100,
+    "recoverRatio": 0.5,
+    "minRunes": 1
+  },
+  "reroll": {
+    "_comment": "룬워드 수치 재굴림: 골드 + 그 룬워드의 첫 룬 1개",
+    "cost": 250,
+    "runeCost": 1
+  },
+  "stashExpand": {
+    "_comment": "창고 줄 추가. 비용 = baseCost × growth^(구매 횟수)",
+    "baseCost": 500,
+    "growth": 1.6,
+    "rowsPerPurchase": 1,
+    "maxPurchases": 6
+  },
+  "mainReroll": {
+    "_comment": "무기 주력 스킬 재굴림: 같은 무기 종류 후보 안에서 현재와 다른 주력으로. 비용 = baseCost × growth^(이 무기의 재굴림 횟수)",
+    "baseCost": 200,
+    "growth": 1.5
+  }
 }

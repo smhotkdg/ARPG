@@ -1,12 +1,12 @@
 // 런타임 엔티티 (로직 데이터). 화면 표현은 view 계층의 ActorView가 담당.
 import type { Vec } from '../core/iso';
-import type { ElitePrefixDef, MonsterDef } from '../core/types';
+import type { Effect, ElitePrefixDef, MonsterDef } from '../core/types';
 import type { Stats } from '../core/stats';
 import type { ActorView } from '../view/ActorView';
 
 let nextId = 1;
 
-export interface Bleed { dps: number; until: number }
+export interface Bleed { dps: number; until: number; color?: string }
 
 export class Actor {
   readonly id = nextId++;
@@ -16,18 +16,20 @@ export class Actor {
   radius = 0.35;
   knockVx = 0; knockVy = 0; knockT = 0;
   slowUntil = 0; frozenUntil = 0;
+  stunUntil = 0;   // 기절: 행동 정지
+  rootUntil = 0;   // 속박: 이동 불가
   bleeds: Bleed[] = [];
   constructor(public view: ActorView) {}
   get pos(): Vec { return { x: this.x, y: this.y }; }
 }
 
 export type PlayerAction =
-  | { kind: 'basic'; target: Monster | null; dir: Vec }
+  | { kind: 'basic'; target: Monster | null; dir: Vec; finisher?: boolean }
   | { kind: 'skill'; skillId: string; target: Monster | null; point: Vec };
 
 export interface Swing { t: number; total: number; impactAt: number; impacted: boolean; action: PlayerAction }
 export interface Motion { fromX: number; fromY: number; toX: number; toY: number; t: number; dur: number; arc: number; onStep?: (x: number, y: number) => void; onEnd?: () => void }
-export interface Buff { id: string; until: number; effects: { stat: 'damagePct'; value: number }[] }
+export interface Buff { id: string; until: number; effects: Effect[] }
 
 export class Player extends Actor {
   stats!: Stats;
@@ -42,9 +44,17 @@ export class Player extends Actor {
   skillCd: Record<string, number> = {};
   repathT = 0;
   invulnUntil = 0;
-  combo = 0;          // 기본 공격 콤보 단계 (0,1,2)
+  combo = 0;          // 주력 스킬 콤보 단계
   comboUntil = 0;     // 이 시간까지 다음 공격이 이어지면 콤보 유지
   dashCd = 0;         // 회피 구르기 재사용 시각
+  /** 스킬 충전 수 (기본 1, 도약 '2회 충전' 변형이면 2) */
+  charges: Record<string, number> = {};
+  equipCards: Record<string, number> = {};   // 장비 스킬 옵션이 주는 카드 중첩
+  blockUntil = 0;       // 반격 자세
+  tauntDrUntil = 0; tauntDrPct = 0;   // 도발 '버티기'
+  hasteUntil = 0;       // 처치 가속
+  channelUntil = 0;     // 연사 채널링 (이동 불가)
+  bannerEffects: Effect[] = [];   // 전쟁 깃발 범위 안 버프
 }
 
 export class Monster extends Actor {
@@ -55,6 +65,10 @@ export class Monster extends Actor {
   retreatStart = -1;     // 궁수 후퇴 시작 시각 (-1 = 후퇴 중 아님)
   retreatCdUntil = 0;    // 이 시각까지 후퇴 금지
   staggerUntil = 0;      // 피격 경직
+  vulnUntil = 0; vulnPct = 0;      // 받는 피해 증가 (갑옷 파괴·표식 등)
+  markedUntil = 0;                 // 표식 (전이·치명타 보너스)
+  tauntUntil = 0;                  // 도발: 무조건 플레이어에게 접근
+  weakenUntil = 0; weakenPct = 0;  // 위협: 공격력 감소
   fireMarkUntil = 0;     // 증기 폭발 공명: 화염 피격 표식
   coldMarkUntil = 0;     // 증기 폭발 공명: 냉기 피격 표식
   steamCd = 0;
@@ -91,4 +105,14 @@ export class Monster extends Actor {
 export interface Projectile {
   x: number; y: number; vx: number; vy: number; ttl: number; damage: number;
   sprite: Phaser.GameObjects.Image;
+  from?: Monster;
+}
+/** 플레이어 투사체 (화살·도끼). onHit이 피해를 처리한다 */
+export interface PlayerProjectile {
+  x: number; y: number; vx: number; vy: number; ttl: number;
+  width: number; pierce: number; hit: Set<number>;
+  sprite: Phaser.GameObjects.Image; spin?: number; trail?: number;
+  onHit: (m: Monster, pr: PlayerProjectile) => void;
+  onEnd?: (pr: PlayerProjectile) => void;
+  ended?: boolean;
 }

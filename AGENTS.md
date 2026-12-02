@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-02 · 현재 버전 **v0.5.0**
+> 마지막 갱신: 2026-12-02 · 현재 버전 **v0.6.0**
 
 ---
 
@@ -71,8 +71,9 @@ src/
     items.ts        아이템 생성, 드랍 굴림 (item/rune/gold/fragment/globe)
     inventory.ts    크기 있는 그리드 인벤토리
     runewords.ts    소켓 장착, 룬워드 판정
-    progression.ts  레벨업 선택지
-    skills.ts       스킬 수치 계산·설명
+    progression.ts  레벨업 3지선다 (종류 가중치·태그 필터·새로고침·슬롯 교체)
+    weapons.ts      무기 종류·주력 스킬 굴림·태그 잠금·교체 미리보기
+    skills.ts       스킬 수치 = params + 강화 카드(수치형 중첩·변형형 params), mod 조회
     save.ts         localStorage 프로필 v2 (창고·은행 골드·안전 주머니·반입 장비·룬·도감) + v1 마이그레이션
     extraction.ts   탈출/사망 정산 규칙, 출발(반입 장비), 기본 보급
     blacksmith.ts   대장간: 소켓 뚫기·품질·룬워드 해체·재련·창고 확장
@@ -82,7 +83,9 @@ src/
     collision.ts    원 vs 타일 충돌 (resolveWalls, sweepCircle)
   game/          월드·엔티티·AI (Phaser 사용)
     World.ts          엔티티 갱신, 이동(moveActor), 전투, 피해
-    PlayerController.ts  입력 → 이동/공격/스킬/구르기, 스킬 연출
+    PlayerController.ts  입력 → 이동·회피·스윙 타이밍·슬롯 잠금
+    SkillRunner.ts       주력 스킬 모양 엔진 + 액티브 18종 + 변형 mod 공통 처리 + 충전·비용
+    passives.ts          패시브 (보유 + 태그 사용 가능일 때만)
     MonsterAI.ts / BossAI.ts / spawner.ts / Loot.ts / RunState.ts / profile.ts / actors.ts
   view/          렌더링 — 코드로 그린 도형을 텍스처로 구움 (★ 스프라이트 교체 지점)
   ui/            DOM 오버레이 UI (HUD, 인벤토리, 툴팁, 도감, 선택창) — 1280×720 기준 좌표
@@ -112,7 +115,10 @@ docs/screenshots/  Playwright 결과물
 | 무엇 | 어디 |
 |---|---|
 | 플레이어 기본 스탯 (체력 130, 마나 50, 재생, 이동 5.0) | `src/core/stats.ts` `PLAYER_BASE` |
-| 경험치 곡선, 레벨당 성장, 스킬 8종 수치 | `src/data/skills.json` |
+| 스킬 42종 수치·태그·모양, 레벨업 가중치·새로고침·교체 확률, 주력 콤보 | `src/data/skills.json` |
+| 강화 카드 194장 | `src/data/skillCards.json` |
+| 무기 종류·양손·주력 후보 가중치 | `src/data/items.json` `weaponTypes` |
+| 스킬 전용 옵션 확률·스마트 드랍 | `src/data/affixes.json` `skillMod` |
 | 깊이별 몬스터 배율·등급 확률·소켓 상한·룬 등급 | `src/data/depths.json` |
 | 창고·안전 주머니·룬 주머니 크기, 기본 보급, 아이템 가치 | `src/data/economy.json` |
 | 봉인된 탈출구 채널링 3초 | `src/scenes/GameScene.ts` `CHANNEL_TIME` |
@@ -124,7 +130,7 @@ docs/screenshots/  Playwright 결과물
 | 도감 마일스톤 보상 | `src/data/milestones.json` |
 | 몬스터 체력·피해·어그로, 정예, 맵별 스케일, 보스 패턴 | `src/data/monsters.json` |
 | 드랍 등급 확률, 소켓, 룬·체력 구슬 확률 | `src/data/droptables.json` |
-| 기본 공격 콤보 배율·사거리·각도 | `src/game/PlayerController.ts` (`COMBO_MULT`, `CLEAVE_REACH`) ※ JSON 이전 후보 |
+| 주력 스킬 마무리 일격 (3타마다) | `src/data/skills.json` `mainCombo` |
 | 구르기 거리·무적·재사용 | `src/game/PlayerController.ts` `dash` |
 | 통로 폭, 방 크기, 맵 크기 | `src/core/mapgen.ts` (`CORRIDOR_WIDTH`, `generateField`) |
 | 플레이어 충돌 반경 0.28 | `src/game/World.ts` |
@@ -158,7 +164,8 @@ docs/screenshots/  Playwright 결과물
 - **대장간:** 소켓 뚫기, 품질 올리기, 룬워드 해체, 재련, 창고 확장.
 - **룬 공명 6종:** 증기 폭발, 빛의 가시, 얼어붙은 금고, 여명의 창, 영원한 겨울, 왕의 위엄.
 - **도감:** 룬워드 8 + 공명 6 = 14종. 등록 수에 따라 마일스톤 5단계를 영구 해금합니다.
-- **스킬(전사 8종):** 강타, 회오리 베기, 도약, 전투 함성, 방패 돌진, 지진 강타, 출혈 베기, 분노(패시브).
+- **직업 없음 (v0.6.0):** 무기 5종(대검·망치·창·검과 방패·활)이 주력 스킬(좌클릭, 15종)을 정합니다.
+- **3지선다 스킬:** 근접 8 · 원거리 6 · 공용 4 · 패시브 8. 강화는 스킬별 카드(194장)로 합니다.
 - **몬스터:** 해골 전사, 해골 궁수, 구울, 박쥐 떼, 보물 고블린, 정예 접두어.
 - **보스 무덤 군주:** 내려찍기 장판, 해골 소환, 돌진, 체력 50% 이하에서 격노.
 - **런 흐름:** 거점 → 묘지 1~3 → 보스 → 귀환석 → 결과.
@@ -193,6 +200,10 @@ docs/screenshots/  Playwright 결과물
 | 0.4.0 | 룬워드 효과는 범위로 굴림, 품질이 하한을 올림 | 같은 룬워드도 파밍할 이유를 만들기 위해 |
 | 0.5.0 | 룬 공명 등록은 판 중 착용 기준 | "발동"의 의미를 살리기 위해 |
 | 0.5.0 | 도감 마일스톤은 편의(주머니·창고)만 올리고 능력치는 올리지 않음 | 영구 성장은 장비로만 (0.3.0 결정) |
+| 0.6.0 | **"전사" 직업 삭제. 무기와 3지선다가 클래스를 정함** | 사용자 결정 (참고: 땡땡 마법사) |
+| 0.6.0 | **주력 스킬은 무기 옵션으로 랜덤** (같은 대검도 주력이 다를 수 있음) | 사용자 결정 |
+| 0.6.0 | **스킬 태그 근접/원거리/공용.** 근접 ↔ 활 교체 시 반대쪽 전용 잠김 | 사용자 결정 |
+| 0.6.0 | 랭크 대신 강화 카드(수치형 3중첩 / 변형형 그룹 배타) | 명세 |
 
 ---
 
