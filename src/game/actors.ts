@@ -51,6 +51,10 @@ export class Monster extends Actor {
   aggro = false;
   attackCd = 0;
   windup = 0;            // >0 이면 공격 준비 중
+  windupKind: 'shot' | 'bash' = 'shot';   // 궁수: 사격 / 근접 후려치기
+  retreatStart = -1;     // 궁수 후퇴 시작 시각 (-1 = 후퇴 중 아님)
+  retreatCdUntil = 0;    // 이 시각까지 후퇴 금지
+  staggerUntil = 0;      // 피격 경직
   path: Vec[] = [];
   repathT = 0;
   spawnTime = 0;

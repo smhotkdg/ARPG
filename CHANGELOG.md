@@ -15,6 +15,64 @@
 
 ---
 
+## [0.2.2] — 2026-12-02
+
+### 해골 궁수 백무빙 수정 · 배포 워크플로 정비
+
+**요청 배경:** 궁수가 뒤로 너무 많이 빠져서 근접 전사 입장에서 잡기가 너무 까다로웠습니다.
+
+#### Changed — 궁수 AI (`src/game/MonsterAI.ts` `ranged`, 수치는 `monsters.json`)
+
+| 키 | 이전 | 이후 | 의미 |
+|---|---|---|---|
+| `keepDistance` | 4.5 | **3.5** | 유지하려는 거리 |
+| `retreatMaxTime` | (무한) | **0.9초** | 한 번 후퇴할 수 있는 최대 시간 |
+| `retreatCooldown` | — | **3.5초** | 후퇴가 끝난 뒤 후퇴하지 않고 제자리 사격 |
+| `retreatSpeedMul` | 0.8 | **0.6** | 후퇴 속도 배율 |
+| `panicRange` | — | **1.6타일** | 이 안이면 후퇴 대신 활로 후려치기 |
+| `meleeDamage` / `meleeWindup` | — | **2~4 / 0.35초** | 후려치기 피해·예비 동작 |
+| `hitStagger` | — | **0.4초** | 맞으면 이동 정지, 사격 예비 동작 취소 |
+
+- 위 키는 `MonsterDef`(`types.ts`)에 선택 필드로 추가했습니다.
+- `hitStagger`는 `World.damageMonster`가 공통 처리하므로 다른 몬스터에 넣어도 동작합니다.
+
+#### Changed — 배포 워크플로 (`.github/workflows/deploy.yml`)
+
+Node 20 지원 종료 경고에 대응했습니다. 각 저장소의 최신 릴리스를 GitHub API로 확인하고, `action.yml`의 실행 환경이 `node24`인지 확인한 뒤 올렸습니다.
+
+| 액션 | 이전 | 이후 (최신 릴리스) | 런타임 |
+|---|---|---|---|
+| `actions/checkout` | v4 | **v7** (v7.0.1) | node24 |
+| `actions/setup-node` | v4 | **v7** (v7.2.0) | node24 |
+| `actions/upload-pages-artifact` | v3 | **v5** (v5.0.0) | composite → 내부 `upload-artifact` v7 (node24) |
+| `actions/deploy-pages` | v4 | **v5** (v5.0.1) | node24 |
+
+- **`vite.config.ts`:** 주석과 기본 base 경로를 `/rune-arpg/`에서 실제 저장소 이름 `/ARPG/`로 정리했습니다. 워크플로가 `BASE_PATH`를 넘기므로 동작은 같습니다.
+- **Pages 배포 404 오류:** "Ensure GitHub Pages has been enabled" 오류는 저장소 설정에서 Pages가 꺼져 있어서 생깁니다. 코드로는 고칠 수 없습니다.
+  1. 사용자가 저장소 **Settings → Pages → Build and deployment → Source**를 **"GitHub Actions"**로 바꿉니다.
+  2. 실패한 워크플로를 다시 실행합니다.
+- **웹 빌드 유지:** 플레이테스트 공유용으로 남겨 둡니다(AGENTS.md §6).
+
+#### 구현 메모
+- **후려치기 피해 배율:** 근접 후려치기에도 맵·깊이·정예 배율이 붙도록, 궁수의 현재 피해 배율(`m.damage[0] / def.damage[0]`)을 곱했습니다.
+- **경직 직후 사격 방지:** 피격 경직으로 사격이 취소되면 최소 0.2초 재사용 대기를 둬서, 경직이 끝나자마자 쏘지 않게 했습니다.
+- **연속 타격으로 묶기:** 경직 중에는 움직이지 않으므로 계속 때리면 궁수를 묶어 둘 수 있습니다. 근접 전사의 대응 수단으로 의도한 동작입니다.
+- **측정 스크립트:** `scripts/archer-chase.mjs`를 추가했습니다. 이후 밸런스 점검에도 씁니다.
+
+#### 검증
+- **추격 시간 측정** (`node scripts/archer-chase.mjs`): 전사가 궁수 쪽으로 직진만 할 때 1.4타일까지 붙는 시간을 10회 측정했습니다.
+
+  | | 평균 | 최대 |
+  |---|---|---|
+  | 수정 전 | 5.60초 | 10.10초 |
+  | 수정 후 | **1.97초** | 2.68초 |
+
+  목표(평균 3초 이내)를 달성했습니다.
+- **봇 플레이테스트** (`node scripts/bot-playtest.mjs`): 105초 동안 처치 32, Lv 5, **최저 체력 93%**였습니다. 난이도가 무너지지 않았습니다.
+- 테스트 40개 통과, 빌드 통과.
+
+---
+
 ## [0.2.1] — 2026-12-02 · `c8f1bf7`
 
 ### 선택창 오선택 방지
@@ -167,7 +225,7 @@
 | M3 조립의 쾌감 | `67ca4d6` | 소켓, 룬 드랍, 룬 드래그 장착, 룬워드 4종 판정, 도감(K), 고문서 조각 힌트 |
 | M4 런 한 판 완주 | `5cafa5d` | 레벨업 3지선다, 스킬 8종, 몬스터 5종 + 정예 + 보스(무덤 군주), 귀환석, 사망 처리, 거점(창고·주머니·합성), 결과 화면, 세이브, GitHub Pages 배포 |
 
-[Unreleased]: https://github.com/smhotkdg/ARPG/compare/c8f1bf7...HEAD
+[Unreleased]: https://github.com/smhotkdg/ARPG/commits/main
 [0.2.1]: https://github.com/smhotkdg/ARPG/commit/c8f1bf7
 [0.2.0]: https://github.com/smhotkdg/ARPG/commit/9d2f700
 [0.1.2]: https://github.com/smhotkdg/ARPG/commit/54d24b7

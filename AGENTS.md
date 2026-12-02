@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-02 · 현재 버전 **v0.2.1**
+> 마지막 갱신: 2026-12-02 · 현재 버전 **v0.2.2**
 
 ---
 
@@ -41,6 +41,7 @@ npm test             # Vitest (현재 40개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
+node scripts/archer-chase.mjs   # 전사가 궁수에게 붙는 시간 10회 측정 (build 필요)
 npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
 ```
 
@@ -114,6 +115,7 @@ docs/screenshots/  Playwright 결과물
 | 플레이어 충돌 반경 0.28 | `src/game/World.ts` |
 | 렌더 해상도·줌·룩어헤드 | `src/config.ts` `VIEW` |
 | 선택창 입력 잠금 0.9초 | `src/ui/Overlays.ts` `ARM_MS` |
+| 궁수 후퇴·근접 당황·피격 경직 | `src/data/monsters.json` 궁수 항목 (`retreat*`, `panicRange`, `hitStagger`) |
 
 ---
 
@@ -154,6 +156,8 @@ docs/screenshots/  Playwright 결과물
 | 0.2.0 | 원형 충돌 + 넓은 통로 + 묘비는 방 모서리에만 | 사용자: "좁거나 오브젝트에 막히는 경험이 안 좋다" |
 | 0.2.0 | exe 서명·아이콘 편집 끔(`signAndEditExecutable: false`) | Windows 개발자 모드가 꺼져 있어 winCodeSign 압축 해제 실패. 출시 전 인증서로 다시 켤 것 |
 | 0.2.1 | 선택창 0.9초 잠금 + 새로 누른 클릭만 인정 | 사용자: "막 클릭하다가 3지선다를 보지도 못하고 선택해 버린다" |
+| 0.2.2 | 궁수 후퇴 시간 제한·근접 후려치기·피격 경직 | 사용자: "궁수가 뒤로 너무 빠져서 근접 전사로 잡기 까다롭다" |
+| 0.2.2 | **GitHub Pages 웹 빌드는 플레이테스트 공유용으로 유지** (2026-12-02 결정) | PC 전용이지만 공유·확인용 웹 빌드는 필요 |
 
 ---
 
@@ -165,7 +169,8 @@ docs/screenshots/  Playwright 결과물
 - **세이브:** localStorage에 저장합니다(Electron에서는 userData 안). Steam Cloud를 쓰려면 파일 저장으로 옮겨야 합니다.
 - **Steam 연동:** 실제 앱 ID로 테스트한 적이 없습니다.
 - **배포 설정**
-  - GitHub Pages 웹 배포 워크플로(`.github/workflows/deploy.yml`)가 아직 남아 있습니다. PC 전용으로 결정했으므로 지울지 사용자 확인이 필요합니다.
+  - GitHub Pages 웹 배포 워크플로(`.github/workflows/deploy.yml`)는 **플레이테스트 공유용으로 유지**합니다(2026-12-02 결정).
+  - 배포가 404로 실패하면 저장소 Settings → Pages → Source를 "GitHub Actions"로 켜야 합니다. 코드로는 해결할 수 없습니다.
   - 패키지 용량은 약 231MB이고, 대부분 Electron 런타임입니다.
   - JS 번들이 약 1.6MB라 Vite가 chunk 크기 경고를 냅니다(기능 문제 없음).
 - **룬 효과:** 24종 중 15종은 아직 효과가 없습니다(`inPrototype: false`).

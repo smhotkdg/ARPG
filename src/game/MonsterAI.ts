@@ -76,35 +76,67 @@ function melee(w: World, m: Monster, dt: number, d: number, slowMul: number) {
   }
 }
 
+/**
+ * 궁수: 거리 유지하며 사격. 후퇴는 한 번에 retreatMaxTime까지만, 이후 retreatCooldown 동안 제자리 사격.
+ * 플레이어가 panicRange 안이면 활로 후려친다. 피격 경직(staggerUntil)은 World.damageMonster가 건다.
+ */
 function ranged(w: World, m: Monster, dt: number, d: number, slowMul: number) {
-  const p = w.player;
-  const keep = m.def.keepDistance ?? 4;
+  const p = w.player; const def = m.def;
+  if (w.time < m.staggerUntil) return;
+  const keep = def.keepDistance ?? 4;
+  const panic = def.panicRange ?? 0;
   if (m.windup > 0) {
     m.windup -= dt * slowMul;
     if (m.windup <= 0) {
-      w.fireArrow(m, rng.range(m.damage[0], m.damage[1]), m.def.projectileSpeed ?? 8);
-      playSfx('swing');
+      if (m.windupKind === 'bash') {
+        const sp = tileToScreen(p.x - m.x, p.y - m.y); const l = Math.hypot(sp.x, sp.y) || 1;
+        m.view.attackLunge(sp.x / l, sp.y / l, 10);
+        if (dist(m, p) <= panic + 0.4) {
+          const md = def.meleeDamage ?? [2, 4];
+          const dmgMul = m.damage[0] / def.damage[0];   // 맵·깊이·정예 배율 유지
+          w.damagePlayer(rng.range(md[0], md[1]) * dmgMul, 'phys', m);
+        }
+        playSfx('swing');
+      } else {
+        w.fireArrow(m, rng.range(m.damage[0], m.damage[1]), def.projectileSpeed ?? 8);
+        playSfx('swing');
+      }
       m.attackCd = m.attackCooldown;
     }
     return;
   }
   const los = lineWalkable(w.map, m, p, 0.1);
-  if (d < keep - 1.2) {
-    // 뒤로 물러남
-    const dx = (m.x - p.x) / d, dy = (m.y - p.y) / d;
-    const sp = m.speed * 0.8 * slowMul * dt;
-    if (!w.moveActor(m, dx * sp, dy * sp) && m.attackCd <= 0 && los) startShot(m);
+  const endRetreat = () => { if (m.retreatStart >= 0) { m.retreatStart = -1; m.retreatCdUntil = w.time + (def.retreatCooldown ?? 0); } };
+  // 근접 당황: 후퇴 대신 활로 후려치기
+  if (panic > 0 && d < panic) {
+    endRetreat();
     faceTo(m, p.x, p.y);
-  } else if (d <= m.def.attackRange && los) {
-    if (m.attackCd <= 0) startShot(m);
+    if (m.attackCd <= 0) startWindup(m, 'bash', def.meleeWindup ?? 0.35);
+    return;
+  }
+  const maxT = def.retreatMaxTime ?? Infinity;
+  if (d < keep - 1.2 && w.time >= m.retreatCdUntil) {
+    if (m.retreatStart < 0) m.retreatStart = w.time;
+    if (w.time - m.retreatStart <= maxT) {
+      const dx = (m.x - p.x) / d, dy = (m.y - p.y) / d;
+      const sp = m.speed * (def.retreatSpeedMul ?? 0.8) * slowMul * dt;
+      if (!w.moveActor(m, dx * sp, dy * sp) && m.attackCd <= 0 && los) { endRetreat(); startWindup(m, 'shot', 0.45); }
+      faceTo(m, p.x, p.y);
+      return;
+    }
+  }
+  endRetreat();
+  if (d <= def.attackRange && los) {
+    if (m.attackCd <= 0) startWindup(m, 'shot', 0.45);
     faceTo(m, p.x, p.y);
   } else {
     w.steerTowards(m, p, m.speed * slowMul, dt);
   }
 }
-function startShot(m: Monster) {
-  m.windup = 0.45;
-  m.view.windup(450);
+function startWindup(m: Monster, kind: 'shot' | 'bash', t: number) {
+  m.windupKind = kind;
+  m.windup = t;
+  m.view.windup(t * 1000);
 }
 
 /** 보물 고블린: 플레이어를 피해 도망치다 일정 시간 후 사라진다 */

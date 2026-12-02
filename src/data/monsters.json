@@ -37,7 +37,18 @@
       "radius": 0.33,
       "color": "#bfb8a0",
       "projectileSpeed": 8,
-      "keepDistance": 4.5
+      "keepDistance": 3.5,
+      "_retreatComment": "후퇴는 한 번에 최대 retreatMaxTime초, 이후 retreatCooldown초 동안 제자리 사격. panicRange 안이면 활로 후려침(meleeDamage, meleeWindup). 맞으면 hitStagger초 경직.",
+      "retreatMaxTime": 0.9,
+      "retreatCooldown": 3.5,
+      "retreatSpeedMul": 0.6,
+      "panicRange": 1.6,
+      "meleeDamage": [
+        2,
+        4
+      ],
+      "meleeWindup": 0.35,
+      "hitStagger": 0.4
     },
     {
       "id": "ghoul",

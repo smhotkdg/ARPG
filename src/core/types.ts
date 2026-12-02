@@ -39,6 +39,9 @@ export interface MonsterDef {
   attackCooldown: number; behavior: Behavior; aggroRange: number; xp: number; drop: DropCategory;
   radius: number; color: string; projectileSpeed?: number; keepDistance?: number; groupSize?: [number, number];
   despawnAfter?: number; boss?: BossDef;
+  // 원거리(궁수) 전용 — 후퇴 제한·근접 당황·피격 경직
+  retreatMaxTime?: number; retreatCooldown?: number; retreatSpeedMul?: number;
+  panicRange?: number; meleeDamage?: [number, number]; meleeWindup?: number; hitStagger?: number;
 }
 export interface BossDef {
   patternCooldown: number;

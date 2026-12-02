@@ -372,6 +372,11 @@ export class World extends Phaser.Events.EventEmitter {
       if (m.windup > 0 && kb > 0.5) m.windup = 0; // 강한 넉백은 공격을 끊는다
     }
     if (m.hp <= 0) { this.killMonster(m); return true; }
+    // 피격 경직 (궁수 등): 이동 정지 + 공격 준비 취소
+    if (m.def.hitStagger) {
+      m.staggerUntil = this.time + m.def.hitStagger;
+      if (m.windup > 0) { m.windup = 0; m.attackCd = Math.max(m.attackCd, 0.2); }
+    }
     return false;
   }
 
