@@ -1,44 +1,80 @@
 {
-  "_comment": "깊이(심층 단계)별 설정. 몬스터 체력·피해 배율 = monsterMulBase + monsterMulPerDepth × (깊이−1). 마지막 항목이 그 이상 깊이에 계속 적용된다. rarity=등급 가중치(%), maxSockets=소켓 상한, runeTierWeights=룬 등급 가중치(효과가 구현된 룬만 풀에 포함), healthGlobeMul·fragmentMul=확률 배율, uniqueMinDepth=이 깊이 이상 전용 유니크 허용.",
+  "_comment": "깊이(심층 단계)별 설정. 몬스터 체력·피해 배율 = monsterMulBase + monsterMulPerDepth × (깊이−1). 마지막 항목이 그 이상 깊이에 계속 적용된다. rarity=등급 가중치(%), maxSockets=소켓 상한, runeTierWeights=룬 등급 가중치(효과가 구현된 룬만 풀에 포함), healthGlobeMul·fragmentMul=확률 배율, uniqueMinDepth=이 깊이 이상 전용 유니크 허용. goldMul=골드 드랍량 배율.",
   "monsterMulBase": 1.0,
   "monsterMulPerDepth": 0.4,
   "depths": [
     {
       "depth": 1,
-      "rarity": { "normal": 68, "magic": 24, "rare": 6.5, "unique": 1.5 },
+      "rarity": {
+        "normal": 68,
+        "magic": 24,
+        "rare": 6.5,
+        "unique": 1.5
+      },
       "maxSockets": 3,
-      "runeTierWeights": { "lesser": 100 },
+      "runeTierWeights": {
+        "lesser": 100
+      },
       "healthGlobeMul": 1,
       "fragmentMul": 1,
-      "unlockText": "기본 드랍표 · 소켓 최대 3 · 하급 룬"
+      "unlockText": "기본 드랍표 · 소켓 최대 3 · 하급 룬",
+      "goldMul": 1.0
     },
     {
       "depth": 2,
-      "rarity": { "normal": 58, "magic": 30, "rare": 9.5, "unique": 2.5 },
+      "rarity": {
+        "normal": 58,
+        "magic": 30,
+        "rare": 9.5,
+        "unique": 2.5
+      },
       "maxSockets": 4,
-      "runeTierWeights": { "lesser": 88, "middle": 12 },
+      "runeTierWeights": {
+        "lesser": 88,
+        "middle": 12
+      },
       "healthGlobeMul": 1,
       "fragmentMul": 1,
-      "unlockText": "등급 확률 상향 · 소켓 최대 4 · 중급 룬 드랍"
+      "unlockText": "등급 확률 상향 · 소켓 최대 4 · 중급 룬 드랍",
+      "goldMul": 1.35
     },
     {
       "depth": 3,
-      "rarity": { "normal": 50, "magic": 34, "rare": 12.5, "unique": 3.5 },
+      "rarity": {
+        "normal": 50,
+        "magic": 34,
+        "rare": 12.5,
+        "unique": 3.5
+      },
       "maxSockets": 5,
-      "runeTierWeights": { "lesser": 80, "middle": 20 },
+      "runeTierWeights": {
+        "lesser": 80,
+        "middle": 20
+      },
       "healthGlobeMul": 0.5,
       "fragmentMul": 2,
-      "unlockText": "등급 확률 더 상향 · 소켓 최대 5 · 고문서 조각 ×2 (체력 구슬 ×0.5)"
+      "unlockText": "등급 확률 더 상향 · 소켓 최대 5 · 고문서 조각 ×2 (체력 구슬 ×0.5)",
+      "goldMul": 1.7
     },
     {
       "depth": 4,
-      "rarity": { "normal": 42, "magic": 37, "rare": 16, "unique": 5 },
+      "rarity": {
+        "normal": 42,
+        "magic": 37,
+        "rare": 16,
+        "unique": 5
+      },
       "maxSockets": 5,
-      "runeTierWeights": { "lesser": 72, "middle": 25, "greater": 3 },
+      "runeTierWeights": {
+        "lesser": 72,
+        "middle": 25,
+        "greater": 3
+      },
       "healthGlobeMul": 0.5,
       "fragmentMul": 2,
       "uniqueMinDepth": 4,
-      "unlockText": "최상 등급 확률 · 상급 룬(극저확률) · 심층 전용 유니크"
+      "unlockText": "최상 등급 확률 · 상급 룬(극저확률) · 심층 전용 유니크",
+      "goldMul": 2.1
     }
   ]
 }

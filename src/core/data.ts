@@ -10,12 +10,14 @@ import droptablesJson from '../data/droptables.json';
 import depthsJson from '../data/depths.json';
 import economyJson from '../data/economy.json';
 import type {
-  AffixDef, BaseItemDef, ElitePrefixDef, MonsterDef, RuneDef, RunewordDef, SkillDef, UniqueDef, DropCategory, Rarity, RuneTier,
+  AffixDef, BaseItemDef, ElitePrefixDef, MonsterDef, RuneDef, RunewordDef, SkillDef, UniqueDef, DropCategory, Rarity, RuneTier, Quality, QualityDef,
 } from './types';
 
 export const RUNES = runesJson.runes as unknown as RuneDef[];
 export const RUNEWORDS = runewordsJson.runewords as unknown as RunewordDef[];
 export const BASES = itemsJson.bases as unknown as BaseItemDef[];
+export const QUALITIES = itemsJson.qualities as unknown as QualityDef[];
+export const getQuality = (q: Quality | undefined) => QUALITIES.find((x) => x.id === (q ?? 'normal'))!;
 export const AFFIXES = affixesJson.affixes as unknown as AffixDef[];
 export const RARE_NAMES = affixesJson.rareNames;
 export const UNIQUES = uniquesJson.uniques as unknown as UniqueDef[];
@@ -67,7 +69,7 @@ export const getMonster = (id: string) => must(monsterMap, id, 'monster');
 export const getSkill = (id: string) => must(skillMap, id, 'skill');
 export interface DepthDef {
   depth: number; rarity: Record<Rarity, number>; maxSockets: number;
-  runeTierWeights: Partial<Record<RuneTier, number>>; healthGlobeMul: number; fragmentMul: number;
+  runeTierWeights: Partial<Record<RuneTier, number>>; healthGlobeMul: number; fragmentMul: number; goldMul: number;
   uniqueMinDepth?: number; unlockText: string;
 }
 export interface DepthConfig extends DepthDef { depth: number; monsterMul: number }
@@ -84,7 +86,7 @@ export const ECONOMY = economyJson as unknown as {
   safePouch: { cols: number; rows: number };
   runePouch: number;
   basicKit: string[];
-  itemValue: { rarity: Record<Rarity, number>; perSocket: number; runewordBonus: number; runeBase: number; runeGrowth: number };
+  itemValue: { rarity: Record<Rarity, number>; perSocket: number; runewordBonus: number; runeBase: number; runeGrowth: number; qualityMul?: Record<Quality, number> };
 };
 
 export const runeByOrder = (order: number) => RUNES.find((r) => r.order === order);

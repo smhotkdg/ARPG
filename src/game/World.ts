@@ -25,6 +25,7 @@ export interface HitOptions {
   color?: string;
   fixed?: number;        // 고정 피해 (배율 무시)
   strong?: boolean;      // 스킬 등 강한 타격 (큰 리액션)
+  skill?: boolean;       // 스킬 타격 (스킬 피해% 적용, 빛의 창 미발동)
 }
 
 interface Scheduled { at: number; fn: () => void }
@@ -165,6 +166,7 @@ export class World extends Phaser.Events.EventEmitter {
   }
 
   private aura: Phaser.GameObjects.Image | null = null;
+  private healAuraImg: Phaser.GameObjects.Image | null = null;
   private syncViews(now: number) {
     const p = this.player;
     p.view.setPosition(p.x, p.y, now);
@@ -176,6 +178,14 @@ export class World extends Phaser.Events.EventEmitter {
     if (this.aura) {
       const sp = tileToScreen(p.x, p.y);
       this.aura.setPosition(sp.x, sp.y - 6).setDepth(depthOf(p.x, p.y, 0.5)).setAlpha(0.55 + Math.sin(now / 120) * 0.2);
+    }
+    // 새벽: 회복 오라
+    const heal = (p.stats?.healAura ?? 0) > 0;
+    if (heal && !this.healAuraImg) this.healAuraImg = this.scene.add.image(0, 0, 'ring').setTint(0x9fffb0).setBlendMode(Phaser.BlendModes.ADD);
+    else if (!heal && this.healAuraImg) { this.healAuraImg.destroy(); this.healAuraImg = null; }
+    if (this.healAuraImg) {
+      const sp = tileToScreen(p.x, p.y);
+      this.healAuraImg.setPosition(sp.x, sp.y).setDepth(-3500).setScale(2.4 + Math.sin(now / 300) * 0.1, 2.4 + Math.sin(now / 300) * 0.1).setAlpha(0.35);
     }
     for (const m of this.monsters) {
       m.view.setPosition(m.x, m.y, now);
@@ -322,6 +332,12 @@ export class World extends Phaser.Events.EventEmitter {
     let dmg = opts.fixed ?? this.rollPlayerDamage(mult);
     const elemental = opts.elemental ?? true;
     if (elemental) dmg += s.fireDamage + s.coldDamage;
+    // 조건부 피해 증가 (룬 효과)
+    let bonus = 0;
+    if (opts.skill) bonus += s.skillDamagePct;
+    if (m.def.undead) bonus += s.undeadDamagePct;
+    if (s.lowHpDamagePct && this.player.hp / this.player.maxHp <= 0.35) bonus += s.lowHpDamagePct;
+    if (bonus) dmg *= 1 + bonus / 100;
     const crit = rng.chance(s.critChance / 100);
     if (crit) dmg *= 1 + s.critDamage / 100;
     if (crit) playSfx('crit'); else playSfx('hit');
@@ -338,7 +354,38 @@ export class World extends Phaser.Events.EventEmitter {
       if (s.coldDamage > 0 && elemental) m.slowUntil = Math.max(m.slowUntil, this.time + 1);
     }
     if (opts.procs !== false && s.fireExplodeChance > 0 && rng.chance(s.fireExplodeChance / 100)) this.fireExplosion(m.x, m.y);
+    if (opts.procs !== false && !opts.skill && s.lightLanceChance > 0 && rng.chance(s.lightLanceChance / 100)) this.lightLance(m);
     return killed;
+  }
+
+  /** 태양창: 플레이어 → 대상 방향으로 꿰뚫는 빛의 창 (경로의 모든 적) */
+  lightLance(target: Monster) {
+    const p = this.player;
+    const dx = target.x - p.x, dy = target.y - p.y; const d = Math.hypot(dx, dy) || 1;
+    const ux = dx / d, uy = dy / d; const len = 6;
+    this.fx.beam(p.x, p.y, p.x + ux * len, p.y + uy * len, 0xfff0a0);
+    for (const m of this.monsters) {
+      if (m.dead) continue;
+      const rx = m.x - p.x, ry = m.y - p.y; const along = rx * ux + ry * uy;
+      if (along < 0 || along > len) continue;
+      if (Math.abs(rx * uy - ry * ux) > 0.55 + m.radius) continue;
+      this.damageMonster(m, this.rollPlayerDamage(0.8), { color: '#fff0a0', knockback: 0.25, from: p });
+    }
+  }
+
+  /** 냉기 파편(하갈라즈) / 우박 폭풍(겨울의 문): 처치 지점 주변 냉기 피해 + 빙결 */
+  frostBurst(x: number, y: number, big: boolean) {
+    const r = big ? 2.6 : 1.6;
+    this.fx.ring(x, y, r, 0x8fd8ff, big ? 520 : 320, true);
+    if (big) for (let i = 0; i < 7; i++) {
+      const a = rng.range(0, Math.PI * 2), rr = rng.range(0.3, r);
+      this.schedule(i * 0.06, () => this.fx.sparks(x + Math.cos(a) * rr, y + Math.sin(a) * rr, 40, 0xbfe8ff, 6, 1));
+    }
+    for (const o of this.monstersInRadius(x, y, r)) {
+      const dmg = this.rollPlayerDamage(big ? 0.9 : 0.5) + this.player.stats.coldDamage * 2;
+      this.damageMonster(o, dmg, { color: '#9fd8ff', knockback: 0.15, from: { x, y } });
+      if (!o.dead && !o.isBoss) { o.frozenUntil = Math.max(o.frozenUntil, this.time + (big ? 1.2 : 0.6)); o.windup = 0; }
+    }
   }
 
   applyBleed(m: Monster, dps: number, duration: number) {
@@ -389,7 +436,11 @@ export class World extends Phaser.Events.EventEmitter {
     m.view.destroy();
     run.kills++;
     const p = this.player;
-    if (p.stats.lifeOnKill > 0) this.healPlayer(p.stats.lifeOnKill);
+    const ps = p.stats;
+    if (ps.lifeOnKill > 0) this.healPlayer(ps.lifeOnKill);
+    if (ps.manaOnKill > 0) p.mana = Math.min(ps.maxMana, p.mana + ps.manaOnKill);
+    if (ps.hailstormOnKill > 0 && rng.chance(ps.hailstormOnKill / 100)) { const x = m.x, y = m.y; this.schedule(0.05, () => this.frostBurst(x, y, true)); }
+    else if (ps.frostShardOnKill > 0 && rng.chance(ps.frostShardOnKill / 100)) { const x = m.x, y = m.y; this.schedule(0.05, () => this.frostBurst(x, y, false)); }
     if (m.elite?.effects.deathExplosion) {
       const x = m.x, y = m.y;
       const off = this.fx.telegraphCircle(x, y, 1.6, 600, 0xff6020);
@@ -414,6 +465,7 @@ export class World extends Phaser.Events.EventEmitter {
     const s = p.stats;
     let dmg = amount;
     if (type === 'phys') dmg *= 1 - s.damageReduction;
+    dmg *= 1 - s.damageReductionPct / 100;
     if (type === 'fire') dmg *= 1 - s.fireRes / 100;
     if (type === 'cold') dmg *= 1 - s.coldRes / 100;
     dmg = Math.max(1, Math.round(dmg));

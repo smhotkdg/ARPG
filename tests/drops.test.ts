@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
-import { generateItem, rollDrops, rollRarity, rollSockets } from '../src/core/items';
+import { generateItem, maxSocketsFor, rollDrops, rollRarity, rollSockets } from '../src/core/items';
 import { DROPTABLES, getBase, getDepth } from '../src/core/data';
 import type { Rarity } from '../src/core/types';
 
@@ -55,7 +55,7 @@ describe('드랍 확률', () => {
     for (let i = 0; i < 5000; i++) {
       const it = generateItem(rng);
       if (it.rarity !== 'normal') expect(it.sockets).toBe(0);
-      else expect(it.sockets).toBeLessThanOrEqual(Math.min(getBase(it.baseId).maxSockets, getDepth(1).maxSockets));
+      else expect(it.sockets).toBeLessThanOrEqual(Math.min(maxSocketsFor(it), getDepth(1).maxSockets));
     }
   });
 

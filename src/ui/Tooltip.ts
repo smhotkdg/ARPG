@@ -1,7 +1,8 @@
 // 아이템 툴팁 + 장착 비교(초록/빨강)
-import { getBase, getRune, getRuneword, getUnique } from '../core/data';
-import { itemColorKey, itemDisplayName, RARITY_NAMES } from '../core/items';
-import { computeStats, describeEffect, diffStats } from '../core/stats';
+import { getBase, getQuality, getRune, getRuneword, getUnique } from '../core/data';
+import { itemColorKey, itemDisplayName, maxSocketsFor, RARITY_NAMES } from '../core/items';
+import { isPerfectRuneword, rollRange } from '../core/runewords';
+import { baseStats, computeStats, describeEffect, diffStats } from '../core/stats';
 import type { Equipment, Item } from '../core/types';
 import { SLOT_NAMES } from '../core/types';
 import { RARITY_CSS } from '../view/textures';
@@ -27,14 +28,17 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   }
   const b = getBase(item.baseId);
   const rarityName = item.runeword ? '룬워드' : RARITY_NAMES[item.rarity];
+  const q = getQuality(item.quality);
   h.push(`<div class="tt-sub">${b.name} · ${SLOT_NAMES[b.slot]} · ${rarityName}</div>`);
-  // 베이스 스탯
-  const bs = Object.fromEntries(b.stats.map((s) => [s.stat, s.value]));
+  h.push(`<div class="tt-quality q-${q.id}">품질: ${q.name || '일반'}${q.statMul !== 1 ? ` (기본 스탯 ×${q.statMul})` : ''}${q.socketBonus ? ` · 최대 소켓 +${q.socketBonus}` : ''}</div>`);
+  // 베이스 스탯 (품질 반영)
+  const bs = Object.fromEntries(baseStats(item).map((s) => [s.stat, s.value]));
   if (b.slot === 'weapon') {
     h.push(`<div class="tt-base">피해: ${bs.minDamage} - ${bs.maxDamage}</div>`);
     h.push(`<div class="tt-base">초당 공격: ${bs.attackSpeed}</div>`);
   } else h.push(`<div class="tt-base">방어도: ${bs.armor}</div>`);
-  for (const s of b.stats) if (!['minDamage', 'maxDamage', 'attackSpeed', 'armor'].includes(s.stat)) h.push(`<div class="tt-base">${describeEffect(s)}</div>`);
+  for (const s of baseStats(item)) if (!['minDamage', 'maxDamage', 'attackSpeed', 'armor'].includes(s.stat)) h.push(`<div class="tt-base">${describeEffect(s)}</div>`);
+  if (item.rarity === 'normal' && !item.runeword) h.push(`<div class="tt-base dim">최대 소켓 ${maxSocketsFor(item)}</div>`);
   for (const a of item.affixes) h.push(`<div class="tt-mod">${describeEffect(a)}</div>`);
   if (item.uniqueId) {
     const u = getUnique(item.uniqueId);
@@ -54,7 +58,14 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   if (item.runeword) {
     const rw = getRuneword(item.runeword);
     h.push(`<div class="tt-rw">'${rw.runes.map((r) => getRune(r).name).join(' · ')}'</div>`);
-    for (const e of rw.effects) h.push(`<div class="tt-mod rw">${describeEffect(e)}</div>`);
+    const perfect = isPerfectRuneword(item);
+    rw.effects.forEach((e, i) => {
+      const v = item.rwRolls?.[i] ?? e.value[0];
+      const [lo, hi] = rollRange(item, i);
+      const range = lo !== e.value[0] ? `${e.value[0]}~${hi}, 하한 ${lo}` : `${lo}~${hi}`;
+      h.push(`<div class="tt-mod rw ${v >= hi ? 'max' : ''}">${describeEffect({ stat: e.stat, value: v })} <span class="tt-range">[${range}]</span></div>`);
+    });
+    if (perfect) h.push(`<div class="tt-perfect">✦ 완벽 ✦</div>`);
   }
   if (opts.compare) {
     const eq = opts.equipment ?? run.equipment;

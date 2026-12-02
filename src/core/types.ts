@@ -6,7 +6,11 @@ export type StatKey =
   | 'maxHp' | 'maxMana' | 'hpRegen' | 'manaRegen' | 'lifeOnKill'
   | 'armor' | 'fireRes' | 'coldRes' | 'goldFind' | 'magicFind'
   | 'bleedChance' | 'reflectPct' | 'critChance' | 'critDamage'
-  | 'fireExplodeChance' | 'freezeOnHitChance' | 'slowOnHit';
+  | 'fireExplodeChance' | 'freezeOnHitChance' | 'slowOnHit'
+  // v0.4.0 룬·룬워드 확장
+  | 'frostShardOnKill' | 'lowHpDamagePct' | 'manaOnKill' | 'damageReductionPct' | 'uniqueFind' | 'allRes'
+  | 'undeadDamagePct' | 'hpRegenPct' | 'xpPct' | 'itemQuantity' | 'cooldownReduction' | 'skillDamagePct'
+  | 'hailstormOnKill' | 'lightLanceChance' | 'healAura';
 
 export interface Effect { stat: StatKey; value: number }
 
@@ -21,10 +25,13 @@ export interface RuneDef {
   id: string; name: string; nameEn: string; glyph: string; tier: RuneTier; order: number;
   inPrototype: boolean; bossOnly?: boolean; weapon: Effect[]; armor: Effect[];
 }
+export interface RunewordEffect { stat: StatKey; value: [number, number] }
 export interface RunewordDef {
-  id: string; name: string; slot: Slot; sockets: number; runes: string[]; effects: Effect[];
-  description: string; originalRunes?: string[];
+  id: string; name: string; slot: Slot; sockets: number; runes: string[]; effects: RunewordEffect[];
+  description: string; legacyRunes?: string[];
 }
+export type Quality = 'crude' | 'normal' | 'superior' | 'elite';
+export interface QualityDef { id: Quality; name: string; chance: number; statMul: number; socketBonus: number; rwFloor: number }
 export interface BaseItemDef {
   id: string; name: string; slot: Slot; icon: string; w: number; h: number; maxSockets: number; stats: Effect[];
 }
@@ -38,7 +45,7 @@ export interface MonsterDef {
   id: string; name: string; hp: number; damage: [number, number]; speed: number; attackRange: number;
   attackCooldown: number; behavior: Behavior; aggroRange: number; xp: number; drop: DropCategory;
   radius: number; color: string; projectileSpeed?: number; keepDistance?: number; groupSize?: [number, number];
-  despawnAfter?: number; boss?: BossDef;
+  despawnAfter?: number; boss?: BossDef; undead?: boolean;
   // 원거리(궁수) 전용 — 후퇴 제한·근접 당황·피격 경직
   retreatMaxTime?: number; retreatCooldown?: number; retreatSpeedMul?: number;
   panicRange?: number; meleeDamage?: [number, number]; meleeWindup?: number; hitStagger?: number;
@@ -73,6 +80,8 @@ export interface EquipItem {
   sockets: number;        // 소켓 수 (일반 등급만)
   socketed: string[];     // 박힌 룬 id (순서대로)
   runeword?: string;      // 완성된 룬워드 id
+  rwRolls?: number[];     // 룬워드 효과 굴림 값 (effects 순서)
+  quality?: Quality;      // 베이스 품질 (없으면 normal)
 }
 export interface RuneItem { kind: 'rune'; uid: number; runeId: string }
 export type Item = EquipItem | RuneItem;

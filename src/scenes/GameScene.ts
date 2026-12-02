@@ -214,7 +214,7 @@ export class GameScene extends Phaser.Scene {
     this.gainXp(m.xp);
     const cat = m.isBoss ? 'boss' : m.isElite ? 'elite' : m.def.drop;
     const s = this.world.player.stats;
-    const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, depth: run.depth });
+    const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, depth: run.depth, uniqueFind: s.uniqueFind, itemQuantity: s.itemQuantity });
     if (drops.length) this.loot.spawnDrops(m.x, m.y, drops);
     if (m.isBoss) this.onBossKilled(m);
   }
@@ -343,7 +343,7 @@ export class GameScene extends Phaser.Scene {
   // ---------------- 성장 ----------------
   gainXp(n: number) {
     if (run.level >= SKILL_CONFIG.maxLevel) return;
-    run.xp += n;
+    run.xp += Math.round(n * (1 + (this.world.player.stats.xpPct ?? 0) / 100));
     while (run.xp >= xpToNext(run.level) && run.level < SKILL_CONFIG.maxLevel) {
       run.xp -= xpToNext(run.level);
       run.level++;

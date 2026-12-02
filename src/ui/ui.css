@@ -244,3 +244,27 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .res-col-title { font-size: 13px; color: #e8d8b0; margin-bottom: 6px; display: flex; justify-content: space-between; }
 .res-col.lost .res-col-title { color: #ff8a8a; }
 .res-list { max-height: 220px; overflow-y: auto; font-size: 13px; line-height: 1.6; }
+
+/* v0.4.0 대장간 · 품질 · 룬워드 범위 */
+.town-tabs { display: flex; gap: 4px; margin: -2px 0 8px; border-bottom: 1px solid #4a3d2a; }
+.town-tab { padding: 5px 16px; cursor: pointer; color: var(--muted); border: 1px solid transparent; border-bottom: none; font-size: 14px; letter-spacing: 2px; }
+.town-tab:hover { color: #f0dca0; }
+.town-tab.on { color: var(--gold); border-color: #4a3d2a; background: rgba(212,175,55,.08); }
+.town-tab-body { min-height: 300px; }
+.smith-gold { text-align: right; font-size: 13px; color: var(--muted); }
+.smith-gold b { color: #e8d070; font-size: 16px; }
+.smith-sel { margin: 6px 0 10px; padding: 8px; background: rgba(0,0,0,.4); border: 1px solid #3a3022; min-height: 26px; }
+.smith-name { font-size: 15px; }
+.smith-acts { display: flex; flex-direction: column; gap: 6px; }
+.smith-act { display: grid; grid-template-columns: 130px 1fr 64px; align-items: center; gap: 8px; padding: 6px 8px; background: rgba(0,0,0,.35); border: 1px solid #3a3022; }
+.smith-act.off { opacity: .6; }
+.smith-act-t { color: #f0dca0; font-size: 13px; }
+.smith-act-d { font-size: 12px; }
+.tt-quality { font-size: 12px; color: #c8c0a8; }
+.tt-quality.q-crude { color: #9a8a7a; }
+.tt-quality.q-superior { color: #9fd0ff; }
+.tt-quality.q-elite { color: #ffd070; }
+.tt-base.dim { color: var(--muted); font-size: 12px; }
+.tt-range { color: var(--muted); font-size: 11px; }
+.tt-mod.rw.max { text-shadow: 0 0 6px rgba(255,215,90,.8); }
+.tt-perfect { color: #ffd84a; text-align: center; letter-spacing: 3px; margin-top: 4px; text-shadow: 0 0 8px rgba(255,200,60,.9); }

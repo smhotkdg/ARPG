@@ -34,13 +34,16 @@ describe('룬워드 판정', () => {
     for (const r of ['fehu', 'gebo', 'wunjo']) socketRune(helm, r);
     expect(helm.runeword).toBe('merchants_blessing');
   });
-  it('가시 왕관 / 서리 맹세(이사-운조-이사 대체)', () => {
+  it('가시 왕관 / 서리 맹세(원안 이사-알기즈-이사 복원)', () => {
     const s = createItem('round_shield', 'normal', 3);
     for (const r of ['thurisaz', 'uruz', 'thurisaz']) socketRune(s, r);
     expect(s.runeword).toBe('crown_of_thorns');
     const a = createItem('chain_mail', 'normal', 3);
-    for (const r of ['isa', 'wunjo', 'isa']) socketRune(a, r);
+    for (const r of ['isa', 'algiz', 'isa']) socketRune(a, r);
     expect(a.runeword).toBe('frost_oath');
+    const old = createItem('chain_mail', 'normal', 3);
+    for (const r of ['isa', 'wunjo', 'isa']) socketRune(old, r);
+    expect(old.runeword).toBeUndefined();   // 옛 조합으로는 새로 완성되지 않음 (이미 완성된 아이템은 id로 유효)
   });
   it('일반 등급이 아니면 장착 불가, 가득 차면 불가', () => {
     const m = createItem('iron_helm', 'magic', 0);
@@ -87,6 +90,8 @@ describe('세이브 · 룬 합성', () => {
     expect(synthesize(p, 'fehu')).toBe('uruz');
     expect(p.runeStorage).toEqual({ fehu: 1, uruz: 1 });
     expect(synthesize(p, 'fehu')).toBeNull();
-    expect(synthTarget('wunjo')).toBeNull(); // 하갈라즈는 프로토타입 미구현
+    expect(synthTarget('wunjo')?.id).toBe('hagalaz'); // v0.4.0: 24룬 전부 효과 구현 → 합성이 24번까지 이어진다
+    expect(synthTarget('dagaz')?.id).toBe('othala');
+    expect(synthTarget('othala')).toBeNull();          // 24번 다음은 없음
   });
 });

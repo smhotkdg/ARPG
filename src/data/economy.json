@@ -1,14 +1,35 @@
 {
   "_comment": "창고·주머니 크기, 기본 보급, 아이템 가치(골드 환산). 가치 = 등급 기본값 + 소켓×perSocket + 박힌 룬 가치 + 룬워드 보너스. 룬 가치 = runeBase × runeGrowth^(순번−1).",
-  "stash": { "cols": 10, "rows": 8 },
-  "safePouch": { "cols": 2, "rows": 2 },
+  "stash": {
+    "cols": 10,
+    "rows": 8
+  },
+  "safePouch": {
+    "cols": 2,
+    "rows": 2
+  },
   "runePouch": 3,
-  "basicKit": ["short_sword", "quilted_armor", "buckler"],
+  "basicKit": [
+    "short_sword",
+    "quilted_armor",
+    "buckler"
+  ],
   "itemValue": {
-    "rarity": { "normal": 4, "magic": 15, "rare": 45, "unique": 150 },
+    "rarity": {
+      "normal": 4,
+      "magic": 15,
+      "rare": 45,
+      "unique": 150
+    },
     "perSocket": 6,
     "runewordBonus": 120,
     "runeBase": 4,
-    "runeGrowth": 1.35
+    "runeGrowth": 1.35,
+    "qualityMul": {
+      "crude": 0.7,
+      "normal": 1,
+      "superior": 1.4,
+      "elite": 2.2
+    }
   }
 }

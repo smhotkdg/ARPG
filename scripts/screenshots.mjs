@@ -174,6 +174,18 @@ try {
     await boot(false);
     console.log('after death:', JSON.stringify(await ev(() => window.__debug.profileSummary())));
   }
+  if (which === 'v040' || which === 'all') {
+    await boot();
+    await ev(() => window.__debug.smithDemo());
+    await sleep(300);
+    await shot('v040-blacksmith');
+    const sel = await page.locator('.town-stash .inv-item.selected').first().boundingBox();
+    if (sel) { await page.mouse.move(sel.x + sel.width / 2, sel.y + sel.height / 2); await sleep(250); await shot('v040-runeword-tooltip'); }
+    await page.locator('.smith-act').first().locator('button').click().catch(() => {});
+    await ev(() => window.__debug.smithSelect(1));
+    await sleep(200);
+    await shot('v040-blacksmith-axe');
+  }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }
   await browser.close();

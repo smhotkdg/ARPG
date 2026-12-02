@@ -1,7 +1,7 @@
 // 아이템 생성 · 드랍 테이블 (Phaser 비의존 — 단위 테스트 대상)
-import { AFFIXES, BASES, DROPTABLES, ECONOMY, getBase, getDepth, getRune, getUnique, RARE_NAMES, RUNES, UNIQUES } from './data';
+import { AFFIXES, BASES, DROPTABLES, ECONOMY, getBase, getDepth, getQuality, getRune, getUnique, QUALITIES, RARE_NAMES, RUNES, UNIQUES } from './data';
 import type { Rng } from './rng';
-import type { AffixDef, DropCategory, EquipItem, Item, Rarity, RuneItem, RuneTier } from './types';
+import type { AffixDef, DropCategory, EquipItem, Item, Quality, Rarity, RuneItem, RuneTier } from './types';
 
 let uidCounter = 1;
 export const nextUid = () => uidCounter++;
@@ -13,14 +13,15 @@ export function createItem(baseId: string, rarity: Rarity = 'normal', sockets = 
 }
 export function createRune(runeId: string): RuneItem { return { kind: 'rune', uid: nextUid(), runeId }; }
 
-/** 등급 가중치 — 깊이별 표(depths.json). 매직 발견은 마법 이상 가중치에 곱해진다 */
-export function rarityWeights(depth = 1, magicFind = 0): Record<Rarity, number> {
+/** 등급 가중치 — 깊이별 표(depths.json). 매직 발견은 마법 이상, 유니크 발견은 유니크 가중치에 곱해진다 */
+export function rarityWeights(depth = 1, magicFind = 0, uniqueFind = 0): Record<Rarity, number> {
   const base = getDepth(depth).rarity;
   const mf = 1 + Math.max(0, magicFind) / 100;
-  return { normal: base.normal, magic: base.magic * mf, rare: base.rare * mf, unique: base.unique * mf };
+  const uf = 1 + Math.max(0, uniqueFind) / 100;
+  return { normal: base.normal, magic: base.magic * mf, rare: base.rare * mf, unique: base.unique * mf * uf };
 }
-export function rollRarity(rng: Rng, depth = 1, magicFind = 0, min: Rarity = 'normal'): Rarity {
-  const w = rarityWeights(depth, magicFind);
+export function rollRarity(rng: Rng, depth = 1, magicFind = 0, min: Rarity = 'normal', uniqueFind = 0): Rarity {
+  const w = rarityWeights(depth, magicFind, uniqueFind);
   const minIdx = RARITIES.indexOf(min);
   const entries = RARITIES.filter((_, i) => i >= minIdx).map((r) => [r, w[r]] as [Rarity, number]);
   return rng.weighted(entries);
@@ -47,7 +48,16 @@ function pickAffixes(rng: Rng, baseId: string, count: number, maxPerType: number
   return chosen;
 }
 
-export interface GenOptions { rarity?: Rarity; baseId?: string; depth?: number; magicFind?: number; minRarity?: Rarity }
+export interface GenOptions { rarity?: Rarity; baseId?: string; depth?: number; magicFind?: number; uniqueFind?: number; minRarity?: Rarity; quality?: Quality }
+
+/** 베이스 품질 굴림 (items.json qualities 가중치) */
+export function rollQuality(rng: Rng): Quality {
+  return rng.weighted(Object.fromEntries(QUALITIES.map((q) => [q.id, q.chance])) as Record<Quality, number>);
+}
+/** 이 아이템의 최대 소켓 (베이스 + 품질 보너스) */
+export function maxSocketsFor(item: EquipItem) {
+  return getBase(item.baseId).maxSockets + getQuality(item.quality).socketBonus;
+}
 
 /** 이 깊이에서 나올 수 있는 유니크 (minDepth 이상만) */
 export function uniquePool(depth = 1) {
@@ -56,17 +66,19 @@ export function uniquePool(depth = 1) {
 
 export function generateItem(rng: Rng, opts: GenOptions = {}): EquipItem {
   const depth = opts.depth ?? 1;
-  const rarity = opts.rarity ?? rollRarity(rng, depth, opts.magicFind, opts.minRarity);
+  const rarity = opts.rarity ?? rollRarity(rng, depth, opts.magicFind, opts.minRarity, opts.uniqueFind);
+  const quality = opts.quality ?? rollQuality(rng);
   if (rarity === 'unique') {
     const u = rng.pick(uniquePool(depth));
     const it = createItem(u.base, 'unique');
-    it.uniqueId = u.id; it.name = u.name;
+    it.uniqueId = u.id; it.name = u.name; it.quality = quality;
     return it;
   }
   const base = opts.baseId ? getBase(opts.baseId) : rng.pick(BASES);
   const it = createItem(base.id, rarity);
+  it.quality = quality;
   if (rarity === 'normal') {
-    it.sockets = rollSockets(rng, Math.min(base.maxSockets, getDepth(depth).maxSockets));
+    it.sockets = rollSockets(rng, Math.min(maxSocketsFor(it), getDepth(depth).maxSockets));
     return it;
   }
   const [lo, hi] = DROPTABLES.affixCount[rarity];
@@ -107,23 +119,24 @@ export type Drop =
   | { type: 'fragment' }
   | { type: 'globe' };
 
-export interface DropContext { magicFind?: number; goldFind?: number; depth?: number }
+export interface DropContext { magicFind?: number; goldFind?: number; depth?: number; uniqueFind?: number; itemQuantity?: number }
 
 export function rollDrops(rng: Rng, category: DropCategory, ctx: DropContext = {}): Drop[] {
   const c = DROPTABLES.categories[category];
   const depth = ctx.depth ?? 1;
   const dc = getDepth(depth);
   const out: Drop[] = [];
+  const gen = (minRarity?: Rarity) => generateItem(rng, { depth, magicFind: ctx.magicFind, uniqueFind: ctx.uniqueFind, minRarity });
   if (rng.chance(c.itemChance)) {
-    for (let i = 0; i < c.itemCount; i++) {
-      out.push({ type: 'item', item: generateItem(rng, { depth, magicFind: ctx.magicFind, minRarity: i === 0 ? c.minRarity : undefined }) });
-    }
+    for (let i = 0; i < c.itemCount; i++) out.push({ type: 'item', item: gen(i === 0 ? c.minRarity : undefined) });
   }
+  // 아이템 수량: 추가 아이템 1개 확률 = 기본 아이템 확률 × 수량%
+  if ((ctx.itemQuantity ?? 0) > 0 && rng.chance(Math.min(1, c.itemChance * (ctx.itemQuantity! / 100)))) out.push({ type: 'item', item: gen() });
   if (c.guaranteedRunes) for (const r of c.guaranteedRunes) out.push({ type: 'rune', item: createRune(r) });
   if (c.extraLesserRunes) for (let i = 0; i < c.extraLesserRunes; i++) out.push({ type: 'rune', item: createRune(rollRune(rng, depth)) });
   else if (rng.chance(c.runeChance)) out.push({ type: 'rune', item: createRune(rollRune(rng, depth)) });
   if (rng.chance(c.goldChance)) {
-    const amount = Math.round(rng.int(c.gold[0], c.gold[1]) * (1 + (ctx.goldFind ?? 0) / 100));
+    const amount = Math.round(rng.int(c.gold[0], c.gold[1]) * dc.goldMul * (1 + (ctx.goldFind ?? 0) / 100));
     out.push({ type: 'gold', amount });
   }
   if (c.fragmentChance > 0 && rng.chance(Math.min(1, c.fragmentChance * dc.fragmentMul))) out.push({ type: 'fragment' });
@@ -147,7 +160,8 @@ export function itemSize(item: Item) {
 
 export function itemDisplayName(item: Item) {
   if (item.kind === 'rune') return `${RUNES.find((r) => r.id === item.runeId)!.name} 룬`;
-  return item.name;
+  const q = getQuality(item.quality).name;
+  return q ? `${q} ${item.name}` : item.name;
 }
 
 export const RARITY_NAMES: Record<string, string> = { normal: '일반', magic: '마법', rare: '레어', unique: '유니크', runeword: '룬워드', socket: '소켓', rune: '룬' };
@@ -162,7 +176,7 @@ export function runeValue(runeId: string) {
 export function itemValue(item: Item): number {
   if (item.kind === 'rune') return runeValue(item.runeId);
   const v = ECONOMY.itemValue;
-  let total = v.rarity[item.rarity] + item.sockets * v.perSocket;
+  let total = (v.rarity[item.rarity] + item.sockets * v.perSocket) * (v.qualityMul?.[item.quality ?? 'normal'] ?? 1);
   for (const r of item.socketed) total += runeValue(r);
   if (item.runeword) total += v.runewordBonus;
   return Math.round(total);

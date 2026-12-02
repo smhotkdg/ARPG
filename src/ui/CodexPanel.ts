@@ -1,6 +1,6 @@
 // 룬워드 도감 (K) — 발견한 룬워드 + 고문서 조각 힌트
 import { getRune, RUNES, RUNEWORDS } from '../core/data';
-import { describeEffect } from '../core/stats';
+import { describeRange } from '../core/stats';
 import { SLOT_NAMES } from '../core/types';
 import { clear, el, toUi, uiRoot } from './dom';
 import { profile } from '../game/profile';
@@ -47,7 +47,7 @@ export class CodexPanel {
       line('룬 순서', rw.runes.map((r) => `<span class="rune-chip">${getRune(r).glyph} ${getRune(r).name}</span>`).join(' → '), lvl >= 3);
       if (known) {
         const eff = el('div', 'cc-eff', card);
-        for (const e of rw.effects) el('div', '', eff, describeEffect(e));
+        for (const e of rw.effects) el('div', '', eff, describeRange(e.stat, e.value[0], e.value[1]));
         el('div', 'cc-desc', card, rw.description);
       }
     }

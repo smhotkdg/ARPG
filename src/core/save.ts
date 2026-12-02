@@ -3,6 +3,7 @@
 import { ECONOMY, RUNEWORDS, getRune, runeByOrder } from './data';
 import { Inventory, gridFromData, gridToData, type GridData } from './inventory';
 import { deserializeItem, runeImplemented, serializeItem, type StoredItem } from './items';
+import { rollRunewordValues } from './runewords';
 import type { Equipment, EquipItem, Item, Slot } from './types';
 import { SLOTS } from './types';
 
@@ -26,6 +27,7 @@ export interface Profile {
   stash: Inventory;                       // 장비 창고 그리드
   safePouch: Inventory;                   // 안전 주머니 (출발 시 비어 있어야 함, 크기 정보 보관)
   loadout: Equipment;                     // 다음 출발 때 장착하고 나갈 장비
+  stashUpgrades: number;                  // 대장간 창고 확장 구매 횟수
   stats: ProfileStats;
   settings: { controlMode: ControlMode };
 }
@@ -34,7 +36,7 @@ export interface Profile {
 interface SavedProfile {
   version: 2;
   runeStorage: Record<string, number>; codex: string[]; hints: Record<string, number>; fragments: number;
-  pouch: string[]; gold: number;
+  pouch: string[]; gold: number; stashUpgrades?: number;
   stash: GridData; safePouch: GridData; loadout: Partial<Record<Slot, StoredItem | null>>;
   stats: Partial<ProfileStats>; settings: Partial<Profile['settings']>;
 }
@@ -46,7 +48,7 @@ export function defaultProfile(): Profile {
     version: 2, runeStorage: {}, codex: [], hints: {}, fragments: 0, pouch: [], gold: 0,
     stash: new Inventory(ECONOMY.stash.cols, ECONOMY.stash.rows),
     safePouch: new Inventory(ECONOMY.safePouch.cols, ECONOMY.safePouch.rows),
-    loadout: emptyEquipment(),
+    loadout: emptyEquipment(), stashUpgrades: 0,
     stats: { runs: 0, bossKills: 0, deaths: 0, maxDepth: 0, extracts: 0 },
     settings: { controlMode: 'action' },
   };
@@ -60,7 +62,7 @@ export function toSaved(p: Profile): SavedProfile {
   for (const s of SLOTS) loadout[s] = p.loadout[s] ? serializeItem(p.loadout[s]!) : null;
   return {
     version: 2, runeStorage: p.runeStorage, codex: p.codex, hints: p.hints, fragments: p.fragments, pouch: p.pouch, gold: p.gold,
-    stash: gridToData(p.stash), safePouch: gridToData(p.safePouch), loadout, stats: p.stats, settings: p.settings,
+    stash: gridToData(p.stash), safePouch: gridToData(p.safePouch), loadout, stashUpgrades: p.stashUpgrades, stats: p.stats, settings: p.settings,
   };
 }
 
@@ -72,12 +74,16 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
     ...d,
     runeStorage: { ...(s.runeStorage ?? {}) }, codex: [...(s.codex ?? [])], hints: { ...(s.hints ?? {}) },
     fragments: s.fragments ?? 0, pouch: [...(s.pouch ?? [])], gold: s.gold ?? 0,
-    stash: stash.inv, safePouch: safe.inv, loadout: emptyEquipment(),
+    stash: stash.inv, safePouch: safe.inv, loadout: emptyEquipment(), stashUpgrades: s.stashUpgrades ?? 0,
     stats: { ...d.stats, ...(s.stats ?? {}) }, settings: { ...d.settings, ...(s.settings ?? {}) },
   };
   for (const slot of SLOTS) {
     const it = s.loadout?.[slot];
     if (it) p.loadout[slot] = deserializeItem(it) as EquipItem;
+  }
+  // v0.4.0 이전 룬워드 아이템: 수치 범위가 생겼으므로 한 번 굴려 준다
+  for (const it of [...SLOTS.map((sl) => p.loadout[sl]), ...p.stash.items()]) {
+    if (it && it.kind === 'equip' && it.runeword && !it.rwRolls) rollRunewordValues(it);
   }
   // 저장된 자리에 못 놓은 아이템은 창고 빈자리에 다시 넣는다 (창고를 줄이지 않는 한 생기지 않음)
   for (const it of [...stash.overflow, ...safe.overflow]) storeItem(p, it);

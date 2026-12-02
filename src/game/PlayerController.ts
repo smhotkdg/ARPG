@@ -260,7 +260,7 @@ export class PlayerController {
     if (act.kind === 'skill') {
       const def = getSkill(act.skillId);
       p.mana -= def.mana ?? 0;
-      if (def.cooldown) p.skillCd[act.skillId] = this.w.time + def.cooldown;
+      if (def.cooldown) p.skillCd[act.skillId] = this.w.time + def.cooldown * (1 - p.stats.cooldownReduction / 100);
       this.announce(act.skillId);
     }
     p.swing = { t: 0, total, impactAt: total * 0.45, impacted: false, action: act };
@@ -345,7 +345,7 @@ export class PlayerController {
     if (id === 'bash') {
       // 위에서 내려찍는 큰 궤적 + 충격파
       w.fx.slash(t.x, t.y, 30, Math.PI / 2, 0xffb040, 1.6, 220, 1);
-      w.playerHit(t, prm.damage / 100, { knockback: prm.knockback * 1.4, hitstop: 110, strong: true });
+      w.playerHit(t, prm.damage / 100, { skill: true, knockback: prm.knockback * 1.4, hitstop: 110, strong: true });
       w.fx.ring(t.x, t.y, 1.6, 0xffc060, 320, true);
       w.fx.ring(t.x, t.y, 2.2, 0xffe0a0, 360);
       w.fx.sparks(t.x, t.y, 20, 0xffc060, 16, 1.4);
@@ -358,7 +358,7 @@ export class PlayerController {
       // 교차하는 붉은 두 번 베기 + 피 튀김
       w.fx.slash(t.x, t.y, 34, ang + 0.6, 0xff3030, 1.2, 180, 1);
       this.scene.time.delayedCall(70, () => w.fx.slash(t.x, t.y, 34, ang - 0.6, 0xff6060, 1.2, 180, -1));
-      const killed = w.playerHit(t, prm.damage / 100, { knockback: 0.3, hitstop: 80, strong: true });
+      const killed = w.playerHit(t, prm.damage / 100, { skill: true, knockback: 0.3, hitstop: 80, strong: true });
       if (!killed) w.applyBleed(t, w.rollPlayerDamage(prm.bleed / 100), prm.duration);
       w.fx.sparks(t.x, t.y, 30, 0xd01010, 18, 1.2);
       w.fx.ring(t.x, t.y, 1.0, 0xff2020, 260, true);
@@ -374,7 +374,7 @@ export class PlayerController {
     const id = act.skillId; const def = getSkill(id); const rank = run.skills[id] ?? 1; const prm = skillParams(id, rank);
     if ((p.skillCd[id] ?? 0) > w.time || (def.mana ?? 0) > p.mana) return;
     p.mana -= def.mana ?? 0;
-    if (def.cooldown) p.skillCd[id] = w.time + def.cooldown;
+    if (def.cooldown) p.skillCd[id] = w.time + def.cooldown * (1 - p.stats.cooldownReduction / 100);
     p.path = []; p.pending = null;
     this.announce(id);
     const dir = normDir(p, act.point);
@@ -398,7 +398,7 @@ export class PlayerController {
         w.fx.dust(p.x, p.y, 10, 1.6);
         w.fx.shake(0.006, 160);
         w.fx.zoomPunch(0.03, 90);
-        for (const m of w.monstersInRadius(p.x, p.y, prm.radius)) w.playerHit(m, prm.damage / 100, { knockback: 0.9, hitstop: 70 });
+        for (const m of w.monstersInRadius(p.x, p.y, prm.radius)) w.playerHit(m, prm.damage / 100, { skill: true, knockback: 0.9, hitstop: 70 });
         p.swing = { t: 0, total: 0.38, impactAt: 0, impacted: true, action: act };
         break;
       }
@@ -433,7 +433,7 @@ export class PlayerController {
             w.fx.shake(0.012, 200);
             w.fx.zoomPunch(0.05, 100);
             w.fx.screenFlash(0xfff0c0, 0.12, 120);
-            for (const m of w.monstersInRadius(p.x, p.y, prm.radius)) w.playerHit(m, prm.damage / 100, { knockback: 1.1, hitstop: 90, strong: true });
+            for (const m of w.monstersInRadius(p.x, p.y, prm.radius)) w.playerHit(m, prm.damage / 100, { skill: true, knockback: 1.1, hitstop: 90, strong: true });
           },
         };
         break;
@@ -451,7 +451,7 @@ export class PlayerController {
             for (const m of w.monstersInRadius(x, y, 0.9)) {
               if (hit.has(m.id)) continue;
               hit.add(m.id);
-              w.playerHit(m, prm.damage / 100, { knockback: prm.knockback, hitstop: 70, strong: true });
+              w.playerHit(m, prm.damage / 100, { skill: true, knockback: prm.knockback, hitstop: 70, strong: true });
               w.fx.sparks(m.x, m.y, 30, 0x9fc8ff, 12, 1.3);
               w.fx.shake(0.008, 90);
             }
@@ -477,7 +477,7 @@ export class PlayerController {
             for (const m of w.monstersInRadius(x, y, prm.width)) {
               if (hit.has(m.id)) continue;
               hit.add(m.id);
-              w.playerHit(m, prm.damage / 100, { knockback: 0.6, hitstop: 60, strong: true });
+              w.playerHit(m, prm.damage / 100, { skill: true, knockback: 0.6, hitstop: 60, strong: true });
               m.knockVx = 0; m.knockVy = 0; m.knockT = 0;
               m.view.lift = 0;
               this.scene.tweens.add({ targets: m.view, lift: 26, duration: 130, yoyo: true, ease: 'Quad.easeOut' });

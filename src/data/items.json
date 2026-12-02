@@ -1,5 +1,5 @@
 {
-  "_comment": "부위별 베이스 아이템. w/h는 인벤토리 칸 크기. stats는 기본 스탯(공통 스탯 키).",
+  "_comment": "부위별 베이스 아이템. w/h는 인벤토리 칸 크기. stats는 기본 스탯(공통 스탯 키). qualities: 베이스 품질 4단계 — chance(가중치 %), statMul(기본 스탯 배율), socketBonus(최대 소켓 +), rwFloor(룬워드 수치 굴림 하한: 범위의 이 비율 이상).",
   "bases": [
     {
       "id": "short_sword",
@@ -67,6 +67,29 @@
         {
           "stat": "attackSpeed",
           "value": 1.25
+        }
+      ]
+    },
+    {
+      "id": "grand_blade",
+      "name": "대형 검",
+      "slot": "weapon",
+      "icon": "sword",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 5,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 7
+        },
+        {
+          "stat": "maxDamage",
+          "value": 14
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.05
         }
       ]
     },
@@ -261,6 +284,40 @@
           "value": -3
         }
       ]
+    }
+  ],
+  "qualities": [
+    {
+      "id": "crude",
+      "name": "조잡한",
+      "chance": 20,
+      "statMul": 0.85,
+      "socketBonus": 0,
+      "rwFloor": 0
+    },
+    {
+      "id": "normal",
+      "name": "",
+      "chance": 55,
+      "statMul": 1.0,
+      "socketBonus": 0,
+      "rwFloor": 0
+    },
+    {
+      "id": "superior",
+      "name": "우수한",
+      "chance": 20,
+      "statMul": 1.15,
+      "socketBonus": 0,
+      "rwFloor": 0.3
+    },
+    {
+      "id": "elite",
+      "name": "정교한",
+      "chance": 5,
+      "statMul": 1.3,
+      "socketBonus": 1,
+      "rwFloor": 0.6
     }
   ]
 }

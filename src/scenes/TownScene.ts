@@ -6,9 +6,17 @@ import { pouchSize, putInPouch, removeFromPouch, SYNTH_COST, synthesize, synthTa
 import { departLoadout, grantBasicKit, loadoutEmpty } from '../core/extraction';
 import { runeImplemented } from '../core/items';
 import { ItemBoard } from '../ui/ItemBoard';
+import { BLACKSMITH, canPunch, dismantle, dismantleRecoverCount, expandStash, punchSocket, qualityUpgradeInfo, reroll, rerollCost, socketPunchCost, stashExpandCost, upgradeQuality, type SmithResult } from '../core/blacksmith';
+import { itemColorKey, itemDisplayName, maxSocketsFor } from '../core/items';
+import { getQuality } from '../core/data';
+import { RARITY_CSS } from '../view/textures';
+import { escapeHtml } from '../ui/dom';
+import type { EquipItem } from '../core/types';
 import { persist, profile } from '../game/profile';
 import { newRun, run } from '../game/RunState';
-import { createRune, generateItem } from '../core/items';
+import { createItem, createRune, generateItem } from '../core/items';
+import { socketRune } from '../core/runewords';
+import { addRunes } from '../core/save';
 import { rng } from '../core/rng';
 import { clear, el, toUi, uiRoot } from '../ui/dom';
 import { CodexPanel } from '../ui/CodexPanel';
@@ -43,6 +51,15 @@ export class TownScene extends Phaser.Scene {
           putInPouch(profile, 'kenaz'); putInPouch(profile, 'raidho');
           persist(); this.render();
         },
+        smithDemo: () => {
+          const rw = createItem('round_shield', 'normal', 3); rw.quality = 'superior';
+          for (const r of ['thurisaz', 'uruz', 'thurisaz']) socketRune(rw, r);
+          profile.stash.add(rw);
+          const axe = createItem('war_axe', 'normal', 1); axe.quality = 'elite'; profile.stash.add(axe);
+          profile.gold += 3000; addRunes(profile, ['thurisaz', 'thurisaz']);
+          this.tab = 'smith'; this.selected = rw; persist(); this.render();
+        },
+        smithSelect: (i: number) => { this.selected = profile.stash.items()[i] as EquipItem; this.render(); },
         stockStash: (n = 6) => {
           const rar = ['rare', 'magic', 'unique', 'normal', 'magic', 'rare', 'normal', 'magic'] as const;
           for (let i = 0; i < n; i++) profile.stash.add(generateItem(rng, { rarity: rar[i % rar.length], depth: 2 }));
@@ -84,7 +101,7 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.3.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.4.0</small>');
     const st = profile.stats;
     el('div', 'town-stats hint', root, `런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 깊이 ${st.maxDepth} · 도감 ${profile.codex.length}`);
 
@@ -100,8 +117,10 @@ export class TownScene extends Phaser.Scene {
       level: () => 1,
       onChanged: () => { persist(); playSfx('ui'); this.renderButtons(); },
       panelSelector: '.town-stash',
-      hint: (it, where) => it.kind === 'equip' ? (where === 'grid' ? '우클릭: 반입 장비로' : '우클릭: 창고로') : undefined,
+      hint: (it, where) => it.kind === 'equip' ? (this.tab === 'smith' ? '클릭: 대장간에서 선택' : where === 'grid' ? '우클릭: 반입 장비로' : '우클릭: 창고로') : undefined,
+      onPick: (it) => { if (this.tab === 'smith' && it.kind === 'equip') { this.selected = it; playSfx('ui'); this.render(); } },
     });
+    this.board.selectedUid = this.selected?.uid ?? null;
     this.board.mountEquip(eqCol);
     const kit = el('button', 'btn small kit', eqCol, '기본 보급 받기 (무료)');
     kit.title = '짧은 검·누빈 갑옷·버클러. 빈 반입 슬롯에 장착하고, 이미 차 있으면 창고로 넣습니다. 무제한.';
@@ -113,43 +132,51 @@ export class TownScene extends Phaser.Scene {
 
     // ---- 오른쪽: 룬 · 주머니 · 출발 ----
     const panel = el('div', 'panel town-panel', root);
-    el('h2', '', panel, '룬 창고');
-    const store = el('div', 'rune-store', panel);
-    for (const r of RUNES.filter((x) => runeImplemented(x.id) || (profile.runeStorage[x.id] ?? 0) > 0)) {
-      const n = profile.runeStorage[r.id] ?? 0;
-      const cell = el('div', `rune-cell ${n ? '' : 'empty'}`, store);
-      el('div', 'g', cell, r.glyph);
-      el('div', 'nm', cell, r.name);
-      el('div', 'cnt', cell, `×${n}`);
-      const target = synthTarget(r.id);
-      const btn = el('button', 'btn synth', cell, target ? `합성 → ${target.name}` : '합성 불가');
-      btn.disabled = !target || n < SYNTH_COST;
-      btn.title = target ? `${r.name} ${SYNTH_COST}개 → ${target.name} 1개` : '다음 순번 룬은 아직 효과가 없습니다';
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        const res = synthesize(profile, r.id);
-        if (res) { persist(); playSfx('runeword'); toast(`합성 성공: ${getRune(res).name} 룬 획득`); this.render(); }
-      };
-      cell.onclick = () => {
-        if (!n) return;
-        if (!putInPouch(profile, r.id)) { toast('룬 주머니가 가득 찼습니다'); return; }
-        persist(); playSfx('ui'); this.render();
-      };
-      this.attachRuneTooltip(cell, r.id);
+    const tabs = el('div', 'town-tabs', panel);
+    for (const [id, label] of [['runes', '룬 창고'], ['smith', '대장간']] as const) {
+      const t = el('div', `town-tab ${this.tab === id ? 'on' : ''}`, tabs, label);
+      t.onclick = () => { if (this.tab !== id) { this.tab = id; this.selected = null; playSfx('ui'); this.render(); } };
     }
-
-    const size = pouchSize(profile);
-    el('div', 'town-sec', panel, `룬 주머니 <span class="hint">(${size}칸 · 클릭: 창고로 · 출발 시 가방으로 · 죽으면 잃음)</span>`);
-    const pouch = el('div', 'pouch', panel);
-    for (let i = 0; i < size; i++) {
-      const id = profile.pouch[i];
-      const slot = el('div', `pouch-slot ${id ? 'full' : ''}`, pouch, id ? `<div class="g">${getRune(id).glyph}</div><div class="nm">${getRune(id).name}</div>` : '<div class="nm">비어 있음</div>');
-      if (id) {
-        slot.onclick = () => { removeFromPouch(profile, i); persist(); playSfx('ui'); this.render(); };
-        this.attachRuneTooltip(slot, id);
+    const tabBody = el('div', 'town-tab-body', panel);
+    if (this.tab === 'smith') this.renderSmith(tabBody);
+    else {
+      const store = el('div', 'rune-store', tabBody);
+      for (const r of RUNES.filter((x) => runeImplemented(x.id) || (profile.runeStorage[x.id] ?? 0) > 0)) {
+        const n = profile.runeStorage[r.id] ?? 0;
+        const cell = el('div', `rune-cell ${n ? '' : 'empty'}`, store);
+        el('div', 'g', cell, r.glyph);
+        el('div', 'nm', cell, r.name);
+        el('div', 'cnt', cell, `×${n}`);
+        const target = synthTarget(r.id);
+        const btn = el('button', 'btn synth', cell, target ? `합성 → ${target.name}` : '합성 불가');
+        btn.disabled = !target || n < SYNTH_COST;
+        btn.title = target ? `${r.name} ${SYNTH_COST}개 → ${target.name} 1개` : '다음 순번 룬은 아직 효과가 없습니다';
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const res = synthesize(profile, r.id);
+          if (res) { persist(); playSfx('runeword'); toast(`합성 성공: ${getRune(res).name} 룬 획득`); this.render(); }
+        };
+        cell.onclick = () => {
+          if (!n) return;
+          if (!putInPouch(profile, r.id)) { toast('룬 주머니가 가득 찼습니다'); return; }
+          persist(); playSfx('ui'); this.render();
+        };
+        this.attachRuneTooltip(cell, r.id);
       }
+
+      const size = pouchSize(profile);
+      el('div', 'town-sec', tabBody, `룬 주머니 <span class="hint">(${size}칸 · 클릭: 창고로 · 출발 시 가방으로 · 죽으면 잃음)</span>`);
+      const pouch = el('div', 'pouch', tabBody);
+      for (let i = 0; i < size; i++) {
+        const id = profile.pouch[i];
+        const slot = el('div', `pouch-slot ${id ? 'full' : ''}`, pouch, id ? `<div class="g">${getRune(id).glyph}</div><div class="nm">${getRune(id).name}</div>` : '<div class="nm">비어 있음</div>');
+        if (id) {
+          slot.onclick = () => { removeFromPouch(profile, i); persist(); playSfx('ui'); this.render(); };
+          this.attachRuneTooltip(slot, id);
+        }
+      }
+      el('div', 'town-sec', tabBody, `안전 주머니 <span class="hint">${profile.safePouch.cols}×${profile.safePouch.rows} · 판 중에 넣은 것은 죽어도 창고로 돌아온다 (출발 시 비움)</span>`);
     }
-    el('div', 'town-sec', panel, `안전 주머니 <span class="hint">${profile.safePouch.cols}×${profile.safePouch.rows} · 판 중에 넣은 것은 죽어도 창고로 돌아온다 (출발 시 비움)</span>`);
 
     this.btnBox = el('div', 'town-btns', panel);
     this.renderButtons();
@@ -167,6 +194,56 @@ export class TownScene extends Phaser.Scene {
   }
 
   private btnBox: HTMLDivElement | null = null;
+  private tab: 'runes' | 'smith' = 'runes';
+  private selected: EquipItem | null = null;
+
+  /** 대장간 탭: 창고·반입 장비에서 클릭한 아이템에 작업 */
+  private renderSmith(body: HTMLElement) {
+    el('div', 'smith-gold', body, `은행 골드 <b>${profile.gold}</b>`);
+    const it = this.selected && (profile.stash.get(this.selected.uid) || Object.values(profile.loadout).includes(this.selected)) ? this.selected : null;
+    const sel = el('div', 'smith-sel', body);
+    if (!it) el('div', 'hint', sel, '왼쪽 창고·반입 장비에서 아이템을 <b>클릭</b>해 선택하세요.');
+    else {
+      sel.innerHTML = `<div class="smith-name" style="color:${RARITY_CSS[itemColorKey(it)]}">${escapeHtml(itemDisplayName(it))}</div>`;
+      sel.addEventListener('mouseenter', (e) => { const pt = toUi(e.clientX, e.clientY); tooltip.show(itemTooltipHtml(it), pt.x, pt.y); });
+      sel.addEventListener('mouseleave', () => tooltip.hide());
+    }
+    const acts = el('div', 'smith-acts', body);
+    const act = (title: string, desc: string, why: string | null, run: () => SmithResult) => {
+      const row = el('div', `smith-act ${why ? 'off' : ''}`, acts);
+      el('div', 'smith-act-t', row, title);
+      el('div', 'smith-act-d hint', row, why ?? desc);
+      const b = el('button', 'btn small', row, '실행');
+      b.disabled = !!why;
+      b.onclick = () => {
+        const r = run();
+        if (!r.ok) { toast(r.reason); playSfx('ui'); return; }
+        persist();
+        if (r.success === false) { toast(r.msg); playSfx('ui'); }
+        else { toast(r.msg); playSfx('runeword'); }
+        this.render();
+      };
+    };
+    const gold = (c: number) => (profile.gold < c ? `골드 부족 (${c})` : null);
+    if (it) {
+      const punchWhy = canPunch(it);
+      const pc = socketPunchCost(it);
+      act('소켓 뚫기', `${pc} 골드 · 소켓 ${it.sockets} → ${it.sockets + 1} (최대 ${maxSocketsFor(it)})`, punchWhy ?? gold(pc), () => punchSocket(profile, it));
+      const qi = qualityUpgradeInfo(it);
+      act('품질 올리기', qi ? `${qi.cost} 골드 · ${getQuality(it.quality).name || '일반'} → ${getQuality(qi.next).name} · 성공 ${Math.round(qi.chance * 100)}% (실패 시 골드만 소모)` : '',
+        qi ? gold(qi.cost) : '이미 최고 품질', () => upgradeQuality(profile, it, rng));
+      const dn = dismantleRecoverCount(it.socketed.length);
+      act('룬워드 해체', `${BLACKSMITH.dismantle.cost} 골드 · 베이스로 되돌리고 룬 ${dn}개 무작위 회수`, it.runeword ? gold(BLACKSMITH.dismantle.cost) : '룬워드 아이템만',
+        () => dismantle(profile, it, rng));
+      const rc = rerollCost(it);
+      const have = rc.rune ? profile.runeStorage[rc.rune] ?? 0 : 0;
+      act('재련 (수치 다시 굴림)', rc.rune ? `${rc.gold} 골드 + ${getRune(rc.rune).glyph} ${getRune(rc.rune).name} 룬 ${rc.runeCount}개 (보유 ${have})` : '',
+        !it.runeword ? '룬워드 아이템만' : have < rc.runeCount ? `${getRune(rc.rune!).name} 룬이 필요합니다` : gold(rc.gold), () => reroll(profile, it, rng));
+    }
+    const ec = stashExpandCost(profile);
+    act('창고 확장', ec !== null ? `${ec} 골드 · 창고 ${profile.stash.cols}×${profile.stash.rows} → ×${profile.stash.rows + BLACKSMITH.stashExpand.rowsPerPurchase}` : '',
+      ec === null ? '최대 확장' : gold(ec), () => expandStash(profile));
+  }
   private renderButtons() {
     const btns = this.btnBox;
     if (!btns) return;

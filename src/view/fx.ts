@@ -218,4 +218,14 @@ export class Fx {
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 2).setScale(1.6, 2);
     this.scene.tweens.add({ targets: s, alpha: 0, scaleY: 0.3, duration: 260, onComplete: () => s.destroy() });
   }
+
+  /** 두 타일 지점 사이의 빛줄기 (빛의 창, 관통 화살 등) */
+  beam(ax: number, ay: number, bx: number, by: number, color = 0xfff0a0, width = 6, ms = 220, height = 30) {
+    const a = tileToScreen(ax, ay), b = tileToScreen(bx, by);
+    const g = this.scene.add.graphics().setDepth(FX_DEPTH - 2).setBlendMode(Phaser.BlendModes.ADD);
+    g.lineStyle(width * 2.2, color, 0.35).lineBetween(a.x, a.y - height, b.x, b.y - height);
+    g.lineStyle(width, color, 1).lineBetween(a.x, a.y - height, b.x, b.y - height);
+    g.lineStyle(Math.max(1, width / 3), 0xffffff, 1).lineBetween(a.x, a.y - height, b.x, b.y - height);
+    this.scene.tweens.add({ targets: g, alpha: 0, duration: ms, ease: 'Quad.easeIn', onComplete: () => g.destroy() });
+  }
 }

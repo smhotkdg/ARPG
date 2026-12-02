@@ -38,13 +38,13 @@ describe('스탯 계산', () => {
 
   it('룬워드 효과 + 개별 룬 효과 모두 적용', () => {
     const eq = empty();
-    const w = createItem('short_sword', 'normal', 2); w.socketed = ['kenaz', 'raidho']; w.runeword = 'ember';
+    const w = createItem('short_sword', 'normal', 2); w.socketed = ['kenaz', 'raidho']; w.runeword = 'ember'; w.rwRolls = [11, 9];
     eq.weapon = w;
     const s = computeStats({ level: 1, equipment: eq });
     expect(s.fireDamage).toBe(6);
     expect(s.attackSpeedPct).toBe(8);
-    expect(s.fireExplodeChance).toBe(10);
-    expect(s.moveSpeedPct).toBe(10);
+    expect(s.fireExplodeChance).toBe(11);   // 굴린 값 사용
+    expect(s.moveSpeedPct).toBe(9);
   });
 
   it('저항 상한 75%', () => {
