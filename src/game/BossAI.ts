@@ -1,4 +1,4 @@
-// 보스 '무덤 군주': 내려찍기 장판 · 해골 소환 · 돌진 3패턴 + 근접 공격
+// 보스 '저주받은 대제사장': 내려찍기 장판 · 미라 소환 · 돌진 3패턴 + 근접 공격
 import { dist, tileToScreen } from '../core/iso';
 import { rng } from '../core/rng';
 import { playSfx } from '../audio/sfx';

@@ -1,4 +1,4 @@
-// 계정 프로필 싱글톤 (룬 창고 · 도감 · 힌트)
+// 계정 프로필 싱글톤 (석판 보관함 · 도감 · 힌트)
 import { loadProfile, saveProfile, type Profile } from '../core/save';
 
 export let profile: Profile = loadProfile();

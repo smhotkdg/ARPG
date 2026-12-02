@@ -62,7 +62,7 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .btn:disabled, .btn.disabled { opacity: .4; cursor: default; }
 .hint { color: var(--muted); font-size: 12px; }
 
-/* ---------- 오버레이 (레벨업, 귀환석, 결과 등) ---------- */
+/* ---------- 오버레이 (레벨업, 탈출 밧줄, 결과 등) ---------- */
 .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; flex-direction: column; }
 .overlay h1 { font-weight: normal; letter-spacing: 6px; color: var(--gold); margin: 0 0 18px; font-size: 30px; text-shadow: 0 0 12px rgba(212,175,55,.5); }
 .choice-row { display: flex; gap: 18px; justify-content: center; }
@@ -163,7 +163,7 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .rune-dict-item { display: flex; flex-direction: column; align-items: center; width: 64px; padding: 4px; background: rgba(0,0,0,.45); border: 1px solid #3a3022; font-size: 11px; cursor: help; }
 .rune-dict-item .g { font-size: 22px; color: #ffb050; text-shadow: 0 0 6px #ff8c1a; font-family: 'Segoe UI Historic', 'Segoe UI Symbol', serif; }
 
-/* ---------- 거점 ---------- */
+/* ---------- 베이스캠프 ---------- */
 .town { position: absolute; inset: 0; pointer-events: none; }
 .town-panel { top: 150px; right: 16px; width: 520px; pointer-events: auto; }
 .town-sub { text-align: center; margin-top: -4px; }
@@ -220,7 +220,7 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .arm-bar { width: 240px; height: 3px; margin-top: 18px; background: var(--gold); transform-origin: left; animation: arm-fill linear forwards; opacity: .8; }
 @keyframes arm-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* v0.3.0 탈출 구조: 거점 창고 · 안전 주머니 · 결과 */
+/* v0.3.0 탈출 구조: 베이스캠프 창고 · 안전 주머니 · 결과 */
 .town-stats { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .town-stash { top: 150px; left: 16px; width: 712px; pointer-events: auto; }
 .town-gold { position: absolute; right: 14px; top: 10px; font-size: 13px; color: var(--muted); }
@@ -245,7 +245,7 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .res-col.lost .res-col-title { color: #ff8a8a; }
 .res-list { max-height: 220px; overflow-y: auto; font-size: 13px; line-height: 1.6; }
 
-/* v0.4.0 대장간 · 품질 · 룬워드 범위 */
+/* v0.4.0 대장간 · 품질 · 고대 주문 범위 */
 .town-tabs { display: flex; gap: 4px; margin: -2px 0 8px; border-bottom: 1px solid #4a3d2a; }
 .town-tab { padding: 5px 16px; cursor: pointer; color: var(--muted); border: 1px solid transparent; border-bottom: none; font-size: 14px; letter-spacing: 2px; }
 .town-tab:hover { color: #f0dca0; }
@@ -269,7 +269,7 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .tt-mod.rw.max { text-shadow: 0 0 6px rgba(255,215,90,.8); }
 .tt-perfect { color: #ffd84a; text-align: center; letter-spacing: 3px; margin-top: 4px; text-shadow: 0 0 8px rgba(255,200,60,.9); }
 
-/* v0.5.0 룬 공명 · 도감 마일스톤 */
+/* v0.5.0 주문 공명 · 도감 마일스톤 */
 .codex-panel { max-height: 660px; }
 .codex-page { max-height: 470px; overflow-y: auto; padding-right: 4px; }
 .codex-note { text-align: center; margin-bottom: 8px; }
@@ -342,7 +342,7 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .jp-shake { animation: jp-shake .45s linear; }
 @keyframes jp-shake { 0%,100% { translate: 0 0; } 20% { translate: -8px 4px; } 40% { translate: 7px -5px; } 60% { translate: -5px 3px; } 80% { translate: 4px -2px; } }
 
-/* v0.7.0 은신처 */
+/* v0.7.0 베이스캠프 */
 .facility-bar { position: absolute; top: 108px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
 .fac-btn { position: relative; width: 74px; padding: 4px 2px; text-align: center; cursor: pointer; background: rgba(16,13,18,.9); border: 1px solid #4a3d2a; color: var(--muted); }
 .fac-btn:hover { border-color: var(--gold); color: #f0dca0; }
@@ -382,3 +382,17 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .gal-name { font-size: 12px; }
 .jp-log { font-size: 12px; max-height: 120px; overflow-y: auto; }
 .jp-row { color: #ffd84a; padding: 2px 0; border-bottom: 1px solid #2a241a; }
+
+/* v0.8.0 감정사 · 박물관 */
+.relic-steps { font-size: 12px; color: var(--muted); margin: 4px 0; }
+.relic-steps .done { color: #9fe39f; }
+.relic-steps .now { color: #ffd84a; }
+.relic-bars div { display: grid; grid-template-columns: 50px 1fr 40px; gap: 6px; align-items: center; font-size: 12px; }
+.relic-bars .rb { height: 6px; background: rgba(0,0,0,.5); border: 1px solid #3a3022; }
+.relic-bars .rb div { height: 100%; background: linear-gradient(90deg, #8a6a20, #ffd84a); display: block; }
+.relic-auth { font-size: 13px; color: #9fd0ff; margin: 4px 0; }
+.museum-fame { font-size: 15px; color: #f0dca0; margin-bottom: 2px; }
+.museum-fame b { color: #ffd84a; font-size: 18px; }
+.jp-row.don { color: #c8e0a0; }
+.facility-bar { gap: 4px; }
+.fac-btn { width: 68px; }

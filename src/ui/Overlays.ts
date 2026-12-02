@@ -1,4 +1,4 @@
-// 전체 화면 선택 오버레이: 레벨업 스킬 선택 · 귀환석(탈출/더 깊이)
+// 전체 화면 선택 오버레이: 레벨업 스킬 선택 · 탈출 밧줄(탈출/더 깊이)
 import { getRune, getSkill } from '../core/data';
 import { RARITY_NAMES } from '../core/items';
 import type { HaulSummary } from '../core/extraction';
@@ -82,7 +82,7 @@ export function showLevelUp(level: number, first: Choice[], opts: LevelUpOpts) {
       } else {
         el('div', 'tag', el2, `${def.kind === 'passive' ? '패시브' : '액티브'} · ${TAG_NAMES[def.tag]}`);
         el('div', 'desc', el2, describeSkill(skillId, opts.cards));
-        if (def.kind === 'active') el('div', 'hint', el2, `마나 ${def.mana} · 재사용 ${def.cooldown}s`);
+        if (def.kind === 'active') el('div', 'hint', el2, `기력 ${def.mana} · 재사용 ${def.cooldown}s`);
       }
       el('div', 'hint', el2, `[${i + 1}]`);
       g.bind(el2, () => pick(c));
@@ -137,8 +137,8 @@ export interface ExtractChoiceInfo {
 /** 보스 처치 후: 탈출 / 더 깊이 */
 export function showExtractChoice(info: ExtractChoiceInfo, onExtract: () => void, onDeeper: () => void) {
   const o = overlay('return-stone');
-  el('h1', '', o, '귀환석');
-  el('div', 'hint', o, `깊이 ${info.depth}의 무덤 군주가 쓰러졌다. 나갈 것인가, 더 내려갈 것인가.`).style.marginBottom = '16px';
+  el('h1', '', o, '탈출 밧줄');
+  el('div', 'hint', o, `지하 ${info.depth}층의 저주받은 대제사장이 쓰러졌다. 나갈 것인가, 더 내려갈 것인가.`).style.marginBottom = '16px';
   const row = el('div', 'choice-row', o);
   const g = guardChoices(o);
   const s = info.summary;
@@ -148,11 +148,11 @@ export function showExtractChoice(info: ExtractChoiceInfo, onExtract: () => void
   const order = ['runeword', 'unique', 'rare', 'magic', 'normal'];
   const counts = order.filter((k) => s.byRarity[k]).map((k) => `<span style="color:${RARITY_CSS[k as keyof typeof RARITY_CSS]}">${RARITY_NAMES[k]} ${s.byRarity[k]}</span>`).join(' · ') || '<span class="hint">장비 없음</span>';
   const runes = s.runes.length ? s.runes.map((r) => `<span class="rune-chip">${getRune(r).glyph}</span>`).join('') : '<span class="hint">없음</span>';
-  el('div', 'desc', a, `가방·장비·룬·골드를 <b>전부</b> 창고로 가져간다.<br><br>장비: ${counts}<br>룬: ${runes}<br>이번 판 골드: <b style="color:#e8d070">${s.gold}</b><br>추정 가치: <b style="color:#e8d070">${s.value} 골드</b>`);
+  el('div', 'desc', a, `가방·장비·석판·골드를 <b>전부</b> 창고로 가져간다.<br><br>장비: ${counts}<br>석판: ${runes}<br>이번 판 골드: <b style="color:#e8d070">${s.gold}</b><br>추정 가치: <b style="color:#e8d070">${s.value} 골드</b>`);
   g.bind(a, () => { o.remove(); onExtract(); });
   const b = el('div', 'choice wide', row);
   el('div', 'icon', b, '⚔').style.color = '#ff9a70';
-  el('div', 'title', b, `더 깊이 — 깊이 ${info.next.depth}`);
+  el('div', 'title', b, `더 아래로 — 지하 ${info.next.depth}층`);
   el('div', 'desc', b, `몬스터 체력·피해 <b>×${info.next.monsterMul.toFixed(1)}</b><br>새 보상: ${info.next.unlockText}<br><br><span style="color:#ff6a6a">죽으면 반입 장비까지 전부 잃는다 — 안전 주머니만 남는다</span>`);
   g.bind(b, () => { o.remove(); onDeeper(); });
   return o;

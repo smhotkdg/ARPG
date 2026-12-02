@@ -1,4 +1,4 @@
-// 룬 공명 · 도감 마일스톤 (Phaser 비의존 — 단위 테스트 대상)
+// 주문 공명 · 도감 마일스톤 (Phaser 비의존 — 단위 테스트 대상)
 import resonanceJson from '../data/resonance.json';
 import milestonesJson from '../data/milestones.json';
 import { ECONOMY, RUNEWORDS } from './data';
@@ -20,7 +20,7 @@ export function activeResonances(eq: Partial<Equipment>): ResonanceDef[] {
   const worn = new Set(SLOTS.map((s) => eq[s]?.runeword).filter(Boolean) as string[]);
   return RESONANCES.filter((r) => worn.has(r.runewords[0]) && worn.has(r.runewords[1]));
 }
-/** 이 룬워드가 참여하는 공명 */
+/** 이 고대 주문이 참여하는 공명 */
 export const resonancesOf = (runewordId: string) => RESONANCES.filter((r) => r.runewords.includes(runewordId));
 
 // ---------- 도감 마일스톤 ----------
@@ -32,7 +32,7 @@ export type MilestoneReward =
 export interface MilestoneDef { count: number; reward: MilestoneReward; text: string }
 export const MILESTONES = milestonesJson.milestones as unknown as MilestoneDef[];
 
-/** 도감 등록 수 = 발견한 룬워드 + 발견한 공명 */
+/** 도감 등록 수 = 발견한 고대 주문 + 발견한 공명 */
 export const codexCount = (p: Profile) => p.codex.length + p.resonances.length;
 export const codexTotal = () => RUNEWORDS.length + RESONANCES.length;
 export const unlockedMilestones = (p: Profile) => MILESTONES.filter((m) => codexCount(p) >= m.count);

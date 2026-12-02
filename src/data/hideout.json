@@ -1,41 +1,209 @@
 {
-  "_comment": "은신처 NPC: 잡화상(판매·재고·평판), 수집가(요청 2건), 의뢰 게시판(3개 동시), 전시실. 보상 수치는 전부 여기.",
+  "_comment": "베이스캠프 NPC: 보급관(판매·재고·평판), 수집가(요청 2건), 후원 재단 의뢰(3개 동시), 박물관. 보상 수치는 전부 여기.",
   "crystals": {
-    "_comment": "심층 결정: 깊이 2 이상 보스, 깊이 3 이상 정예가 드랍. 깊이가 깊을수록 +perDepth(깊이 4부터).",
-    "bossMinDepth": 2, "bossAmount": [2, 4], "eliteMinDepth": 3, "eliteChance": 0.25, "eliteAmount": [1, 1], "perDepth": 0.5
+    "_comment": "심연 파편: 지하 2층 이상 보스, 지하 3층 이상 정예가 드랍. 깊이가 깊을수록 +perDepth(지하 4층부터).",
+    "bossMinDepth": 2,
+    "bossAmount": [
+      2,
+      4
+    ],
+    "eliteMinDepth": 3,
+    "eliteChance": 0.25,
+    "eliteAmount": [
+      1,
+      1
+    ],
+    "perDepth": 0.5
   },
-  "identifyScroll": { "dropChance": { "elite": 0.06, "boss": 0.4, "goblin": 0.3, "normal": 0.004 }, "price": 120 },
+  "identifyScroll": {
+    "dropChance": {
+      "elite": 0.06,
+      "boss": 0.4,
+      "goblin": 0.3,
+      "normal": 0.004
+    },
+    "price": 120
+  },
   "vendor": {
     "sellPct": 50,
     "stockSize": 6,
-    "reputation": [0, 600, 1800, 4500, 10000],
-    "stock": [
-      { "kind": "base", "weight": 30, "price": 2.5 },
-      { "kind": "socketBase", "weight": 25, "price": 3 },
-      { "kind": "magic", "weight": 30, "price": 3 },
-      { "kind": "scroll", "weight": 15 }
+    "reputation": [
+      0,
+      600,
+      1800,
+      4500,
+      10000
     ],
-    "_stockNote": "price = 아이템 추정 가치 × 배수 (scroll은 identifyScroll.price). 평판 레벨마다 생성 깊이 +1, 소켓 베이스 품질 상승."
+    "stock": [
+      {
+        "kind": "base",
+        "weight": 30,
+        "price": 2.5
+      },
+      {
+        "kind": "socketBase",
+        "weight": 25,
+        "price": 3
+      },
+      {
+        "kind": "magic",
+        "weight": 30,
+        "price": 3
+      },
+      {
+        "kind": "scroll",
+        "weight": 15
+      }
+    ],
+    "_stockNote": "price = 아이템 추정 가치 × 배수 (scroll은 identifyScroll.price). 평판 레벨마다 생성 깊이 +1, 각인 홈 베이스 품질 상승."
   },
   "collector": {
     "requests": 2,
     "types": [
-      { "type": "mainSkill", "weight": 30, "reward": { "gold": [500, 800], "crystals": 1 } },
-      { "type": "eliteQuality", "weight": 25, "reward": { "gold": [450, 700], "socketBase": 1 } },
-      { "type": "runes", "weight": 25, "count": 3, "reward": { "gold": [300, 500], "runes": 1 } },
-      { "type": "rareSlot", "weight": 20, "reward": { "gold": [350, 600], "crystals": 1 } }
+      {
+        "type": "mainSkill",
+        "weight": 30,
+        "reward": {
+          "gold": [
+            500,
+            800
+          ],
+          "crystals": 1
+        }
+      },
+      {
+        "type": "eliteQuality",
+        "weight": 25,
+        "reward": {
+          "gold": [
+            450,
+            700
+          ],
+          "socketBase": 1
+        }
+      },
+      {
+        "type": "runes",
+        "weight": 25,
+        "count": 3,
+        "reward": {
+          "gold": [
+            300,
+            500
+          ],
+          "runes": 1
+        }
+      },
+      {
+        "type": "rareSlot",
+        "weight": 20,
+        "reward": {
+          "gold": [
+            350,
+            600
+          ],
+          "crystals": 1
+        }
+      }
     ]
   },
   "quests": {
     "active": 3,
     "rerollsPerVisit": 1,
     "types": [
-      { "type": "extractDepth", "weight": 25, "depth": [2, 3], "reward": { "gold": 600, "crystals": 2 } },
-      { "type": "sealedExtract", "weight": 20, "reward": { "gold": 350, "fragments": 1 } },
-      { "type": "elites", "weight": 20, "count": [10, 15], "reward": { "gold": 450, "runes": 1 } },
-      { "type": "bowBoss", "weight": 15, "reward": { "gold": 500, "crystals": 1 } },
-      { "type": "runewordExtract", "weight": 20, "depth": 2, "reward": { "gold": 500, "fragments": 1, "crystals": 1 } }
+      {
+        "type": "extractDepth",
+        "weight": 25,
+        "depth": [
+          2,
+          3
+        ],
+        "reward": {
+          "gold": 600,
+          "crystals": 2
+        }
+      },
+      {
+        "type": "sealedExtract",
+        "weight": 20,
+        "reward": {
+          "gold": 350,
+          "fragments": 1
+        }
+      },
+      {
+        "type": "elites",
+        "weight": 20,
+        "count": [
+          10,
+          15
+        ],
+        "reward": {
+          "gold": 450,
+          "runes": 1
+        }
+      },
+      {
+        "type": "bowBoss",
+        "weight": 15,
+        "reward": {
+          "gold": 500,
+          "crystals": 1
+        }
+      },
+      {
+        "type": "runewordExtract",
+        "weight": 20,
+        "depth": 2,
+        "reward": {
+          "gold": 500,
+          "fragments": 1,
+          "crystals": 1
+        }
+      }
     ]
   },
-  "gallery": { "slots": 3, "jackpotLog": 10 }
+  "gallery": {
+    "slots": 3,
+    "jackpotLog": 10
+  },
+  "museum": {
+    "_comment": "박물관: 진품 유물·장비를 기증하면 명성(가치의 famePct%). 기증품은 돌려받을 수 없다. 명성 단계: 후원 재단 의뢰 보상 배율, 보급관 재고 생성 층 +, 전시 칸 +. 캐릭터 능력치는 오르지 않는다.",
+    "famePct": 10,
+    "tiers": [
+      0,
+      60,
+      180,
+      450,
+      1000
+    ],
+    "questRewardMul": [
+      1,
+      1.1,
+      1.2,
+      1.35,
+      1.5
+    ],
+    "vendorDepthBonus": [
+      0,
+      0,
+      1,
+      1,
+      2
+    ],
+    "displaySlots": [
+      3,
+      3,
+      4,
+      5,
+      6
+    ],
+    "tierNames": [
+      "무명",
+      "지역 박물관",
+      "국립 박물관",
+      "세계적 박물관",
+      "전설의 박물관"
+    ]
+  }
 }

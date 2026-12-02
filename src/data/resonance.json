@@ -1,5 +1,5 @@
 {
-  "_comment": "주문 공명 (v0.8.0: 룬 공명 → 주문 공명): 두 고대 주문을 동시에 지니면 추가 효과. effects는 공통 스탯, special은 전투 특수 동작(World), params는 그 수치. hint 1단계 = 첫 주문 공개, 2단계 = 둘 다.",
+  "_comment": "주문 공명 (v0.8.0: 주문 공명 → 주문 공명): 두 고대 주문을 동시에 지니면 추가 효과. effects는 공통 스탯, special은 전투 특수 동작(World), params는 그 수치. hint 1단계 = 첫 주문 공개, 2단계 = 둘 다.",
   "resonances": [
     {
       "id": "sun_moon_clash",

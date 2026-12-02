@@ -45,7 +45,7 @@ export class SkillRunner {
     if ((getSkill(id).mana ?? 0) > this.p.mana) return 'mana';
     return 'ok';
   }
-  /** 마나·충전 소모. 마나 순환 패시브: 일부 환급 + 다른 스킬 대기 감소 */
+  /** 기력·충전 소모. 정신 집중 패시브: 일부 환급 + 다른 스킬 대기 감소 */
   pay(id: string) {
     const p = this.p; const w = this.w; const def = getSkill(id);
     const cost = def.mana ?? 0;
@@ -257,16 +257,17 @@ export class SkillRunner {
     if (!hits) playSfx('swing');
   }
 
-  /** 화살 1발 (주력·액티브 공용). 맞으면 불꽃 + 박힘, 끝에서 폭발 변형 */
+  /** 총탄 1발 (주력·액티브 공용). 맞으면 불꽃 + 박힘, 끝에서 폭발 변형 */
   arrow(id: string, dir: Vec, q: Prm, pct: number, pierce: number, width: number, color: number, extra: (m: Monster) => void = () => {}) {
     const w = this.w; const p = this.p;
     const endEx = this.mod(id, 'endExplode');
+    { const sp = tileToScreen(dir.x, dir.y); w.fx.muzzleFlash(p.x, p.y, Math.atan2(sp.y, sp.x)); }
     w.firePlayerProjectile({
-      from: p, dir, speed: q.speed ?? 16, range: q.range ?? 9, width, pierce, texture: 'player_arrow', tint: color,
+      from: p, dir, speed: (q.speed ?? 16) * 1.25, range: q.range ?? 9, width, pierce, texture: 'bullet', tint: color,
       onHit: (m, pr) => {
         const killed = this.hit(m, id, pct, { knockback: q.knockback ?? 0.25, hitstop: 40, ranged: true });
         w.fx.sparks(m.x, m.y, m.view.height * 0.55, 0xfff0c0, 8, 1);
-        if (!killed) w.fx.stuckArrow(m.x, m.y, m.view.height, pr.sprite.rotation);
+        if (!killed) w.fx.dust(m.x, m.y, 2, 0.5);   // 총탄 먼지
         extra(m);
       },
       onEnd: endEx ? (pr: PlayerProjectile) => this.explosion(pr.x, pr.y, endEx.radius, id, endEx.damage) : undefined,

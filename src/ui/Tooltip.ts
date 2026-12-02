@@ -21,12 +21,13 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   h.push(`<div class="tt-name" style="color:${color}">${escapeHtml(itemDisplayName(item))}</div>`);
   if (item.kind === 'rune') {
     const r = getRune(item.runeId);
-    h.push(`<div class="tt-sub">${TIER_NAMES[r.tier]} 룬 · 순번 ${r.order} · ${r.nameEn} ${r.glyph}</div>`);
+    h.push(`<div class="tt-sub">${TIER_NAMES[r.tier]} 석판 · 순번 ${r.order} · ${r.nameEn} ${r.glyph}</div>`);
+    if (r.lore) h.push(`<div class="tt-flavor">${r.lore}</div>`);
     h.push(`<div class="tt-sec">무기</div>`);
     for (const e of r.weapon) h.push(`<div class="tt-mod">${describeEffect(e)}</div>`);
-    h.push(`<div class="tt-sec">방어구 (투구·갑옷·방패·장갑)</div>`);
+    h.push(`<div class="tt-sec">방어구 (모자·작업복·보조구·장갑)</div>`);
     for (const e of r.armor) h.push(`<div class="tt-mod">${describeEffect(e)}</div>`);
-    h.push(`<div class="tt-hint">소켓이 있는 일반 아이템에 끌어다 놓아 장착 (빼낼 수 없음)</div>`);
+    h.push(`<div class="tt-hint">각인 홈이 있는 일반 아이템에 끌어다 놓아 장착 (빼낼 수 없음)</div>`);
     return h.join('');
   }
   if (item.kind === 'consumable') {
@@ -34,13 +35,13 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
       h.push(`<div class="tt-sub">소모품</div><div class="tt-mod">미감정 레어 장비 하나를 바로 감정한다.</div>`);
       h.push(`<div class="tt-hint">미감정 아이템 위로 끌어다 놓아 사용</div>`);
     } else {
-      h.push(`<div class="tt-sub">${item.tier}등급 봉인 상자 · 가방 2×2</div><div class="tt-mod">거점의 <b>도박 › 봉인 상자</b>에서 골드를 내고 연다.</div>`);
+      h.push(`<div class="tt-sub">${item.tier}등급 봉인된 석관 · 가방 2×2</div><div class="tt-mod">베이스캠프의 <b>도박 › 봉인된 석관</b>에서 골드를 내고 연다.</div>`);
       h.push(`<div class="tt-hint">죽으면 잃는다 — 안전 주머니에 넣으면 지킬 수 있다</div>`);
     }
     return h.join('');
   }
   const b = getBase(item.baseId);
-  const rarityName = item.runeword ? '룬워드' : RARITY_NAMES[item.rarity];
+  const rarityName = item.runeword ? '고대 주문' : RARITY_NAMES[item.rarity];
   const q = getQuality(item.quality);
   const wt = b.weaponType ? WEAPON_TYPES[b.weaponType] : null;
   h.push(`<div class="tt-sub">${b.name} · ${wt ? `${wt.name}${wt.twoHanded ? ' (양손)' : ''}` : SLOT_NAMES[b.slot]} · ${rarityName}</div>`);
@@ -49,7 +50,7 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
     h.push(`<div class="tt-main">주력: <b>${ms.name}</b>${item.mainRerolls ? ` <span class="tt-range">(재굴림 ${item.mainRerolls})</span>` : ''}</div>`);
     h.push(`<div class="tt-main-desc">${describeSkill(item.mainSkill)}</div>`);
   }
-  h.push(`<div class="tt-quality q-${q.id}">품질: ${q.name || '일반'}${q.statMul !== 1 ? ` (기본 스탯 ×${q.statMul})` : ''}${q.socketBonus ? ` · 최대 소켓 +${q.socketBonus}` : ''}</div>`);
+  h.push(`<div class="tt-quality q-${q.id}">품질: ${q.name || '일반'}${q.statMul !== 1 ? ` (기본 스탯 ×${q.statMul})` : ''}${q.socketBonus ? ` · 최대 각인 홈 +${q.socketBonus}` : ''}</div>`);
   // 베이스 스탯 (품질 반영)
   const bs = Object.fromEntries(baseStats(item).map((s) => [s.stat, s.value]));
   if (b.slot === 'weapon') {
@@ -57,9 +58,9 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
     h.push(`<div class="tt-base">초당 공격: ${bs.attackSpeed}</div>`);
   } else h.push(`<div class="tt-base">방어도: ${bs.armor}</div>`);
   for (const s of baseStats(item)) if (!['minDamage', 'maxDamage', 'attackSpeed', 'armor'].includes(s.stat)) h.push(`<div class="tt-base">${describeEffect(s)}</div>`);
-  if (item.rarity === 'normal' && !item.runeword) h.push(`<div class="tt-base dim">최대 소켓 ${maxSocketsFor(item)}</div>`);
-  if (item.unid) h.push(`<div class="tt-unid">미감정 — 옵션 숨김 (감정 전엔 기본 스탯만 적용)<br>탈출 후 감정되거나, 감정 두루마리로 바로 감정</div>`);
-  if (item.corrupted) h.push(`<div class="tt-corrupt">타락함 — 대장간·재타락 불가</div>`);
+  if (item.rarity === 'normal' && !item.runeword) h.push(`<div class="tt-base dim">최대 각인 홈 ${maxSocketsFor(item)}</div>`);
+  if (item.unid) h.push(`<div class="tt-unid">미감정 — 옵션 숨김 (감정 전엔 기본 스탯만 적용)<br>탈출 후 감정되거나, 현장 감정 키트로 바로 감정</div>`);
+  if (item.corrupted) h.push(`<div class="tt-corrupt">저주받음 — 대장간·재각인 불가</div>`);
   for (const a of item.affixes) h.push(`<div class="tt-mod">${describeEffect(a)}</div>`);
   if (item.skillMod) h.push(`<div class="tt-mod skillmod">✦ ${describeCard(item.skillMod.card, item.skillMod.stacks)}</div>`);
   if (item.uniqueId) {
@@ -88,7 +89,7 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
       h.push(`<div class="tt-mod rw ${v >= hi ? 'max' : ''}">${describeEffect({ stat: e.stat, value: v })} <span class="tt-range">[${range}]</span></div>`);
     });
     if (perfect) h.push(`<div class="tt-perfect">✦ 완벽 ✦</div>`);
-    // 룬 공명
+    // 주문 공명
     const eq = opts.equipment ?? run.equipment;
     const worn = new Set(Object.values(eq).map((x) => x?.runeword).filter(Boolean));
     for (const r of resonancesOf(rw.id)) {

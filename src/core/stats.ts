@@ -22,7 +22,7 @@ export interface Stats {
   frostShardOnKill: number; lowHpDamagePct: number; manaOnKill: number; damageReductionPct: number; uniqueFind: number;
   cursedDamagePct: number; xpPct: number; itemQuantity: number; cooldownReduction: number; skillDamagePct: number;
   hailstormOnKill: number; lightLanceChance: number; healAura: number; mainSkillDamagePct: number; lanternSlow: number;
-  resonances: string[];   // 활성 룬 공명 id
+  resonances: string[];   // 활성 주문 공명 id
 }
 
 /** 기본 스탯 상한 */
@@ -33,7 +33,7 @@ export function baseStats(item: EquipItem): Effect[] {
   const mul = getQuality(item.quality).statMul;
   return getBase(item.baseId).stats.map((e) => (e.stat === 'attackSpeed' ? e : { stat: e.stat, value: Math.round(e.value * mul) }));
 }
-/** 룬워드 효과 (굴린 값, 없으면 범위 하한) */
+/** 고대 주문 효과 (굴린 값, 없으면 범위 하한) */
 export function runewordEffects(item: EquipItem): Effect[] {
   if (!item.runeword) return [];
   return getRuneword(item.runeword).effects.map((e, i) => ({ stat: e.stat, value: item.rwRolls?.[i] ?? e.value[0] }));
@@ -41,7 +41,7 @@ export function runewordEffects(item: EquipItem): Effect[] {
 
 const ARMOR_SLOTS: Slot[] = ['helm', 'armor', 'shield', 'gloves'];
 
-/** 아이템 하나가 주는 모든 효과 (베이스 + 옵션 + 유니크 + 룬 + 룬워드). */
+/** 아이템 하나가 주는 모든 효과 (베이스 + 옵션 + 유니크 + 석판 + 고대 주문). */
 export function itemEffects(item: EquipItem): Effect[] {
   const base = getBase(item.baseId);
   const out: Effect[] = baseStats(item);
@@ -76,7 +76,7 @@ export function computeStats(input: StatInput): Stats {
   for (const slot of SLOTS) {
     const it = equipment[slot];
     if (!it) continue;
-    if (slot === 'shield' && twoHanded) continue;   // 양손 무기면 방패 무효
+    if (slot === 'shield' && twoHanded) continue;   // 양손 무기면 보조구 무효
     for (const e of itemEffects(it)) {
       if (slot === 'weapon' && WEAPON_BASE_KEYS.includes(e.stat)) continue;
       all.push(e);
@@ -138,17 +138,17 @@ export const COMPARE_KEYS: { key: keyof Stats; label: string; fmt?: (n: number) 
   { key: 'minDamage', label: '최소 피해' }, { key: 'maxDamage', label: '최대 피해' },
   { key: 'attacksPerSecond', label: '초당 공격', fmt: (n) => n.toFixed(2) },
   { key: 'fireDamage', label: '화염 피해' }, { key: 'coldDamage', label: '냉기 피해' },
-  { key: 'maxHp', label: '최대 체력' }, { key: 'maxMana', label: '최대 마나' },
+  { key: 'maxHp', label: '최대 체력' }, { key: 'maxMana', label: '최대 기력' },
   { key: 'armor', label: '방어도' }, { key: 'hpRegen', label: '체력 재생/s', fmt: (n) => n.toFixed(1) },
-  { key: 'manaRegen', label: '마나 회복/s', fmt: (n) => n.toFixed(1) }, { key: 'lifeOnKill', label: '처치 시 체력' },
+  { key: 'manaRegen', label: '기력 회복/s', fmt: (n) => n.toFixed(1) }, { key: 'lifeOnKill', label: '처치 시 체력' },
   { key: 'fireRes', label: '화염 저항%' }, { key: 'coldRes', label: '냉기 저항%' },
   { key: 'moveSpeed', label: '이동 속도', fmt: (n) => n.toFixed(2) },
   { key: 'goldFind', label: '골드 획득%' }, { key: 'magicFind', label: '매직 발견%' },
   { key: 'critChance', label: '치명타%' }, { key: 'bleedChance', label: '출혈 확률%' }, { key: 'reflectPct', label: '피해 반사%' },
   { key: 'fireExplodeChance', label: '화염 폭발%' }, { key: 'freezeOnHitChance', label: '피격 빙결%' },
   { key: 'damageReductionPct', label: '피해 감소%' }, { key: 'cooldownReduction', label: '재사용 감소%' },
-  { key: 'skillDamagePct', label: '스킬 피해%' }, { key: 'cursedDamagePct', label: '언데드 추가 피해%' },
-  { key: 'lowHpDamagePct', label: '위기 시 피해%' }, { key: 'manaOnKill', label: '처치 시 마나' },
+  { key: 'skillDamagePct', label: '스킬 피해%' }, { key: 'cursedDamagePct', label: '망령 추가 피해%' },
+  { key: 'lowHpDamagePct', label: '위기 시 피해%' }, { key: 'manaOnKill', label: '처치 시 기력' },
   { key: 'uniqueFind', label: '유니크 발견%' }, { key: 'itemQuantity', label: '아이템 수량%' }, { key: 'xpPct', label: '경험치%' },
   { key: 'frostShardOnKill', label: '처치 냉기 파편%' }, { key: 'hailstormOnKill', label: '처치 우박 폭풍%' },
   { key: 'lightLanceChance', label: '빛의 창%' }, { key: 'mainSkillDamagePct', label: '주력 스킬 피해%' },
@@ -175,16 +175,16 @@ export const STAT_LABELS: Record<StatKey, (v: number) => string> = {
   flatDamage: (v) => `피해 +${v}`, damagePct: (v) => `피해 ${sign(v)}%`,
   fireDamage: (v) => `화염 피해 +${v}`, coldDamage: (v) => `냉기 피해 +${v}`,
   attackSpeedPct: (v) => `공격 속도 ${sign(v)}%`, moveSpeedPct: (v) => `이동 속도 ${sign(v)}%`,
-  maxHp: (v) => `최대 체력 ${sign(v)}`, maxMana: (v) => `최대 마나 ${sign(v)}`,
-  hpRegen: (v) => `체력 재생 +${v}/s`, manaRegen: (v) => `마나 회복 +${v}/s`, lifeOnKill: (v) => `처치 시 체력 회복 +${v}`,
+  maxHp: (v) => `최대 체력 ${sign(v)}`, maxMana: (v) => `최대 기력 ${sign(v)}`,
+  hpRegen: (v) => `체력 재생 +${v}/s`, manaRegen: (v) => `기력 회복 +${v}/s`, lifeOnKill: (v) => `처치 시 체력 회복 +${v}`,
   armor: (v) => `방어도 ${sign(v)}`, fireRes: (v) => `화염 저항 +${v}%`, coldRes: (v) => `냉기 저항 +${v}%`,
   goldFind: (v) => `골드 획득 +${v}%`, magicFind: (v) => `매직 아이템 발견 +${v}%`,
   bleedChance: (v) => `출혈 확률 ${v}%`, reflectPct: (v) => `받은 피해 ${v}% 반사`,
   critChance: (v) => `치명타 확률 +${v}%`, critDamage: (v) => `치명타 피해 +${v}%`,
   fireExplodeChance: (v) => `타격 시 ${v}% 화염 폭발`, freezeOnHitChance: (v) => `피격 시 ${v}% 주변 빙결`, slowOnHit: () => `타격 시 둔화`,
   frostShardOnKill: (v) => `처치 시 ${v}% 냉기 파편`, lowHpDamagePct: (v) => `체력 35% 이하일 때 피해 +${v}%`,
-  manaOnKill: (v) => `처치 시 마나 +${v}`, damageReductionPct: (v) => `받는 피해 -${v}%`,
-  uniqueFind: (v) => `유니크 발견 +${v}%`, allRes: (v) => `모든 저항 +${v}%`, cursedDamagePct: (v) => `언데드에게 피해 +${v}%`,
+  manaOnKill: (v) => `처치 시 기력 +${v}`, damageReductionPct: (v) => `받는 피해 -${v}%`,
+  uniqueFind: (v) => `유니크 발견 +${v}%`, allRes: (v) => `모든 저항 +${v}%`, cursedDamagePct: (v) => `망령에게 피해 +${v}%`,
   hpRegenPct: (v) => `체력 재생 +${v}%`, xpPct: (v) => `경험치 +${v}%`, itemQuantity: (v) => `아이템 드랍 수량 +${v}%`,
   cooldownReduction: (v) => `재사용 대기시간 -${v}%`, skillDamagePct: (v) => `스킬 피해 +${v}%`,
   hailstormOnKill: (v) => `처치 시 ${v}% 우박 폭풍`, lightLanceChance: (v) => `타격 시 ${v}% 빛의 창`, healAura: (v) => `회복 오라: 체력 +${v}/s`, mainSkillDamagePct: (v) => `주력 스킬 피해 +${v}%`, lanternSlow: (v) => `랜턴 불빛: 주변 ${v}타일 적 둔화`,

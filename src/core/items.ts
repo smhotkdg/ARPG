@@ -30,7 +30,7 @@ export function rollRarity(rng: Rng, depth = 1, magicFind = 0, min: Rarity = 'no
   return rng.weighted(entries);
 }
 
-/** 일반 아이템 소켓 수: chance 확률로 min~maxSockets (베이스 최대치 이내) */
+/** 일반 아이템 각인 홈 수: chance 확률로 min~maxSockets (베이스 최대치 이내) */
 export function rollSockets(rng: Rng, maxSockets: number): number {
   const s = DROPTABLES.socket;
   if (maxSockets < s.min || !rng.chance(s.chance)) return 0;
@@ -57,7 +57,7 @@ function pickAffixes(rng: Rng, baseId: string, count: number, maxPerType: number
 
 export interface GenOptions {
   rarity?: Rarity; baseId?: string; depth?: number; magicFind?: number; uniqueFind?: number; minRarity?: Rarity; quality?: Quality; smartSkills?: string[];
-  /** 레어를 미감정으로 (드랍·도박상). 감정은 identifyItem */
+  /** 레어를 미감정으로 (드랍·암시장 상인). 감정은 identifyItem */
   unidentified?: boolean;
 }
 
@@ -79,7 +79,7 @@ function assignMainSkill(rng: Rng, it: EquipItem) {
 export function rollQuality(rng: Rng): Quality {
   return rng.weighted(Object.fromEntries(QUALITIES.map((q) => [q.id, q.chance])) as Record<Quality, number>);
 }
-/** 이 아이템의 최대 소켓 (베이스 + 품질 보너스) */
+/** 이 아이템의 최대 각인 홈 (베이스 + 품질 보너스) */
 export function maxSocketsFor(item: EquipItem) {
   return getBase(item.baseId).maxSockets + getQuality(item.quality).socketBonus;
 }
@@ -120,7 +120,7 @@ export function generateItem(rng: Rng, opts: GenOptions = {}): EquipItem {
   return it;
 }
 
-/** 마법·레어 옵션 굴림 (기존 옵션은 지운다). minLines: 레어 최소 줄 수(감정소) */
+/** 마법·레어 옵션 굴림 (기존 옵션은 지운다). minLines: 레어 최소 줄 수(감정사) */
 export function rollAffixes(rng: Rng, it: EquipItem, rarity: 'magic' | 'rare', minLines = 0, skillModBonus = 0) {
   const base = getBase(it.baseId);
   const [lo, hi] = DROPTABLES.affixCount[rarity];
@@ -140,7 +140,7 @@ export function rollAffixes(rng: Rng, it: EquipItem, rarity: 'magic' | 'rare', m
   }
 }
 
-/** 감정: 시드로 레어 옵션을 결정적으로 굴린다 (감정소 단계에 따라 최소 줄 수·스킬 옵션 확률 상승) */
+/** 감정: 시드로 레어 옵션을 결정적으로 굴린다 (감정사 단계에 따라 최소 줄 수·스킬 옵션 확률 상승) */
 export function identifyItem(it: EquipItem, minLines = 0, skillModBonus = 0) {
   const r = new Rng(it.seed ?? 1);
   rollAffixes(r, it, 'rare', minLines, skillModBonus);
@@ -155,10 +155,10 @@ export function identifyQuality(it: EquipItem): 'great' | 'good' | 'normal' {
   return 'normal';
 }
 
-/** 효과가 구현된 룬인가 (드랍·합성 풀 기준) */
+/** 효과가 구현된 석판인가 (드랍·합성 풀 기준) */
 export const runeImplemented = (id: string) => { const r = getRune(id); return r.weapon.length > 0 || r.armor.length > 0; };
 
-/** 깊이별 룬 등급 가중치 중, 효과가 구현된 룬이 하나라도 있는 등급만 */
+/** 깊이별 석판 등급 가중치 중, 효과가 구현된 석판이 하나라도 있는 등급만 */
 export function runeTierWeights(depth = 1): Partial<Record<RuneTier, number>> {
   const out: Partial<Record<RuneTier, number>> = {};
   for (const [tier, w] of Object.entries(getDepth(depth).runeTierWeights) as [RuneTier, number][]) {
@@ -166,8 +166,8 @@ export function runeTierWeights(depth = 1): Partial<Record<RuneTier, number>> {
   }
   return out;
 }
-/** 깊이에 맞는 룬 1개: 등급을 먼저 고르고, 등급 안에서 runeWeights(없으면 1)로 */
-/** 봉인 상자 등급 (깊이별 가중치, 마지막 행이 더 깊은 곳에도) */
+/** 깊이에 맞는 석판 1개: 등급을 먼저 고르고, 등급 안에서 runeWeights(없으면 1)로 */
+/** 봉인된 석관 등급 (깊이별 가중치, 마지막 행이 더 깊은 곳에도) */
 export function rollChestTier(rng: Rng, depth = 1): number {
   const rows = GAMBLE.sealedChest.tierByDepth;
   return Number(rng.weighted(rows[Math.min(depth, rows.length) - 1] as Record<string, number>));
@@ -209,10 +209,11 @@ export function rollDrops(rng: Rng, category: DropCategory, ctx: DropContext = {
   }
   if (c.fragmentChance > 0 && rng.chance(Math.min(1, c.fragmentChance * dc.fragmentMul))) out.push({ type: 'fragment' });
   if (c.healthGlobeChance && rng.chance(c.healthGlobeChance * dc.healthGlobeMul)) out.push({ type: 'globe' });
-  // v0.7.0: 감정 두루마리 · 봉인 상자 · 심층 결정
+  // v0.7.0: 현장 감정 키트 · 봉인된 석관 · 심연 파편
   if (rng.chance(HIDEOUT.identifyScroll.dropChance[category] ?? 0)) out.push({ type: 'consumable', item: createConsumable('identify_scroll') });
   const chestChance = (GAMBLE.sealedChest.dropChance as Partial<Record<DropCategory, number>>)[category] ?? 0;
   if (chestChance && rng.chance(chestChance)) out.push({ type: 'consumable', item: createConsumable('sealed_chest', rollChestTier(rng, depth)) });
+  if (relicDropHook && rng.chance(relicDropHook.chance(category, depth))) out.push({ type: 'consumable', item: relicDropHook.create(rng, depth) });
   const cr = HIDEOUT.crystals;
   const deep = Math.max(0, depth - 3) * cr.perDepth;
   if (category === 'boss' && depth >= cr.bossMinDepth) out.push({ type: 'crystal', amount: Math.round(rng.int(cr.bossAmount[0], cr.bossAmount[1]) + deep) });
@@ -225,6 +226,13 @@ export const GAMBLE = gambleJson as any;
 const CONSUMABLES = (ECONOMY as unknown as { consumables: Record<ConsumableId, { name: string; w: number; h: number; icon: string; value?: number; valueByTier?: Record<string, number> }> }).consumables;
 export const consumableDef = (cid: ConsumableId) => CONSUMABLES[cid];
 
+/** 유물 이름·가치는 core/relic.ts가 주입 (순환 import 방지) */
+let relicNameHook: (it: ConsumableItem) => string = () => '미확인 유물';
+let relicValueHook: (it: ConsumableItem) => number = () => 50;
+let relicDropHook: { chance: (c: DropCategory, d: number) => number; create: (r: Rng, d: number) => ConsumableItem } | null = null;
+export function setRelicDropHook(h: typeof relicDropHook) { relicDropHook = h; }
+export function setRelicHooks(name: typeof relicNameHook, value: typeof relicValueHook) { relicNameHook = name; relicValueHook = value; }
+
 /** 아이템 표시 색 키 */
 export function itemColorKey(item: Item): 'normal' | 'socket' | 'magic' | 'rare' | 'unique' | 'rune' | 'runeword' | 'consumable' {
   if (item.kind === 'rune') return 'rune';
@@ -236,20 +244,20 @@ export function itemColorKey(item: Item): 'normal' | 'socket' | 'magic' | 'rare'
 
 export function itemSize(item: Item) {
   if (item.kind === 'rune') return { w: 1, h: 1 };
-  if (item.kind === 'consumable') { const d = consumableDef(item.cid); return { w: d.w, h: d.h }; }
+  if (item.kind === 'consumable') { if (item.relic) return { w: item.relic.size, h: item.relic.size }; const d = consumableDef(item.cid); return { w: d.w, h: d.h }; }
   const b = getBase(item.baseId);
   return { w: b.w, h: b.h };
 }
 
 export function itemDisplayName(item: Item) {
-  if (item.kind === 'rune') return `${RUNES.find((r) => r.id === item.runeId)!.name} 룬`;
-  if (item.kind === 'consumable') return item.tier ? `${consumableDef(item.cid).name} (${item.tier}등급)` : consumableDef(item.cid).name;
+  if (item.kind === 'rune') return `${RUNES.find((r) => r.id === item.runeId)!.name} 석판`;
+  if (item.kind === 'consumable') return item.relic ? relicNameHook(item) : item.tier ? `${consumableDef(item.cid).name} (${item.tier}등급)` : consumableDef(item.cid).name;
   const q = getQuality(item.quality).name;
   const base = q ? `${q} ${item.name}` : item.name;
   return item.mainSkill ? `${base} [${getSkill(item.mainSkill).name}]` : base;
 }
 
-export const RARITY_NAMES: Record<string, string> = { normal: '일반', magic: '마법', rare: '레어', unique: '유니크', runeword: '룬워드', socket: '소켓', rune: '룬' };
+export const RARITY_NAMES: Record<string, string> = { normal: '일반', magic: '마법', rare: '레어', unique: '유니크', runeword: '고대 주문', socket: '각인 홈', rune: '석판' };
 export { getUnique };
 
 // ---------- 가치 (골드 환산) ----------
@@ -257,10 +265,10 @@ export function runeValue(runeId: string) {
   const v = ECONOMY.itemValue;
   return Math.round(v.runeBase * Math.pow(v.runeGrowth, getRune(runeId).order - 1));
 }
-/** 아이템 추정 가치: 등급·소켓·박힌 룬·룬워드 기반 */
+/** 아이템 추정 가치: 등급·각인 홈·박힌 석판·고대 주문 기반 */
 export function itemValue(item: Item): number {
   if (item.kind === 'rune') return runeValue(item.runeId);
-  if (item.kind === 'consumable') { const d = consumableDef(item.cid); return d.valueByTier ? d.valueByTier[String(item.tier ?? 1)] : d.value ?? 10; }
+  if (item.kind === 'consumable') { if (item.relic) return relicValueHook(item); const d = consumableDef(item.cid); return d.valueByTier ? d.valueByTier[String(item.tier ?? 1)] : d.value ?? 10; }
   const v = ECONOMY.itemValue;
   if (item.unid) return Math.round(v.rarity.rare * 1.6 * (v.qualityMul?.[item.quality ?? 'normal'] ?? 1));
   let total = (v.rarity[item.rarity] + item.sockets * v.perSocket) * (v.qualityMul?.[item.quality ?? 'normal'] ?? 1);

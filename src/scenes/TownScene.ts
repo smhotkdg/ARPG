@@ -1,4 +1,4 @@
-// 거점: 룬 창고 · 룬 주머니(3칸) · 합성 · 도감 · 출발
+// 베이스캠프: 석판 보관함 · 석판 가방(3칸) · 합성 · 도감 · 출발
 import Phaser from 'phaser';
 import { depthOf, tileToScreen } from '../core/iso';
 import { RUNES, getRune } from '../core/data';
@@ -6,16 +6,17 @@ import { pouchSize, putInPouch, removeFromPouch, SYNTH_COST, synthesize, synthTa
 import { departLoadout, grantBasicKit, loadoutEmpty } from '../core/extraction';
 import { runeImplemented } from '../core/items';
 import { ItemBoard } from '../ui/ItemBoard';
-import { renderCollector, renderFacilities, renderGallery, renderGamble, renderQuests, renderVendor, type HideoutCtx } from '../ui/HideoutPanels';
+import { createRelic, donate, finalAuthentic } from '../core/relic';
+import { renderAppraiser, renderCollector, renderFacilities, renderGamble, renderMuseum, renderQuests, renderVendor, type HideoutCtx } from '../ui/HideoutPanels';
 import { fillQuests, fillRequests, refreshStock } from '../core/hideout';
 
-type TownTab = 'runes' | 'smith' | 'vendor' | 'collector' | 'quests' | 'facilities' | 'gamble' | 'gallery';
+type TownTab = 'runes' | 'smith' | 'vendor' | 'collector' | 'quests' | 'facilities' | 'gamble' | 'appraiser' | 'museum';
 const TOWN_TABS: [TownTab, string, string][] = [
-  ['runes', 'ᚱ', '룬 창고'], ['smith', '⚒', '대장간'], ['vendor', '⚖', '잡화상'], ['collector', '♜', '수집가'],
-  ['quests', '✉', '의뢰 게시판'], ['facilities', '⌂', '시설'], ['gamble', '⚄', '도박'], ['gallery', '♛', '전시실'],
+  ['runes', '𓂀', '석판 보관함'], ['smith', '⚒', '정비 작업대'], ['vendor', '⚖', '보급관'], ['collector', '♜', '개인 수집가'],
+  ['quests', '✉', '후원 재단'], ['facilities', '▲', '시설'], ['gamble', '⚄', '암시장'], ['appraiser', '⌕', '감정사'], ['museum', '⌂', '박물관'],
 ];
 /** 창고 아이템 클릭으로 선택하는 탭 */
-const PICK_TABS: TownTab[] = ['smith', 'vendor', 'gamble', 'gallery'];
+const PICK_TABS: TownTab[] = ['smith', 'vendor', 'gamble', 'museum'];
 import { Inventory } from '../core/inventory';
 import { codexCount, codexTotal } from '../core/resonance';
 import { dismantleCost, mainRerollCost, rerollMainSkill } from '../core/blacksmith';
@@ -23,7 +24,7 @@ import { weaponTypeOf } from '../core/weapons';
 import { getSkill as getSkillDef } from '../core/data';
 import { BLACKSMITH, canPunch, dismantle, dismantleRecoverCount, expandStash, punchSocket, qualityUpgradeInfo, reroll, rerollCost, socketPunchCost, stashExpandCost, upgradeQuality, type SmithResult } from '../core/blacksmith';
 import { itemColorKey, itemDisplayName, maxSocketsFor } from '../core/items';
-import { getQuality } from '../core/data';
+import { getDepth, getQuality } from '../core/data';
 import { RARITY_CSS } from '../view/textures';
 import { escapeHtml } from '../ui/dom';
 import type { EquipItem } from '../core/types';
@@ -39,6 +40,7 @@ import { itemTooltipHtml, tooltip } from '../ui/Tooltip';
 import { toast } from '../ui/Notify';
 import { playSfx } from '../audio/sfx';
 import { VIEW } from '../config';
+import { ensureBiomeTextures } from '../view/textures';
 import { isDesktop, quitGame, toggleFullscreen } from '../platform';
 
 export class TownScene extends Phaser.Scene {
@@ -83,10 +85,18 @@ export class TownScene extends Phaser.Scene {
           addRunes(profile, ['scarab', 'scarab', 'bull', 'flame', 'flame', 'flame']);
           refreshStock(profile, rng); fillRequests(profile, rng); fillQuests(profile, rng);
           if (profile.quests[0]) profile.quests[0].done = true;
-          profile.records.jackpots.unshift({ kind: 'gambler', text: '도박상 — 묘지기의 망치', at: Date.now() });
+          profile.records.jackpots.unshift({ kind: 'gambler', text: '암시장 상인 — 실종된 발굴반장의 곡괭이', at: Date.now() });
           persist(); this.render();
         },
         setTab: (t: TownTab) => { this.tab = t; this.render(); },
+        relicDemo: () => {
+          profile.gold += 3000;
+          const stages = [0, 1, 2, 3];
+          for (const st of stages) { const r = createRelic(rng, 3); r.relic!.stage = st; profile.stash.add(r); }
+          for (let i = 0; i < 6; i++) { const r = createRelic(rng, 4); r.relic!.stage = 3; if (finalAuthentic(r)) { donate(profile, r, itemDisplayName(r)); } }
+          profile.gallery.push(generateItem(rng, { rarity: 'unique', depth: 4 }));
+          persist(); this.render();
+        },
         selectStash: (i: number) => { this.selected = profile.stash.items().filter((x) => x.kind === 'equip')[i] as EquipItem; this.render(); },
         smithSelect: (i: number) => { this.selected = profile.stash.items()[i] as EquipItem; this.render(); },
         stockStash: (n = 6) => {
@@ -100,14 +110,15 @@ export class TownScene extends Phaser.Scene {
     );
   }
 
-  /** 거점 배경: 작은 광장 + 모닥불 + 전사 */
+  /** 베이스캠프 배경: 작은 광장 + 모닥불 + 전사 */
   private drawBackdrop() {
     const cx = 640, cy = 165;
+    ensureBiomeTextures(this, 0, getDepth(1).biome);   // 사막 베이스캠프: 모래 무덤 바이옴 바닥
     const R = 7;
     for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
       if (Math.abs(x) + Math.abs(y) > R + 3) continue;
       const p = tileToScreen(x, y);
-      this.add.image(cx + p.x, cy + p.y, `floor${(((x * 7 + y * 3) % 4) + 4) % 4}`).setDepth(-10000).setAlpha(Math.max(0.15, 1 - (Math.abs(x) + Math.abs(y)) / (R + 4)));
+      this.add.image(cx + p.x, cy + p.y, `floor_b0_${(((x * 7 + y * 3) % 4) + 4) % 4}`).setDepth(-10000).setAlpha(Math.max(0.15, 1 - (Math.abs(x) + Math.abs(y)) / (R + 4)));
     }
     const fire = tileToScreen(1, 1);
     const glow = this.add.image(cx + fire.x, cy + fire.y, 'disc').setTint(0xff8a2a).setAlpha(0.35).setScale(2.4, 2.4).setBlendMode(Phaser.BlendModes.ADD).setDepth(-5000);
@@ -118,9 +129,14 @@ export class TownScene extends Phaser.Scene {
     this.add.image(cx + hero.x, cy + hero.y, 'shadow');
     this.add.image(cx + hero.x, cy + hero.y, 'warrior').setOrigin(0.5, 90 / 96).setDepth(depthOf(-0.5, 0.6));
     const grave = tileToScreen(-4, 1);
-    this.add.image(cx + grave.x, cy + grave.y, 'floor_grave').setOrigin(0.5, 38 / 54);
+    this.add.image(cx + grave.x, cy + grave.y, 'decor_jar').setOrigin(0.5, 56 / 72);
+    // 원정대 천막
+    const tent = this.add.graphics().setDepth(depthOf(-5, 3));
+    const tp = tileToScreen(-5, 3);
+    tent.fillStyle(0xb8a070); tent.fillTriangle(cx + tp.x - 46, cy + tp.y, cx + tp.x + 46, cy + tp.y, cx + tp.x, cy + tp.y - 56);
+    tent.fillStyle(0x8a7450); tent.fillTriangle(cx + tp.x - 12, cy + tp.y, cx + tp.x + 12, cy + tp.y, cx + tp.x, cy + tp.y - 30);
     const g2 = tileToScreen(3, -3);
-    this.add.image(cx + g2.x, cy + g2.y, 'floor_grave').setOrigin(0.5, 38 / 54);
+    this.add.image(cx + g2.x, cy + g2.y, 'decor_sarcophagus').setOrigin(0.5, 56 / 72);
     const portal = tileToScreen(3, 2);
     const pt = this.add.image(cx + portal.x, cy + portal.y, 'portal').setOrigin(0.5, 0.9).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: pt, alpha: 0.7, duration: 900, yoyo: true, repeat: -1 });
@@ -130,9 +146,9 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.7.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.8.0</small>');
     const st = profile.stats;
-    el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 깊이 ${st.maxDepth} · 도감 ${codexCount(profile)}/${codexTotal()}`);
+    el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 지하 ${st.maxDepth}층 · 도감 ${codexCount(profile)}/${codexTotal()}`);
 
     // ---- 왼쪽: 창고 · 반입 장비 ----
     const left = el('div', 'panel town-stash', root);
@@ -152,16 +168,16 @@ export class TownScene extends Phaser.Scene {
     this.board.selectedUid = this.selected?.uid ?? null;
     this.board.mountEquip(eqCol);
     const kit = el('button', 'btn small kit', eqCol, '기본 보급 받기 (무료)');
-    kit.title = '짧은 검·누빈 갑옷·버클러. 빈 반입 슬롯에 장착하고, 이미 차 있으면 창고로 넣습니다. 무제한.';
+    kit.title = '짧은 검·누빈 작업복·버클러. 빈 반입 슬롯에 장착하고, 이미 차 있으면 창고로 넣습니다. 무제한.';
     kit.onclick = () => { const n = grantBasicKit(profile); persist(); playSfx('ui'); toast(n ? `기본 보급 ${n}개 지급` : '빈 자리가 없습니다'); this.render(); };
     const stCol = el('div', 'stash-grid-col', body);
     el('div', 'town-sec', stCol, `창고 <span class="hint">${profile.stash.cols}×${profile.stash.rows}</span>`);
     this.board.mountGrid(stCol, { id: 'stash', inv: profile.stash });
     this.board.render();
 
-    // ---- 오른쪽: 룬 · 주머니 · 출발 ----
+    // ---- 오른쪽: 석판 · 주머니 · 출발 ----
     const panel = el('div', 'panel town-panel', root);
-    // 시설 아이콘 바 (거점 화면 상단)
+    // 시설 아이콘 바 (베이스캠프 화면 상단)
     const bar = el('div', 'facility-bar', root);
     for (const [id, icon, label] of TOWN_TABS) {
       const t = el('div', `fac-btn ${this.tab === id ? 'on' : ''}`, bar, `<div class="fac-ic">${icon}</div><div class="fac-lb">${label}</div>`);
@@ -178,7 +194,8 @@ export class TownScene extends Phaser.Scene {
     else if (this.tab === 'quests') renderQuests(tabBody, ctx);
     else if (this.tab === 'facilities') renderFacilities(tabBody, ctx);
     else if (this.tab === 'gamble') renderGamble(tabBody, ctx);
-    else if (this.tab === 'gallery') renderGallery(tabBody, ctx);
+    else if (this.tab === 'appraiser') renderAppraiser(tabBody, ctx);
+    else if (this.tab === 'museum') renderMuseum(tabBody, ctx);
     else {
       const store = el('div', 'rune-store', tabBody);
       for (const r of RUNES.filter((x) => runeImplemented(x.id) || (profile.runeStorage[x.id] ?? 0) > 0)) {
@@ -190,22 +207,22 @@ export class TownScene extends Phaser.Scene {
         const target = synthTarget(r.id);
         const btn = el('button', 'btn synth', cell, target ? `합성 → ${target.name}` : '합성 불가');
         btn.disabled = !target || n < SYNTH_COST;
-        btn.title = target ? `${r.name} ${SYNTH_COST}개 → ${target.name} 1개` : '다음 순번 룬은 아직 효과가 없습니다';
+        btn.title = target ? `${r.name} ${SYNTH_COST}개 → ${target.name} 1개` : '다음 순번 석판은 아직 효과가 없습니다';
         btn.onclick = (e) => {
           e.stopPropagation();
           const res = synthesize(profile, r.id);
-          if (res) { persist(); playSfx('runeword'); toast(`합성 성공: ${getRune(res).name} 룬 획득`); this.render(); }
+          if (res) { persist(); playSfx('runeword'); toast(`합성 성공: ${getRune(res).name} 석판 획득`); this.render(); }
         };
         cell.onclick = () => {
           if (!n) return;
-          if (!putInPouch(profile, r.id)) { toast('룬 주머니가 가득 찼습니다'); return; }
+          if (!putInPouch(profile, r.id)) { toast('석판 가방가 가득 찼습니다'); return; }
           persist(); playSfx('ui'); this.render();
         };
         this.attachRuneTooltip(cell, r.id);
       }
 
       const size = pouchSize(profile);
-      el('div', 'town-sec', tabBody, `룬 주머니 <span class="hint">(${size}칸 · 클릭: 창고로 · 출발 시 가방으로 · 죽으면 잃음)</span>`);
+      el('div', 'town-sec', tabBody, `석판 가방 <span class="hint">(${size}칸 · 클릭: 창고로 · 출발 시 가방으로 · 죽으면 잃음)</span>`);
       const pouch = el('div', 'pouch', tabBody);
       for (let i = 0; i < size; i++) {
         const id = profile.pouch[i];
@@ -235,11 +252,12 @@ export class TownScene extends Phaser.Scene {
 
   private btnBox: HTMLDivElement | null = null;
   private tab: TownTab = 'runes';
-  /** 시설 아이콘의 알림 배지 (완료 의뢰·납품 가능·상자) */
+  /** 시설 아이콘의 알림 배지 (완료 의뢰·납품 가능·석관) */
   private tabBadge(id: TownTab): string {
     if (id === 'quests') { const n = profile.quests.filter((q) => q.done).length; return n ? String(n) : ''; }
     if (id === 'gamble') { const n = profile.stash.items().filter((x) => x.kind === 'consumable' && x.cid === 'sealed_chest').length; return n ? String(n) : ''; }
     if (id === 'collector') return profile.collector.length ? String(profile.collector.length) : '';
+    if (id === 'appraiser') { const n = profile.stash.items().filter((x) => x.kind === 'consumable' && x.cid === 'relic').length; return n ? String(n) : ''; }
     return '';
   }
   private selected: EquipItem | null = null;
@@ -275,17 +293,17 @@ export class TownScene extends Phaser.Scene {
     if (it) {
       const punchWhy = canPunch(it);
       const pc = socketPunchCost(it, profile);
-      act('소켓 뚫기', `${pc} 골드 · 소켓 ${it.sockets} → ${it.sockets + 1} (최대 ${maxSocketsFor(it)})`, punchWhy ?? gold(pc), () => punchSocket(profile, it));
+      act('각인 홈 파기', `${pc} 골드 · 각인 홈 ${it.sockets} → ${it.sockets + 1} (최대 ${maxSocketsFor(it)})`, punchWhy ?? gold(pc), () => punchSocket(profile, it));
       const qi = qualityUpgradeInfo(it, profile);
       act('품질 올리기', qi ? `${qi.cost} 골드 · ${getQuality(it.quality).name || '일반'} → ${getQuality(qi.next).name} · 성공 ${Math.round(qi.chance * 100)}% (실패 시 골드만 소모)` : '',
         qi ? gold(qi.cost) : '이미 최고 품질', () => upgradeQuality(profile, it, rng));
       const dn = dismantleRecoverCount(it.socketed.length);
-      act('룬워드 해체', `${dismantleCost(profile)} 골드 · 베이스로 되돌리고 룬 ${dn}개 무작위 회수`, it.runeword ? gold(dismantleCost(profile)) : '룬워드 아이템만',
+      act('고대 주문 해체', `${dismantleCost(profile)} 골드 · 베이스로 되돌리고 석판 ${dn}개 무작위 회수`, it.runeword ? gold(dismantleCost(profile)) : '고대 주문 아이템만',
         () => dismantle(profile, it, rng));
       const rc = rerollCost(it, profile);
       const have = rc.rune ? profile.runeStorage[rc.rune] ?? 0 : 0;
-      act('재련 (수치 다시 굴림)', rc.rune ? `${rc.gold} 골드 + ${getRune(rc.rune).glyph} ${getRune(rc.rune).name} 룬 ${rc.runeCount}개 (보유 ${have})` : '',
-        !it.runeword ? '룬워드 아이템만' : have < rc.runeCount ? `${getRune(rc.rune!).name} 룬이 필요합니다` : gold(rc.gold), () => reroll(profile, it, rng));
+      act('재련 (수치 다시 굴림)', rc.rune ? `${rc.gold} 골드 + ${getRune(rc.rune).glyph} ${getRune(rc.rune).name} 석판 ${rc.runeCount}개 (보유 ${have})` : '',
+        !it.runeword ? '고대 주문 아이템만' : have < rc.runeCount ? `${getRune(rc.rune!).name} 석판이 필요합니다` : gold(rc.gold), () => reroll(profile, it, rng));
     }
     if (it) {
       const mc = mainRerollCost(it, profile);
@@ -306,7 +324,7 @@ export class TownScene extends Phaser.Scene {
     const modeBtn = el('button', 'btn', btns, `조작: ${action ? '액션' : '클래식'} ⇄`);
     modeBtn.title = '액션: WASD 이동 + 좌클릭 유지로 커서 방향 연속 공격 / 클래식: 디아블로식 클릭 이동·공격';
     modeBtn.onclick = () => { profile.settings.controlMode = action ? 'classic' : 'action'; persist(); playSfx('ui'); this.render(); };
-    const go = el('button', 'btn go', btns, '출발 — 1막: 묘지 ▶');
+    const go = el('button', 'btn go', btns, '출발 — 유적 탐사 ▶');
     go.title = loadoutEmpty(profile) ? '반입 장비가 없으면 기본 보급을 자동으로 장착합니다' : '반입 장비를 들고 출발합니다. 죽으면 잃습니다.';
     go.onclick = () => this.depart();
   }

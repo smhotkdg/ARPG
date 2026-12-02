@@ -1,3 +1,4 @@
+import './core/relic';   // 유물 드랍·이름·가치 훅 등록
 import Phaser from 'phaser';
 import './ui/ui.css';
 import { BootScene } from './scenes/BootScene';

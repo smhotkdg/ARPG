@@ -31,7 +31,7 @@ export class PlayerController {
   /** 클릭을 먼저 가로챌 처리기 (바닥 아이템 줍기 등). true면 처리됨 */
   clickInterceptor: ((wx: number, wy: number) => boolean) | null = null;
   pointerWorld: Vec = { x: 0, y: 0 };
-  /** 스킬 키를 먼저 가로챌 처리기 (봉인된 탈출구의 E 등). true면 처리됨 */
+  /** 스킬 키를 먼저 가로챌 처리기 (무너진 갱의 E 등). true면 처리됨 */
   keyInterceptor: ((key: string) => boolean) | null = null;
   readonly runner: SkillRunner;
 
@@ -151,7 +151,7 @@ export class PlayerController {
     const def = getSkill(id);
     const can = this.runner.canCast(id);
     if (can === 'cd') { w.emit('skillFail', id); return; }
-    if (can === 'mana') { w.fx.floatingText(p.x, p.y, p.view.height, '마나 부족', '#6f8cff', 16); w.emit('skillFail', id); return; }
+    if (can === 'mana') { w.fx.floatingText(p.x, p.y, p.view.height, '기력 부족', '#6f8cff', 16); w.emit('skillFail', id); return; }
     const q = this.runner.params(id);
     const target = def.target === 'single' ? (isActionMode() ? this.aimTarget(Math.max(3, q.range ?? 3)) : this.hovered) : this.hovered;
     const point = target ? { x: target.x, y: target.y } : { ...this.pointerTile };

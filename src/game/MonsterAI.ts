@@ -79,7 +79,7 @@ function melee(w: World, m: Monster, dt: number, d: number, slowMul: number) {
 }
 
 /**
- * 궁수: 거리 유지하며 사격. 후퇴는 한 번에 retreatMaxTime까지만, 이후 retreatCooldown 동안 제자리 사격.
+ * 사수: 거리 유지하며 사격. 후퇴는 한 번에 retreatMaxTime까지만, 이후 retreatCooldown 동안 제자리 사격.
  * 플레이어가 panicRange 안이면 활로 후려친다. 피격 경직(staggerUntil)은 World.damageMonster가 건다.
  */
 function ranged(w: World, m: Monster, dt: number, d: number, slowMul: number) {
@@ -147,7 +147,7 @@ function startWindup(m: Monster, kind: 'shot' | 'bash', t: number) {
   m.view.windup(t * 1000);
 }
 
-/** 보물 고블린: 플레이어를 피해 도망치다 일정 시간 후 사라진다 */
+/** 도굴꾼: 플레이어를 피해 도망치다 일정 시간 후 사라진다 */
 function flee(w: World, m: Monster, dt: number, d: number) {
   const p = w.player;
   const despawn = m.def.despawnAfter ?? 15;

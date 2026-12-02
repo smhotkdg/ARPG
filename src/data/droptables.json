@@ -1,5 +1,5 @@
 {
-  "_comment": "소켓 확률, 석판 확률, 카테고리별 드랍. 등급 확률·소켓 상한·석판 등급은 depths.json(깊이별). magicFind는 마법 이상 가중치에 (1+MF/100) 배. runeWeights: 같은 등급 안에서의 석판 가중치(없으면 1). healthGlobeChance: 체력 구슬 드랍 확률(밟으면 최대 체력 healthGlobe.healPct% 회복).",
+  "_comment": "각인 홈 확률, 석판 확률, 카테고리별 드랍. 등급 확률·각인 홈 상한·석판 등급은 depths.json(깊이별). magicFind는 마법 이상 가중치에 (1+MF/100) 배. runeWeights: 같은 등급 안에서의 석판 가중치(없으면 1). healthGlobeChance: 구급 상자 드랍 확률(밟으면 최대 체력 healthGlobe.healPct% 회복).",
   "socket": {
     "chance": 0.15,
     "min": 2

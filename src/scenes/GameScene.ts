@@ -1,4 +1,4 @@
-// 런 진행 씬: 필드 1~3 → 보스방 → 귀환석. 맵마다 scene.restart()로 새로 만든다 (RunState는 유지).
+// 런 진행 씬: 필드 1~3 → 보스방 → 탈출 밧줄. 맵마다 scene.restart()로 새로 만든다 (RunState는 유지).
 import Phaser from 'phaser';
 import { generateBossArena, generateField } from '../core/mapgen';
 import { rng } from '../core/rng';
@@ -26,6 +26,7 @@ import { describeQuest, evaluateQuests, fillQuests, fillRequests, refreshStock, 
 import { appraise } from '../core/gamble';
 import { identifyQuality } from '../core/items';
 import { weaponTag } from '../core/weapons';
+import { TrapSystem } from '../game/Traps';
 import { activeResonances, applyMilestones, codexCount, discoverResonance, getResonance } from '../core/resonance';
 import { RARITY_CSS } from '../view/textures';
 import { applyChoice, rollChoices } from '../core/progression';
@@ -39,7 +40,7 @@ import { playSfx } from '../audio/sfx';
 import type { RunResult } from './ResultScene';
 import { VIEW } from '../config';
 
-const MAP_NAMES = ['묘지 1', '묘지 2', '묘지 3', '무덤 군주의 방'];
+const MAP_NAMES = ['유적 1구역', '유적 2구역', '유적 3구역', '대제사장의 방'];
 const BOSS_MAP = 3;
 
 export class GameScene extends Phaser.Scene {
@@ -49,15 +50,18 @@ export class GameScene extends Phaser.Scene {
   loot!: LootManager;
   inv!: InventoryPanel;
   codex!: CodexPanel;
-  private modal: HTMLElement | null = null;   // 레벨업/귀환석/사망 오버레이
+  private modal: HTMLElement | null = null;   // 레벨업/탈출 밧줄/사망 오버레이
   private pendingLevelUps = 0;
   private exitPortal: { x: number; y: number; open: boolean; sprite?: Phaser.GameObjects.Image; label?: Phaser.GameObjects.Text } | null = null;
   private leaving = false;
   private boss: Monster | null = null;
   private targetRing: Phaser.GameObjects.Image | null = null;
   private look = { x: 0, y: 0 };
+  traps: TrapSystem | null = null;
+  /** 봇 비교용: 함정 끄기 */
+  static trapsDisabled = false;
   private codexAtStart = 0;
-  /** 봉인된 탈출구 (필드 맵) */
+  /** 무너진 갱 (필드 맵) */
   private sealed: { x: number; y: number; ring: Phaser.GameObjects.Image; glyph: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text } | null = null;
   private channel: { start: number; gfx: Phaser.GameObjects.Graphics } | null = null;
   static readonly CHANNEL_TIME = 3;
@@ -69,7 +73,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.targetRing = null;
     this.modal = null; this.pendingLevelUps = 0; this.leaving = false; this.boss = null; this.exitPortal = null;
-    this.sealed = null; this.channel = null;
+    this.sealed = null; this.channel = null; this.traps = null;
     this.codexAtStart = codexCount(profile);
     const map = this.isBossMap ? generateBossArena() : generateField(rng);
     this.world = new World(this, map);
@@ -78,7 +82,7 @@ export class GameScene extends Phaser.Scene {
     this.ctrl.inputBlocked = () => !!this.modal;
     this.loot = new LootManager(this, this.world);
     this.hud = new Hud();
-    this.hud.mapName = `깊이 ${run.depth} · ${MAP_NAMES[run.mapIndex]}`;
+    this.hud.mapName = `지하 ${run.depth}층 · ${MAP_NAMES[run.mapIndex]}`;
     this.inv = new InventoryPanel({
       onChanged: () => this.onEquipmentChanged(),
       extraTooltip: (it, where) => this.weaponSwapTooltip(it, where),
@@ -96,6 +100,7 @@ export class GameScene extends Phaser.Scene {
       populateField(this.world);
       this.createExit(map.exit.x, map.exit.y, true);
       if (map.extract) this.createSealedExit(map.extract.x, map.extract.y);
+      if (!GameScene.trapsDisabled) this.traps = new TrapSystem(this.world, this, run.depth);
     }
 
     const cam = this.cameras.main;
@@ -119,7 +124,7 @@ export class GameScene extends Phaser.Scene {
       }
       return false;
     };
-    // E: 봉인된 탈출구 위에서는 스킬 대신 탈출 채널링
+    // E: 무너진 갱 위에서는 스킬 대신 탈출 채널링
     this.ctrl.keyInterceptor = (k) => {
       if (k !== 'E' || !this.sealed || this.channel) return false;
       if (dist(this.world.player, this.sealed) > 1.2) return false;
@@ -139,7 +144,7 @@ export class GameScene extends Phaser.Scene {
     kb.on('keydown-K', () => { if (this.modal) return; this.inv.toggle(false); this.codex.toggle(); });
     kb.on('keydown-ESC', () => { this.inv.toggle(false); this.codex.toggle(false); });
     this.events.once('shutdown', () => this.cleanup());
-    banner(`${MAP_NAMES[run.mapIndex]} · 깊이 ${run.depth}`, this.isBossMap ? '무덤 군주가 잠들어 있다…' : run.depth > 1 ? `몬스터 ×${getDepth(run.depth).monsterMul.toFixed(1)} — 봉인된 탈출구로 언제든 나갈 수 있다` : '출구를 찾아 더 깊이 · 봉인된 탈출구로 중간 탈출 가능', 1800, this.isBossMap ? '#c080ff' : '#e8d8b0');
+    banner(`${MAP_NAMES[run.mapIndex]} · 지하 ${run.depth}층`, this.isBossMap ? '저주받은 대제사장이 잠들어 있다…' : run.depth > 1 ? `몬스터 ×${getDepth(run.depth).monsterMul.toFixed(1)} — 무너진 갱으로 언제든 나갈 수 있다` : '아래로 이어진 계단을 찾아라 · 무너진 갱으로 중간 탈출 가능', 1800, this.isBossMap ? '#c080ff' : '#e8d8b0');
     this.installDebug();
     this.syncEquipCards();
     this.time.delayedCall(600, () => this.checkResonances());
@@ -175,7 +180,7 @@ export class GameScene extends Phaser.Scene {
     return `<div class="tt-swap"><div class="tt-cmp-title">이 무기로 바꾸면</div>${lines.map((l) => `<div>${l}</div>`).join('')}</div>`;
   }
 
-  // ---------------- 룬 공명 · 도감 마일스톤 ----------------
+  // ---------------- 주문 공명 · 도감 마일스톤 ----------------
   /** 활성 공명 중 처음 발동한 것을 도감에 등록하고 연출 */
   checkResonances() {
     for (const r of activeResonances(run.equipment)) {
@@ -188,7 +193,7 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(140, () => fx.ring(p.x, p.y, 4.2, 0xfff0b0, 800));
       fx.screenFlash(0xc8a0ff, 0.18, 220);
       fx.shake(0.006, 260);
-      banner(`룬 공명 — ${r.name}`, `✦ 도감에 등록되었습니다 ✦ ${r.description}`, 3400, '#c8a0ff');
+      banner(`주문 공명 — ${r.name}`, `✦ 도감에 등록되었습니다 ✦ ${r.description}`, 3400, '#c8a0ff');
       this.codex.render();
       this.onCodexGrew(before);
     }
@@ -205,6 +210,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private cleanup() {
+    this.traps?.destroy();
     this.hud.destroy(); this.inv.destroy(); this.codex.destroy(); this.loot.destroy(); this.world.destroy();
     this.modal?.remove(); this.modal = null;
     tooltip.hide();
@@ -216,20 +222,20 @@ export class GameScene extends Phaser.Scene {
     const sprite = this.add.image(p.x, p.y, 'portal').setOrigin(0.5, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(depthOf(x, y, 0.3));
     this.tweens.add({ targets: sprite, alpha: 0.65, scaleX: 0.92, duration: 800, yoyo: true, repeat: -1 });
     const next = run.mapIndex + 1;
-    const label = this.add.text(p.x, p.y - 96, next <= BOSS_MAP ? `▶ ${MAP_NAMES[next]}` : '귀환석', {
+    const label = this.add.text(p.x, p.y - 96, next <= BOSS_MAP ? `▶ ${MAP_NAMES[next]}` : '탈출 밧줄', {
       fontFamily: 'sans-serif', fontSize: '14px', color: '#9fd0ff', stroke: '#000', strokeThickness: 3,
     }).setOrigin(0.5).setDepth(1e7 - 20);
     this.exitPortal = { x, y, open, sprite, label };
   }
 
-  /** 봉인된 탈출구: 바닥 룬 문양 + 라벨. 위에서 E/클릭 → 3초 채널링 후 탈출 */
+  /** 무너진 갱: 바닥 석판 문양 + 라벨. 위에서 E/클릭 → 3초 채널링 후 탈출 */
   private createSealedExit(x: number, y: number) {
     const p = tileToScreen(x, y);
     const ring = this.add.image(p.x, p.y, 'ring').setTint(0x7fd0ff).setScale(1.6, 1.6).setAlpha(0.8).setDepth(-3600).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: ring, alpha: 0.4, duration: 1100, yoyo: true, repeat: -1 });
     const glyph = this.add.text(p.x, p.y - 2, 'ᛉ', { fontFamily: '"Segoe UI Historic", "Segoe UI Symbol", serif', fontSize: '26px', color: '#bfe6ff', stroke: '#0a2a40', strokeThickness: 3 })
       .setOrigin(0.5).setScale(1, 0.6).setDepth(-3590);
-    const label = this.add.text(p.x, p.y - 34, '봉인된 탈출구 [E]', { fontFamily: '"Malgun Gothic", sans-serif', fontSize: '13px', color: '#9fd0ff', stroke: '#000', strokeThickness: 3 })
+    const label = this.add.text(p.x, p.y - 34, '무너진 갱 [E]', { fontFamily: '"Malgun Gothic", sans-serif', fontSize: '13px', color: '#9fd0ff', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5).setDepth(1e7 - 20);
     this.sealed = { x, y, ring, glyph, label };
   }
@@ -262,7 +268,7 @@ export class GameScene extends Phaser.Scene {
     if (t >= 1) {
       c.gfx.destroy(); this.channel = null;
       this.world.fx.ring(se.x, se.y, 2.5, 0x8fd8ff, 500, true);
-      banner('봉인된 탈출구', '살아서 빠져나왔다', 1500, '#9fd0ff');
+      banner('무너진 갱', '살아서 빠져나왔다', 1500, '#9fd0ff');
       this.finishRun('extract', 'sealed');
     }
   }
@@ -308,11 +314,11 @@ export class GameScene extends Phaser.Scene {
     for (const o of this.world.monsters) if (o.summonedBy === m && !o.dead) this.world.killMonster(o);
     this.world.fx.shake(0.012, 600);
     this.world.hitstop(220);
-    banner('무덤 군주 처치', '전리품을 챙긴 뒤 귀환석으로 — 탈출하거나 더 깊이', 3000, '#c080ff');
+    banner('저주받은 대제사장 처치', '전리품을 챙긴 뒤 탈출 밧줄로 — 지상으로 오르거나 더 아래로', 3000, '#c080ff');
     this.time.delayedCall(1200, () => {
       this.createExit(m.x + 2, m.y + 2, true);
-      // 보스방 출구 = 귀환석
-      this.exitPortal!.label!.setText('귀환석 (클릭)');
+      // 보스방 출구 = 탈출 밧줄
+      this.exitPortal!.label!.setText('탈출 밧줄 (클릭)');
     });
   }
 
@@ -352,7 +358,7 @@ export class GameScene extends Phaser.Scene {
     const haulValue = summarizeHaul(runHaul()).value;
     const codexBefore = this.codexAtStart;
     const settle: Settlement = outcome === 'extract' ? settleExtract(profile, runHaul()) : settleDeath(profile, runHaul());
-    // 은신처 정산: 의뢰·기록·재고·수집가 요청
+    // 베이스캠프 정산: 의뢰·기록·재고·수집가 요청
     const report: RunReport = { outcome, via, depth: run.depth, elites: run.elitesKilled, bowBoss: run.bossKilledWithBow, runewordWorn, value: haulValue };
     const questsDone = evaluateQuests(profile, report);
     const records = updateRecords(profile, report);
@@ -374,14 +380,14 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(420, () => this.scene.start('Result', result));
   }
 
-  // ---------------- 줍기 / 소켓 ----------------
+  // ---------------- 줍기 / 각인 홈 ----------------
   tryPickup(gi: GroundItem) {
     const p = this.world.player;
     if (!this.loot.items.includes(gi) || dist(p, gi) > 1.3) return;
     const d = gi.drop;
     if (d.type === 'item' || d.type === 'rune' || d.type === 'consumable') {
       if (!run.inventory.add(d.item)) { this.world.fx.floatingText(p.x, p.y, p.view.height, '인벤토리 공간 부족', '#ff6060', 14); return; }
-      if (d.type === 'rune') { run.runesFound.push(d.item.runeId); toast(`${getRune(d.item.runeId).glyph} ${getRune(d.item.runeId).name} 룬 획득`); }
+      if (d.type === 'rune') { run.runesFound.push(d.item.runeId); toast(`${getRune(d.item.runeId).glyph} ${getRune(d.item.runeId).name} 석판 획득`); }
       playSfx('pickup');
       this.inv.render();
     } else if (d.type === 'fragment') {
@@ -392,20 +398,20 @@ export class GameScene extends Phaser.Scene {
       if (r?.resonanceId) {
         const rs = getResonance(r.resonanceId);
         const what = r.level === 1 ? `한쪽: ${getRuneword(rs.runewords[0]).name}` : `조합: ${rs.runewords.map((x) => getRuneword(x).name).join(' + ')}`;
-        toast(`📜 고문서 조각 — 미지의 룬 공명 힌트 (${r.level}/2) · ${what}  [K: 도감]`, 3500);
+        toast(`📜 해독 노트 — 미지의 주문 공명 힌트 (${r.level}/2) · ${what}  [K: 도감]`, 3500);
       } else if (r?.runewordId) {
         const rw = getRuneword(r.runewordId);
-        const slotName = ({ weapon: '무기', helm: '투구', armor: '갑옷', shield: '방패', gloves: '장갑' } as const)[rw.slot];
-        const what = ['', `베이스: ${slotName}`, `룬 ${rw.sockets}개`, `룬 순서: ${rw.runes.map((x) => getRune(x).name).join('-')}`][r.level];
-        toast(`📜 고문서 조각 — 미지의 룬워드 힌트 (${r.level}/3) · ${what}  [K: 도감]`, 3500);
-      } else toast('📜 고문서 조각 — 모든 룬워드와 공명을 이미 알고 있다');
+        const slotName = ({ weapon: '무기', helm: '모자', armor: '작업복', shield: '보조구', gloves: '장갑' } as const)[rw.slot];
+        const what = ['', `베이스: ${slotName}`, `석판 ${rw.sockets}개`, `석판 순서: ${rw.runes.map((x) => getRune(x).name).join('-')}`][r.level];
+        toast(`📜 해독 노트 — 미지의 고대 주문 힌트 (${r.level}/3) · ${what}  [K: 도감]`, 3500);
+      } else toast('📜 해독 노트 — 모든 고대 주문과 공명을 이미 알고 있다');
       this.codex.render();
     } else if (d.type === 'gold') run.gold += d.amount;
     this.loot.remove(gi);
   }
 
   socket(rune: Item, target: EquipItem): boolean {
-    // 감정 두루마리: 미감정 장비 위에 놓으면 바로 감정
+    // 현장 감정 키트: 미감정 장비 위에 놓으면 바로 감정
     if (rune.kind === 'consumable' && rune.cid === 'identify_scroll') {
       if (!target.unid) return false;
       appraise(profile, target);
@@ -424,7 +430,7 @@ export class GameScene extends Phaser.Scene {
     playSfx('socket');
     this.world.fx.ring(p.x, p.y, 1, 0xff8c1a, 300);
     if (res.runeword) this.celebrateRuneword(res.runeword.id);
-    else if (target.socketed.length === target.sockets) toast('룬 순서가 맞지 않아 개별 룬 효과만 적용됩니다');
+    else if (target.socketed.length === target.sockets) toast('석판 순서가 맞지 않아 개별 석판 효과만 적용됩니다');
     return true;
   }
 
@@ -443,7 +449,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(150, () => fx.ring(p.x, p.y, 4.5, 0xd4af37, 800));
     fx.lightBeam(p.x, p.y, 0xd4af37).forEach((o) => this.time.delayedCall(1600, () => o.destroy()));
     fx.shake(0.006, 250);
-    banner(`룬워드 완성 — ${rw.name}`, isNew ? '✦ 도감에 새로 등록되었습니다! ✦' : rw.description, 3200);
+    banner(`고대 주문 완성 — ${rw.name}`, isNew ? '✦ 도감에 새로 등록되었습니다! ✦' : rw.description, 3200);
     this.codex.render();
   }
 
@@ -494,7 +500,7 @@ export class GameScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     this.maybeShowLevelUp();
-    if (!this.modal) this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt));
+    if (!this.modal) { this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt)); if (!this.world.frozen) this.traps?.update(Math.min(delta / 1000, 0.05)); }
     this.updateTargetRing(time);
     this.updateLookAhead(delta / 1000);
     this.loot.setHovered(this.ctrl.hovered ? null : this.loot.itemAtScreen(this.ctrl.pointerWorld.x, this.ctrl.pointerWorld.y));
@@ -603,6 +609,15 @@ export class GameScene extends Phaser.Scene {
         self.onEquipmentChanged(); return mainSkillOf(run.equipment);
       },
       mainSkill() { return mainSkillOf(run.equipment); },
+      traps() { return self.traps?.defs.map((d) => d.kind) ?? []; },
+      gotoTrap(kind: string) {
+        const d = self.traps?.defs.find((x) => x.kind === kind); if (!d) return false;
+        const at = d.kind === 'boulder' ? { x: (d.from.x + d.to.x) / 2, y: (d.from.y + d.to.y) / 2 } : d.kind === 'arrowHole' ? { x: d.at.x + d.dir.x * 3, y: d.at.y + d.dir.y * 3 } : { x: d.at.x + 1.6, y: d.at.y + 0.6 };
+        const p = self.world.player; p.x = at.x; p.y = at.y; p.invulnUntil = self.world.time + 999;
+        for (const m of self.world.monsters) if (Math.hypot(m.x - at.x, m.y - at.y) < 8) { m.dead = true; m.view.destroy(); }
+        self.traps!.triggerAll(); return true;
+      },
+      setTrapsDisabled(v: boolean) { GameScene.trapsDisabled = v; },
       slots() { return [...run.slots]; },
       setDepth(d: number) { const p = self.world.player; run.depth = d; run.mapIndex = 0; run.hp = p.hp; run.mana = p.mana; profile.stats.maxDepth = Math.max(profile.stats.maxDepth, d); self.leaving = true; self.scene.restart(); },
       clearSlots() { run.slots.fill(null); run.skills = run.skills.filter((s) => getSkillDef(s).kind !== 'active'); self.hud.invalidateSlots(); },

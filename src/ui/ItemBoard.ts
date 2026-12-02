@@ -1,5 +1,5 @@
 // 아이템 보드: 여러 그리드(가방·안전 주머니·창고)와 장비 5부위 사이의 드래그 앤 드롭.
-// 판 중 인벤토리(InventoryPanel)와 거점 창고(StashPanel)가 함께 쓴다.
+// 판 중 인벤토리(InventoryPanel)와 베이스캠프 창고(StashPanel)가 함께 쓴다.
 import { getBase } from '../core/data';
 import type { Inventory } from '../core/inventory';
 import { itemColorKey, itemSize } from '../core/items';
@@ -36,7 +36,7 @@ export interface BoardHooks {
   onChanged: () => void;
   /** 보드 밖(패널 밖)으로 끌어 놓기. 없으면 취소 */
   onDropOutside?: (item: Item, from: Src) => boolean;
-  /** 룬을 소켓 아이템 위에 놓기 */
+  /** 석판을 각인 홈 아이템 위에 놓기 */
   onSocket?: (rune: Item, target: EquipItem) => boolean;
   /** 우클릭 (그리드 아이템). 기본: 장착 */
   onRightClick?: (item: Item, grid: BoardGrid) => boolean;
@@ -147,14 +147,14 @@ export class ItemBoard {
     const slot = getBase(item.baseId).slot;
     const entry = g.inv.get(item.uid);
     if (!entry) return false;
-    // 양손 무기 ↔ 방패
-    if (slot === 'shield' && isTwoHanded(eq.weapon)) { toast('양손 무기를 든 상태에서는 방패를 장착할 수 없습니다'); return false; }
+    // 양손 무기 ↔ 보조구
+    if (slot === 'shield' && isTwoHanded(eq.weapon)) { toast('양손 무기를 든 상태에서는 보조구를 장착할 수 없습니다'); return false; }
     if (slot === 'weapon' && isTwoHanded(item) && eq.shield) {
       const sh = eq.shield;
-      g.inv.remove(item.uid);                // 무기가 빠진 자리도 방패 후보 공간
-      if (!g.inv.add(sh)) { g.inv.place(item, entry.x, entry.y); toast('방패를 넣을 공간이 없어 양손 무기를 장착할 수 없습니다'); return false; }
+      g.inv.remove(item.uid);                // 무기가 빠진 자리도 보조구 후보 공간
+      if (!g.inv.add(sh)) { g.inv.place(item, entry.x, entry.y); toast('보조구를 넣을 공간이 없어 양손 무기를 장착할 수 없습니다'); return false; }
       eq.shield = null;
-      toast('양손 무기 — 방패를 가방으로 옮겼습니다');
+      toast('양손 무기 — 보조구를 가방으로 옮겼습니다');
     }
     const prev = eq[slot];
     g.inv.remove(item.uid);
@@ -226,7 +226,7 @@ export class ItemBoard {
     g.highlight.className = `inv-highlight ${ok ? 'ok' : 'bad'}`;
   };
 
-  /** 룬을 끌고 있을 때, 커서 아래의 소켓 아이템 */
+  /** 석판을 끌고 있을 때, 커서 아래의 각인 홈 아이템 */
   private socketTarget(e: MouseEvent): EquipItem | null {
     if (!this.drag || !this.hooks.onSocket) return null;
     const isScroll = this.drag.item.kind === 'consumable' && this.drag.item.cid === 'identify_scroll';

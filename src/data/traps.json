@@ -1,0 +1,67 @@
+{
+  "_comment": "함정 (v0.8.0). 플레이어와 몬스터 모두에게 피해 → 몬스터를 함정으로 유인할 수 있다. byDepth: 층별 개수(마지막 행이 더 깊은 층에도), damageMul: 층별 피해 배율. 꺼지는 바닥은 타일을 바꾸지 않는다(통로 연결성 유지) — 잠깐 구멍 연출 후 복구. v0.8.0 조정: 첫 측정(지하 3층, 끔 0/3 사망·평균 최저 64% vs 켬 1/3 사망·38%)이 과해서 피해·층 배율을 낮춤.",
+  "byDepth": [
+    {
+      "boulders": 1,
+      "arrowHoles": 1,
+      "floors": 2
+    },
+    {
+      "boulders": 2,
+      "arrowHoles": 2,
+      "floors": 3
+    },
+    {
+      "boulders": 2,
+      "arrowHoles": 3,
+      "floors": 4
+    },
+    {
+      "boulders": 3,
+      "arrowHoles": 4,
+      "floors": 6
+    }
+  ],
+  "damageMul": [
+    1,
+    1.2,
+    1.4,
+    1.6
+  ],
+  "boulder": {
+    "warn": 1.2,
+    "speed": 7,
+    "damage": [
+      11,
+      16
+    ],
+    "radius": 0.8,
+    "period": [
+      7,
+      11
+    ],
+    "minLength": 7
+  },
+  "arrowHole": {
+    "warn": 0.5,
+    "period": [
+      3.0,
+      4.2
+    ],
+    "damage": [
+      4,
+      7
+    ],
+    "speed": 9,
+    "range": 9
+  },
+  "floor": {
+    "warn": 1.0,
+    "damage": [
+      8,
+      12
+    ],
+    "radius": 0.75,
+    "recover": 4.0
+  }
+}

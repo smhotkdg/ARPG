@@ -1,4 +1,4 @@
-// 도감 (K) — 룬워드 · 룬 공명 · 룬 사전 + 등록 수 마일스톤
+// 도감 (K) — 고대 주문 · 주문 공명 · 석판 사전 + 등록 수 마일스톤
 import { getRune, getRuneword, RUNES, RUNEWORDS } from '../core/data';
 import { describeEffect, describeRange } from '../core/stats';
 import { SLOT_NAMES } from '../core/types';
@@ -36,7 +36,7 @@ export class CodexPanel {
     this.renderProgress();
     const tabs = el('div', 'town-tabs codex-tabs', this.body);
     const rwFound = RUNEWORDS.filter((rw) => profile.codex.includes(rw.id)).length;
-    for (const [id, label] of [['runewords', `룬워드 ${rwFound}/${RUNEWORDS.length}`], ['resonance', `룬 공명 ${profile.resonances.length}/${RESONANCES.length}`], ['runes', '룬 사전']] as [Tab, string][]) {
+    for (const [id, label] of [['runewords', `고대 주문 ${rwFound}/${RUNEWORDS.length}`], ['resonance', `주문 공명 ${profile.resonances.length}/${RESONANCES.length}`], ['runes', '석판 사전']] as [Tab, string][]) {
       const t = el('div', `town-tab ${this.tab === id ? 'on' : ''}`, tabs, label);
       t.onclick = () => { this.tab = id; this.render(); };
     }
@@ -58,12 +58,12 @@ export class CodexPanel {
       tick.style.left = `${(m.count / total) * 100}%`;
       tick.title = `${m.count}종: ${m.text}`;
     }
-    el('div', 'cp-text', box, `등록 <b>${n}</b> / ${total} (룬워드 + 공명) · 고문서 조각 누적 <b>${profile.fragments}</b> · ` +
+    el('div', 'cp-text', box, `등록 <b>${n}</b> / ${total} (고대 주문 + 공명) · 해독 노트 누적 <b>${profile.fragments}</b> · ` +
       (next ? `다음 보상 <b>${next.count}종</b>: ${next.text}` : '<b>모든 보상 해금</b>'));
   }
 
   private renderRunewords(page: HTMLElement) {
-    el('div', 'hint codex-note', page, '정예·보스가 드랍하는 고문서 조각마다 미발견 룬워드 힌트가 1단계 공개됩니다 (룬워드를 다 알면 공명 힌트).');
+    el('div', 'hint codex-note', page, '정예·보스가 드랍하는 해독 노트마다 미발견 고대 주문 힌트가 1단계 공개됩니다 (고대 주문을 다 알면 공명 힌트).');
     const grid = el('div', 'codex-grid', page);
     for (const rw of RUNEWORDS) {
       const known = profile.codex.includes(rw.id);
@@ -76,8 +76,8 @@ export class CodexPanel {
       const line = (label: string, value: string, open: boolean) =>
         el('div', `cc-line ${open ? '' : 'locked'}`, lines, `<span>${label}</span><b>${open ? value : '🔒 ???'}</b>`);
       line('베이스', `${SLOT_NAMES[rw.slot]}`, lvl >= 1);
-      line('룬 개수', `${rw.sockets}소켓`, lvl >= 2);
-      line('룬 순서', rw.runes.map((r) => `<span class="rune-chip">${getRune(r).glyph} ${getRune(r).name}</span>`).join(' → '), lvl >= 3);
+      line('석판 개수', `${rw.sockets}홈`, lvl >= 2);
+      line('석판 순서', rw.runes.map((r) => `<span class="rune-chip">${getRune(r).glyph} ${getRune(r).name}</span>`).join(' → '), lvl >= 3);
       if (known) {
         const eff = el('div', 'cc-eff', card);
         for (const e of rw.effects) el('div', '', eff, describeRange(e.stat, e.value[0], e.value[1]));
@@ -87,7 +87,7 @@ export class CodexPanel {
   }
 
   private renderResonance(page: HTMLElement) {
-    el('div', 'hint codex-note', page, '두 룬워드를 동시에 착용하면 공명이 일어납니다. 처음 발동하면 도감에 등록됩니다.');
+    el('div', 'hint codex-note', page, '두 고대 주문을 동시에 착용하면 공명이 일어납니다. 처음 발동하면 도감에 등록됩니다.');
     const grid = el('div', 'codex-grid', page);
     for (const r of RESONANCES) {
       const known = profile.resonances.includes(r.id);
@@ -98,8 +98,8 @@ export class CodexPanel {
       el('div', 'cc-dots', card, known ? '<span class="cc-found">✦ 발견</span>' : `힌트 ${dots}`);
       const lines = el('div', 'cc-lines', card);
       const rwName = (id: string) => (profile.codex.includes(id) ? getRuneword(id).name : `${getRuneword(id).name}`);
-      lines.innerHTML = `<div class="cc-line ${lvl >= 1 ? '' : 'locked'}"><span>룬워드 1</span><b>${lvl >= 1 ? rwName(r.runewords[0]) : '🔒 ???'}</b></div>` +
-        `<div class="cc-line ${lvl >= 2 ? '' : 'locked'}"><span>룬워드 2</span><b>${lvl >= 2 ? rwName(r.runewords[1]) : '🔒 ???'}</b></div>`;
+      lines.innerHTML = `<div class="cc-line ${lvl >= 1 ? '' : 'locked'}"><span>고대 주문 1</span><b>${lvl >= 1 ? rwName(r.runewords[0]) : '🔒 ???'}</b></div>` +
+        `<div class="cc-line ${lvl >= 2 ? '' : 'locked'}"><span>고대 주문 2</span><b>${lvl >= 2 ? rwName(r.runewords[1]) : '🔒 ???'}</b></div>`;
       if (known) {
         const eff = el('div', 'cc-eff', card);
         for (const e of r.effects) el('div', '', eff, describeEffect(e));

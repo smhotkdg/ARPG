@@ -1,4 +1,4 @@
-// 하단 HUD: 체력/마나 구슬, 스킬 슬롯, 경험치 바. 상단: 대상/보스 체력바, 맵 정보.
+// 하단 HUD: 체력/기력 구슬, 스킬 슬롯, 경험치 바. 상단: 대상/보스 체력바, 맵 정보.
 import { getSkill } from '../core/data';
 import { cardCount, describeSkill } from '../core/skills';
 import { inactiveMainCards, mainSkillOf } from '../core/weapons';
@@ -113,7 +113,7 @@ export class Hud {
         const n = cardCount(id, run.cards);
         if (n) el('div', 'sk-rank', s.box, `${n}`);
         if (locked) el('div', 'sk-lock', s.box, '🔒');
-        s.box.title = locked ? `${def.name} — 지금 무기로는 쓸 수 없습니다 (${def.tag === 'ranged' ? '활 전용' : '근접 무기 전용'})` : `${def.name} (마나 ${def.mana}) — ${describeSkill(id, run.cards, ctrl.p.equipCards)}`;
+        s.box.title = locked ? `${def.name} — 지금 무기로는 쓸 수 없습니다 (${def.tag === 'ranged' ? '활 전용' : '근접 무기 전용'})` : `${def.name} (기력 ${def.mana}) — ${describeSkill(id, run.cards, ctrl.p.equipCards)}`;
       } else {
         s.box.style.background = '';
         s.box.title = '빈 슬롯';

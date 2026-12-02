@@ -61,20 +61,20 @@ export class LootManager {
       text = itemDisplayName(drop.item); color = RARITY_CSS.consumable;
       return this.finishSpawn(drop, at, from, tex, text, color, true, colorKey, 0.55);
     }
-    if (drop.type === 'crystal') return this.finishSpawn(drop, at, from, 'shard', `심층 결정 ×${drop.amount}`, '#c8a0ff', true, null, 1.6);
+    if (drop.type === 'crystal') return this.finishSpawn(drop, at, from, 'shard', `심연 파편 ×${drop.amount}`, '#c8a0ff', true, null, 1.6);
     switch (drop.type) {
       case 'item': case 'rune': {
         tex = ensureIconTexture(scene, drop.item);
         colorKey = itemColorKey(drop.item);
         text = itemDisplayName(drop.item);
-        if (drop.type === 'item' && drop.item.sockets > 0) text += ` [${drop.item.sockets}소켓]`;
+        if (drop.type === 'item' && drop.item.sockets > 0) text += ` [${drop.item.sockets}홈]`;
         color = RARITY_CSS[colorKey];
         notable = colorKey !== 'normal';
         break;
       }
       case 'gold': tex = 'gold'; text = `${drop.amount} 골드`; color = '#e8d070'; notable = true; break;
       case 'globe': tex = 'globe'; text = ''; color = '#ff6060'; notable = false; break;
-      default: tex = 'fragment'; text = '고문서 조각'; color = '#e0c890'; notable = true;
+      default: tex = 'fragment'; text = '해독 노트'; color = '#e0c890'; notable = true;
     }
     return this.finishSpawn(drop, at, from, tex, text, color, notable, colorKey, drop.type === 'item' ? 0.5 : drop.type === 'rune' ? 0.7 : 1, drop.type === 'item' ? -0.9 : 0);
   }
@@ -121,7 +121,7 @@ export class LootManager {
       return;
     }
     playSfx('drop');
-    // 희귀 등급 이상 + 룬 → 빛기둥
+    // 희귀 등급 이상 + 석판 → 빛기둥
     if (colorKey && ['rare', 'unique', 'rune', 'runeword'].includes(colorKey)) {
       gi.extras.push(...this.w.fx.lightBeam(gi.x, gi.y, RARITY_COLORS[colorKey]));
       playSfx(colorKey === 'unique' ? 'dropUnique' : colorKey === 'rune' ? 'dropRune' : 'dropRare');
@@ -175,7 +175,7 @@ export class LootManager {
       }
       if (gi.drop.type === 'crystal' && gi.landed && Math.hypot(gi.x - p.x, gi.y - p.y) < 1.0) {
         this.w.emit('crystalPicked', gi.drop.amount);
-        this.w.fx.floatingText(gi.x, gi.y, 14, `+${gi.drop.amount} 심층 결정`, '#c8a0ff', 14);
+        this.w.fx.floatingText(gi.x, gi.y, 14, `+${gi.drop.amount} 심연 파편`, '#c8a0ff', 14);
         playSfx('pickup');
         this.remove(gi);
         continue;

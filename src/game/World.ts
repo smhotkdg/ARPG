@@ -10,7 +10,7 @@ import type { Effect, ElitePrefixDef } from '../core/types';
 import { rng } from '../core/rng';
 import { ActorView } from '../view/ActorView';
 import { Fx } from '../view/fx';
-import { CHAR_FOOT, CHAR_H } from '../view/textures';
+import { CHAR_FOOT, CHAR_H, ensureBiomeTextures } from '../view/textures';
 import { playSfx } from '../audio/sfx';
 import { Actor, Monster, Player, type PlayerProjectile, type Projectile } from './actors';
 import { passiveEffects, passiveMod, passiveOn, passiveParams } from './passives';
@@ -65,22 +65,26 @@ export class World extends Phaser.Events.EventEmitter {
   // ---------------- 맵 렌더 ----------------
   private renderMap() {
     const m = this.map;
+    // 유적 층 바이옴 (depths.json): 지하 1층 모래 무덤 · 2층 침수 신전 · 3층 밀림 계단 신전 · 4층+ 심연 문명
+    const dc = getDepth(run.depth);
+    const bi = Math.min(run.depth, 4) - 1;
+    ensureBiomeTextures(this.scene, bi, dc.biome);
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       const p = tileToScreen(x, y);
       if (m.isFloor(x, y)) {
         const v = (x * 7 + y * 13 + ((x * y) % 5)) % 4;
-        this.scene.add.image(p.x, p.y, `floor${v}`).setDepth(-10000);
+        this.scene.add.image(p.x, p.y, `floor_b${bi}_${v}`).setDepth(-10000);
       } else if (this.touchesFloor(x, y)) {
-        const img = this.scene.add.image(p.x, p.y, 'wall').setOrigin(0.5, 46 / 62).setDepth(depthOf(x, y, 0.4));
+        const img = this.scene.add.image(p.x, p.y, `wall_b${bi}`).setOrigin(0.5, 46 / 62).setDepth(depthOf(x, y, 0.4));
         this.walls.set(y * m.width + x, img);
       }
     }
-    // 장식 묘비: 방 모서리(통로와 닿지 않는 칸)에만 둬서 동선을 막지 않는다
+    // 장식 (석관·항아리·석상·뿌리·뒤틀린 기둥…): 방 모서리(통로와 닿지 않는 칸)에만 둬서 동선을 막지 않는다
     for (const r of m.rooms) {
       for (const c of decorationSpots(m, r)) {
         if (!rng.chance(0.6)) continue;
         const p = tileToScreen(c.x, c.y);
-        this.scene.add.image(p.x, p.y, 'floor_grave').setOrigin(0.5, (22 + 16) / 54).setDepth(depthOf(c.x, c.y, 0.3));
+        this.scene.add.image(p.x, p.y, `decor_${rng.pick(dc.biome.decor)}`).setOrigin(0.5, (40 + 16) / 72).setDepth(depthOf(c.x, c.y, 0.3));
         m.set(c.x, c.y, 0);
       }
     }
@@ -360,7 +364,7 @@ export class World extends Phaser.Events.EventEmitter {
     let dmg = opts.fixed ?? this.rollPlayerDamage(mult);
     const elemental = opts.elemental ?? true;
     if (elemental) dmg += s.fireDamage + s.coldDamage;
-    // 조건부 피해 증가 (룬 효과)
+    // 조건부 피해 증가 (석판 효과)
     let bonus = opts.bonusPct ?? 0;
     if (opts.skill) bonus += s.skillDamagePct;
     if (opts.main) bonus += s.mainSkillDamagePct;
@@ -446,7 +450,7 @@ export class World extends Phaser.Events.EventEmitter {
     }
   }
 
-  // ---------------- 룬 공명 ----------------
+  // ---------------- 주문 공명 ----------------
   hasRes(id: string) { return this.player.stats?.resonances?.includes(id) ?? false; }
   resParam(id: string, key: string) { return getResonance(id).params?.[key] ?? 0; }
   /** 빙결 지속시간 (영원한 겨울 공명이면 증가) */
@@ -506,7 +510,7 @@ export class World extends Phaser.Events.EventEmitter {
       if (m.windup > 0 && kb > 0.5) m.windup = 0; // 강한 넉백은 공격을 끊는다
     }
     if (m.hp <= 0) { this.killMonster(m); return true; }
-    // 피격 경직 (궁수 등): 이동 정지 + 공격 준비 취소
+    // 피격 경직 (사수 등): 이동 정지 + 공격 준비 취소
     if (m.def.hitStagger) {
       m.staggerUntil = this.time + m.def.hitStagger;
       if (m.windup > 0) { m.windup = 0; m.attackCd = Math.max(m.attackCd, 0.2); }

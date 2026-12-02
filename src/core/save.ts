@@ -1,8 +1,9 @@
 // 계정 영구 저장 (localStorage). v2: 타르코프식 탈출 구조 — 창고(장비 그리드)·은행 골드·안전 주머니·반입 장비.
-// 룬 창고 · 룬워드 도감 · 고문서 힌트 진행도도 여기에 있다.
+// 석판 보관함 · 해독 도감 · 해독 노트 힌트 진행도도 여기에 있다.
 import facilitiesJson from '../data/facilities.json';
-import { ECONOMY, RUNEWORDS, getBase, getRune, getUnique, runeByOrder } from './data';
+import { ECONOMY, RUNEWORDS, getBase, getRuneword, getRune, getUnique, runeByOrder } from './data';
 import { rollMainSkill } from './weapons';
+import { migrateSaveV2toV3 } from './idmap';
 import { rng as globalRng } from './rng';
 import { Inventory, gridFromData, gridToData, type GridData } from './inventory';
 import { deserializeItem, runeImplemented, serializeItem, type StoredItem } from './items';
@@ -13,7 +14,8 @@ import type { CollectorRequest, FacilityId, Quest, StockEntry } from './hideout'
 import type { GambleKind } from './gamble';
 import { SLOTS } from './types';
 
-export const SAVE_KEY = 'rune-arpg/save/v2';
+export const SAVE_KEY = 'rune-arpg/save/v3';
+export const SAVE_KEY_V2 = 'rune-arpg/save/v2';
 export const SAVE_KEY_V1 = 'rune-arpg/save/v1';
 
 /** action: WASD 이동 + 마우스 조준 공격 / classic: 클릭 이동·클릭 공격(디아블로식) */
@@ -24,29 +26,30 @@ export interface ProfileStats { runs: number; bossKills: number; deaths: number;
 /** 런타임 프로필 (아이템은 Inventory/Equipment 객체로 들고 있고, 저장할 때만 직렬화) */
 export interface Profile {
   version: 2;
-  runeStorage: Record<string, number>;   // 룬 id → 개수
-  codex: string[];                        // 발견한 룬워드 id
-  hints: Record<string, number>;          // 룬워드 id → 힌트 단계(0~3)
-  fragments: number;                      // 누적 고문서 조각
-  pouch: string[];                        // 룬 주머니: 다음 출발 때 가져갈 룬 (창고에서 빠진 상태, 죽으면 잃음)
+  runeStorage: Record<string, number>;   // 석판 id → 개수
+  codex: string[];                        // 발견한 고대 주문 id
+  hints: Record<string, number>;          // 고대 주문 id → 힌트 단계(0~3)
+  fragments: number;                      // 누적 해독 노트
+  pouch: string[];                        // 석판 가방: 다음 출발 때 가져갈 석판 (창고에서 빠진 상태, 죽으면 잃음)
   gold: number;                           // 은행 골드
   stash: Inventory;                       // 장비 창고 그리드
   safePouch: Inventory;                   // 안전 주머니 (출발 시 비어 있어야 함, 크기 정보 보관)
   loadout: Equipment;                     // 다음 출발 때 장착하고 나갈 장비
   stashUpgrades: number;                  // 대장간 창고 확장 구매 횟수
-  resonances: string[];                   // 발견한 룬 공명 id
+  resonances: string[];                   // 발견한 주문 공명 id
   resonanceHints: Record<string, number>; // 공명 id → 힌트 단계(0~2)
   title: string | null;                   // 도감 마일스톤 칭호
-  // v0.7.0 은신처 · 도박
-  crystals: number;                       // 심층 결정
+  // v0.7.0 베이스캠프 · 도박
+  crystals: number;                       // 심연 파편
   facilities: Record<FacilityId, number>; // 시설 단계 (0~3)
   vendor: { stock: StockEntry[]; soldGold: number };
   collector: CollectorRequest[];
   quests: Quest[];
   questRerollUsed: number;                // 이번 방문에서 쓴 의뢰 교체 수
-  gallery: Item[];                        // 전시실 (반입 불가)
+  gallery: Item[];                        // 박물관 (반입 불가)
   records: { bestExtractValue: number; bestDepthRecorded: number; jackpots: { kind: string; text: string; at: number }[] };
   pity: Partial<Record<GambleKind, number>>;
+  museum: { fame: number; donations: { name: string; fame: number; at: number }[] };   // v0.8.0 박물관 (기증은 돌려받을 수 없음)
   stats: ProfileStats;
   settings: { controlMode: ControlMode };
 }
@@ -61,7 +64,7 @@ interface SavedProfile {
   crystals?: number; facilities?: Partial<Record<FacilityId, number>>;
   vendor?: { stock: { item: StoredItem; price: number }[]; soldGold: number };
   collector?: CollectorRequest[]; quests?: Quest[]; gallery?: StoredItem[];
-  records?: Profile['records']; pity?: Profile['pity'];
+  records?: Profile['records']; pity?: Profile['pity']; museum?: Profile['museum'];
 }
 
 export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null });
@@ -74,7 +77,7 @@ export function defaultProfile(): Profile {
     loadout: emptyEquipment(), stashUpgrades: 0, resonances: [], resonanceHints: {}, title: null,
     crystals: 0, facilities: { stash: 0, blacksmith: 0, appraiser: 0, altar: 0 }, vendor: { stock: [], soldGold: 0 },
     collector: [], quests: [], questRerollUsed: 0, gallery: [],
-    records: { bestExtractValue: 0, bestDepthRecorded: 0, jackpots: [] }, pity: {},
+    records: { bestExtractValue: 0, bestDepthRecorded: 0, jackpots: [] }, pity: {}, museum: { fame: 0, donations: [] },
     stats: { runs: 0, bossKills: 0, deaths: 0, maxDepth: 0, extracts: 0 },
     settings: { controlMode: 'action' },
   };
@@ -92,7 +95,7 @@ export function toSaved(p: Profile): SavedProfile {
     resonances: p.resonances, resonanceHints: p.resonanceHints, stats: p.stats, settings: p.settings,
     crystals: p.crystals, facilities: p.facilities,
     vendor: { stock: p.vendor.stock.map((e) => ({ item: serializeItem(e.item), price: e.price })), soldGold: p.vendor.soldGold },
-    collector: p.collector, quests: p.quests, gallery: p.gallery.map(serializeItem), records: p.records, pity: p.pity,
+    collector: p.collector, quests: p.quests, gallery: p.gallery.map(serializeItem), records: p.records, pity: p.pity, museum: p.museum,
   };
 }
 
@@ -112,6 +115,7 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
     collector: [...(s.collector ?? [])], quests: [...(s.quests ?? [])], questRerollUsed: 0,
     gallery: (s.gallery ?? []).map(deserializeItem),
     records: { ...d.records, ...(s.records ?? {}) }, pity: { ...(s.pity ?? {}) },
+    museum: { fame: s.museum?.fame ?? 0, donations: [...(s.museum?.donations ?? [])] },
   };
   for (const slot of SLOTS) {
     const it = s.loadout?.[slot];
@@ -119,13 +123,14 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
   }
   for (const it of [...SLOTS.map((sl) => p.loadout[sl]), ...p.stash.items()]) {
     if (!it || it.kind !== 'equip') continue;
-    // v0.4.0 이전 룬워드 아이템: 수치 범위가 생겼으므로 한 번 굴려 준다
+    // v0.4.0 이전 고대 주문 아이템: 수치 범위가 생겼으므로 한 번 굴려 준다
     if (it.runeword && !it.rwRolls) rollRunewordValues(it);
     // v0.6.0: 무기에 주력 스킬 부여 (무기 종류는 베이스 기준), 이름이 바뀐 베이스·유니크 정리
     const base = getBase(it.baseId);
     if (base.weaponType && !it.mainSkill) it.mainSkill = rollMainSkill(globalRng, base.weaponType);
     if (it.uniqueId) it.name = getUnique(it.uniqueId).name;
-    else if (it.rarity === 'normal' && !it.runeword) it.name = base.name;
+    else if (it.runeword) it.name = getRuneword(it.runeword).name;
+    else if (it.rarity === 'normal' && !it.unid) it.name = base.name;
   }
   // 저장된 자리에 못 놓은 아이템은 창고 빈자리에 다시 넣는다 (창고를 줄이지 않는 한 생기지 않음)
   for (const it of [...stash.overflow, ...safe.overflow]) storeItem(p, it);
@@ -135,7 +140,7 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
 
 /**
  * v1 → v2 마이그레이션.
- * 룬 창고·도감·힌트·조각·통계·설정은 유지하고, 룬 주머니의 룬은 창고로 되돌린다.
+ * 석판 보관함·도감·힌트·조각·통계·설정은 유지하고, 석판 가방의 석판은 창고로 되돌린다.
  */
 export function migrateV1(v1: Record<string, unknown>): Profile {
   const p = defaultProfile();
@@ -153,9 +158,18 @@ export function loadProfile(kv: KV | null = storage()): Profile {
   try {
     const raw = kv?.getItem(SAVE_KEY);
     if (raw) return fromSaved(JSON.parse(raw) as Partial<SavedProfile>);
+    // v0.8.0: v2 세이브는 id 매핑 표로 변환 (core/idmap.ts)
+    const v2 = kv?.getItem(SAVE_KEY_V2);
+    if (v2) {
+      const p = fromSaved(migrateSaveV2toV3(JSON.parse(v2)) as Partial<SavedProfile>);
+      saveProfile(p, kv);
+      return p;
+    }
     const old = kv?.getItem(SAVE_KEY_V1);
     if (old) {
-      const p = migrateV1(JSON.parse(old) as Record<string, unknown>);
+      const v1 = JSON.parse(old) as Record<string, unknown>;
+      const mapped = migrateSaveV2toV3({ runeStorage: v1.runeStorage, pouch: v1.pouch, codex: v1.codex, hints: v1.hints }) as Record<string, unknown>;
+      const p = migrateV1({ ...v1, ...mapped });
       saveProfile(p, kv);
       return p;
     }
@@ -166,7 +180,7 @@ export function saveProfile(p: Profile, kv: KV | null = storage()) {
   try { kv?.setItem(SAVE_KEY, JSON.stringify(toSaved(p))); } catch { /* 저장 불가 환경 무시 */ }
 }
 
-/** 아이템을 계정에 보관: 룬은 룬 창고, 장비는 창고 그리드. 창고가 가득 차면 false */
+/** 아이템을 계정에 보관: 석판은 석판 보관함, 장비는 창고 그리드. 창고가 가득 차면 false */
 export function storeItem(p: Profile, item: Item): boolean {
   if (item.kind === 'rune') { addRunes(p, [item.runeId]); return true; }
   return p.stash.add(item);
@@ -174,7 +188,7 @@ export function storeItem(p: Profile, item: Item): boolean {
 
 // ---------- 도감 / 힌트 ----------
 export function isDiscovered(p: Profile, id: string) { return p.codex.includes(id); }
-/** 처음 완성한 룬워드면 도감 등록 후 true */
+/** 처음 완성한 고대 주문면 도감 등록 후 true */
 export function discoverRuneword(p: Profile, id: string): boolean {
   if (p.codex.includes(id)) return false;
   p.codex.push(id);
@@ -183,14 +197,14 @@ export function discoverRuneword(p: Profile, id: string): boolean {
 }
 
 /**
- * 고문서 조각 1개 획득: 아직 모르는 룬워드 하나의 힌트를 한 단계 공개.
- * 진행 중인(힌트가 가장 많이 열린) 룬워드를 우선, 없으면 목록 순서대로.
+ * 해독 노트 1개 획득: 아직 모르는 고대 주문 하나의 힌트를 한 단계 공개.
+ * 진행 중인(힌트가 가장 많이 열린) 고대 주문을 우선, 없으면 목록 순서대로.
  */
 export function addFragment(p: Profile): { runewordId?: string; resonanceId?: string; level: number } | null {
   p.fragments++;
   const candidates = RUNEWORDS.filter((rw) => !p.codex.includes(rw.id) && (p.hints[rw.id] ?? 0) < 3);
   if (!candidates.length) {
-    // 룬워드를 다 알면 미발견 공명의 조합을 한 단계씩 공개 (1: 첫 룬워드, 2: 둘 다)
+    // 고대 주문을 다 알면 미발견 공명의 조합을 한 단계씩 공개 (1: 첫 고대 주문, 2: 둘 다)
     const res = RESONANCES.filter((r) => !p.resonances.includes(r.id) && (p.resonanceHints[r.id] ?? 0) < 2)
       .sort((a, b) => (p.resonanceHints[b.id] ?? 0) - (p.resonanceHints[a.id] ?? 0));
     if (!res.length) return null;
@@ -203,7 +217,7 @@ export function addFragment(p: Profile): { runewordId?: string; resonanceId?: st
   return { runewordId: target.id, level: p.hints[target.id] };
 }
 
-// ---------- 룬 창고 / 합성 ----------
+// ---------- 석판 보관함 / 합성 ----------
 export function addRunes(p: Profile, runeIds: string[]) {
   for (const r of runeIds) p.runeStorage[r] = (p.runeStorage[r] ?? 0) + 1;
 }
@@ -224,14 +238,14 @@ export function removeFromPouch(p: Profile, index: number) {
   if (r) addRunes(p, [r]);
 }
 export const SYNTH_COST = 3;
-/** 합성 비용 (룬 제단 단계 반영) */
+/** 합성 비용 (해독 탁자 단계 반영) */
 export function synthCost(p?: Profile) {
   if (!p) return { runes: SYNTH_COST, gold: 0 };
   const lv = p.facilities?.altar ?? 0;
-  const e = facilitiesJson.facilities.altar.effects;   // 룬 제단 (facilities.json)
+  const e = facilitiesJson.facilities.altar.effects;   // 해독 탁자 (facilities.json)
   return { runes: e.synthCost[lv], gold: e.synthGold[lv], bonus: e.synthBonusChance[lv] };
 }
-/** 같은 룬 3개 → 다음 순번 룬 1개. 결과 룬의 효과가 아직 없으면 불가. */
+/** 같은 석판 3개 → 다음 순번 석판 1개. 결과 석판의 효과가 아직 없으면 불가. */
 export function synthTarget(runeId: string) {
   const next = runeByOrder(getRune(runeId).order + 1);
   return next && runeImplemented(next.id) ? next : null;

@@ -81,6 +81,7 @@ export interface DepthDef {
   depth: number; rarity: Record<Rarity, number>; maxSockets: number;
   runeTierWeights: Partial<Record<RuneTier, number>>; healthGlobeMul: number; fragmentMul: number; goldMul: number;
   uniqueMinDepth?: number; unlockText: string;
+  biome: { name: string; floor: string[]; wall: string; wallTop: string; accent: string; decor: string[] };
 }
 export interface DepthConfig extends DepthDef { depth: number; monsterMul: number }
 const DEPTHS = depthsJson.depths as unknown as DepthDef[];

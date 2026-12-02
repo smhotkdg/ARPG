@@ -9,8 +9,10 @@ export class GameMap {
   rooms: Room[] = [];
   start: Vec = { x: 0, y: 0 };
   exit: Vec = { x: 0, y: 0 };
-  /** 봉인된 탈출구 (필드 맵만). 가장자리 방 하나에 배치 */
+  /** 무너진 갱 (필드 맵만). 가장자리 방 하나에 배치 */
   extract: Vec | null = null;
+  /** 통로 직선 구간 (함정 배치용) */
+  corridors: { a: Vec; b: Vec }[] = [];
   constructor(readonly width: number, readonly height: number) {
     this.tiles = new Uint8Array(width * height);
   }
@@ -48,8 +50,8 @@ function carveCorridor(m: GameMap, a: Vec, b: Vec, rng: Rng) {
   const vLine = (x: number, y0: number, y1: number) => {
     for (let y = Math.min(y0, y1) + o; y <= Math.max(y0, y1) - o; y++) for (let k = 0; k < w; k++) m.set(x + o + k, y, 1);
   };
-  if (horizFirst) { hLine(a.y, a.x, b.x); vLine(b.x, a.y, b.y); }
-  else { vLine(a.x, a.y, b.y); hLine(b.y, a.x, b.x); }
+  if (horizFirst) { hLine(a.y, a.x, b.x); vLine(b.x, a.y, b.y); m.corridors.push({ a: { ...a }, b: { x: b.x, y: a.y } }, { a: { x: b.x, y: a.y }, b: { ...b } }); }
+  else { vLine(a.x, a.y, b.y); hLine(b.y, a.x, b.x); m.corridors.push({ a: { ...a }, b: { x: a.x, y: b.y } }, { a: { x: a.x, y: b.y }, b: { ...b } }); }
 }
 const overlaps = (a: Room, b: Room, pad = 3) =>
   a.x - pad < b.x + b.w && a.x + a.w + pad > b.x && a.y - pad < b.y + b.h && a.y + a.h + pad > b.y;
@@ -106,7 +108,7 @@ export function generateField(rng: Rng, width = 66, height = 66, roomCount = 9):
   return m;
 }
 
-/** 봉인된 탈출구 자리: 시작·출구 방을 뺀 방 중 맵 가장자리에 가장 가까운 방의 중심 */
+/** 무너진 갱 자리: 시작·출구 방을 뺀 방 중 맵 가장자리에 가장 가까운 방의 중심 */
 export function pickExtractSpot(m: GameMap): Vec | null {
   const candidates = m.rooms.slice(1, -1);
   if (!candidates.length) return null;

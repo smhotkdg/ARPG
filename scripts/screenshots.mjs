@@ -294,6 +294,43 @@ try {
     await sleep(1600);
     await shot('v070-chest-open');
   }
+  if (which === 'v080' || which === 'all') {
+    await boot();
+    await shot('v080-basecamp');
+    await enterGame();
+    await sleep(600);
+    await shot('v080-floor1');
+    for (const kind of ['boulder', 'arrowHole', 'floor']) {
+      const ok = await ev((k) => window.__debug.gotoTrap(k), kind);
+      if (!ok) { console.log('no trap', kind); continue; }
+      await sleep(kind === 'boulder' ? 1500 : kind === 'arrowHole' ? 700 : 1300);
+      await shot(`v080-trap-${kind}`);
+    }
+    for (const d of [2, 3, 4]) {
+      await ev((x) => window.__debug.setDepth(x), d);
+      await page.waitForFunction((x) => window.__debug.depth?.() === x && window.__game.scene.getScene('Game').world?.player, d, { timeout: 15000 });
+      await sleep(900);
+      await ev(() => { const s = window.__game.scene.getScene('Game'); const w = s.world; for (const m of w.monsters.slice(0, 6)) { m.x = w.player.x + 2 + Math.random(); m.y = w.player.y + Math.random() * 2 - 1; } });
+      await sleep(300);
+      await shot(`v080-floor${d}`);
+    }
+    await ev(() => window.__debug.lootDemo());
+    await sleep(900);
+    await page.keyboard.down('Alt'); await sleep(150);
+    await shot('v080-loot');
+    await page.keyboard.up('Alt');
+    await boot(false);
+    await ev(() => window.__debug.relicDemo());
+    await ev(() => window.__debug.setTab('appraiser'));
+    await sleep(300);
+    await shot('v080-appraiser');
+    await ev(() => window.__debug.setTab('museum'));
+    await sleep(300);
+    await shot('v080-museum');
+    await ev(() => window.__debug.setTab('runes'));
+    await sleep(300);
+    await shot('v080-tablets');
+  }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }
   await browser.close();

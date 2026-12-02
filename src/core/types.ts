@@ -7,7 +7,7 @@ export type StatKey =
   | 'armor' | 'fireRes' | 'coldRes' | 'goldFind' | 'magicFind'
   | 'bleedChance' | 'reflectPct' | 'critChance' | 'critDamage'
   | 'fireExplodeChance' | 'freezeOnHitChance' | 'slowOnHit'
-  // v0.4.0 룬·룬워드 확장
+  // v0.4.0 석판·고대 주문 확장
   | 'frostShardOnKill' | 'lowHpDamagePct' | 'manaOnKill' | 'damageReductionPct' | 'uniqueFind' | 'allRes'
   | 'cursedDamagePct' | 'hpRegenPct' | 'xpPct' | 'itemQuantity' | 'cooldownReduction' | 'skillDamagePct'
   | 'hailstormOnKill' | 'lightLanceChance' | 'healAura'
@@ -20,14 +20,14 @@ export interface Effect { stat: StatKey; value: number }
 
 export type Slot = 'weapon' | 'helm' | 'armor' | 'shield' | 'gloves';
 export const SLOTS: Slot[] = ['weapon', 'helm', 'armor', 'shield', 'gloves'];
-export const SLOT_NAMES: Record<Slot, string> = { weapon: '무기', helm: '투구', armor: '갑옷', shield: '방패', gloves: '장갑' };
+export const SLOT_NAMES: Record<Slot, string> = { weapon: '무기', helm: '모자', armor: '작업복', shield: '보조구', gloves: '장갑' };
 
 export type Rarity = 'normal' | 'magic' | 'rare' | 'unique';
 export type RuneTier = 'lesser' | 'middle' | 'greater';
 
 export interface RuneDef {
   id: string; name: string; nameEn: string; glyph: string; tier: RuneTier; order: number;
-  inPrototype: boolean; bossOnly?: boolean; weapon: Effect[]; armor: Effect[];
+  inPrototype: boolean; bossOnly?: boolean; weapon: Effect[]; armor: Effect[]; lore?: string;
 }
 export interface RunewordEffect { stat: StatKey; value: [number, number] }
 export interface RunewordDef {
@@ -51,7 +51,7 @@ export interface MonsterDef {
   attackCooldown: number; behavior: Behavior; aggroRange: number; xp: number; drop: DropCategory;
   radius: number; color: string; projectileSpeed?: number; keepDistance?: number; groupSize?: [number, number];
   despawnAfter?: number; boss?: BossDef; cursed?: boolean;
-  // 원거리(궁수) 전용 — 후퇴 제한·근접 당황·피격 경직
+  // 원거리(사수) 전용 — 후퇴 제한·근접 당황·피격 경직
   retreatMaxTime?: number; retreatCooldown?: number; retreatSpeedMul?: number;
   panicRange?: number; meleeDamage?: [number, number]; meleeWindup?: number; hitStagger?: number;
 }
@@ -94,10 +94,10 @@ export interface EquipItem {
   name: string;
   affixes: { affixId?: string; stat: StatKey; value: number }[];
   uniqueId?: string;
-  sockets: number;        // 소켓 수 (일반 등급만)
-  socketed: string[];     // 박힌 룬 id (순서대로)
-  runeword?: string;      // 완성된 룬워드 id
-  rwRolls?: number[];     // 룬워드 효과 굴림 값 (effects 순서)
+  sockets: number;        // 각인 홈 수 (일반 등급만)
+  socketed: string[];     // 박힌 석판 id (순서대로)
+  runeword?: string;      // 완성된 고대 주문 id
+  rwRolls?: number[];     // 고대 주문 효과 굴림 값 (effects 순서)
   quality?: Quality;      // 베이스 품질 (없으면 normal)
   mainSkill?: string;     // 무기 주력 스킬 (좌클릭)
   mainRerolls?: number;   // 대장간 주력 재굴림 횟수
@@ -105,11 +105,15 @@ export interface EquipItem {
   unid?: boolean;         // 미감정 (레어): 감정 전엔 기본 스탯만
   seed?: number;          // 감정 결과를 정하는 시드 (결정적)
   hintSkills?: string[];  // 드랍 당시 스킬 (스마트 드랍용, 감정 시 사용)
-  corrupted?: boolean;    // 타락: 대장간·재타락 불가
+  corrupted?: boolean;    // 저주 각인: 대장간·재각인 불가
 }
-/** 소모품: 감정 두루마리 · 봉인 상자 */
-export type ConsumableId = 'identify_scroll' | 'sealed_chest';
-export interface ConsumableItem { kind: 'consumable'; uid: number; cid: ConsumableId; tier?: number }
+/** 소모품: 현장 감정 키트 · 봉인된 석관 */
+export type ConsumableId = 'identify_scroll' | 'sealed_chest' | 'relic';
+export interface ConsumableItem {
+  kind: 'consumable'; uid: number; cid: ConsumableId; tier?: number;
+  /** 미확인 유물 (v0.8.0): 시드·발견 층·감정 단계(0~3)·크기(1=1×1, 2=2×2) */
+  relic?: { seed: number; depth: number; stage: number; size: 1 | 2; forcedJackpot?: boolean };
+}
 export interface RuneItem { kind: 'rune'; uid: number; runeId: string }
 export type Item = EquipItem | RuneItem | ConsumableItem;
 

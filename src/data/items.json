@@ -1,5 +1,5 @@
 {
-  "_comment": "부위별 베이스 (v0.8.0 원정대 장비). shield 슬롯은 표시 이름 \"보조구\": 방패류는 방어, 랜턴류는 방어가 낮은 대신 lanternSlow(반경 타일 안 몬스터 둔화). w/h=인벤토리 칸. qualities: 베이스 품질 4단계. weaponTypes: 무기 종류(벌목도·발굴 곡괭이·쇠지렛대/작살·마체테·리볼버/엽총) — twoHanded, tag, mains(주력 후보 가중치).",
+  "_comment": "부위별 베이스 (v0.8.0 원정대 장비). shield 슬롯은 표시 이름 \"보조구\": 보조구류는 방어, 랜턴류는 방어가 낮은 대신 lanternSlow(반경 타일 안 몬스터 둔화). w/h=인벤토리 칸. qualities: 베이스 품질 4단계. weaponTypes: 무기 종류(벌목도·발굴 곡괭이·쇠지렛대/작살·마체테·리볼버/엽총) — twoHanded, tag, mains(주력 후보 가중치).",
   "bases": [
     {
       "id": "rusty_machete",
@@ -433,7 +433,7 @@
     },
     {
       "id": "leather_shield",
-      "name": "가죽 방패",
+      "name": "가죽 보조구",
       "slot": "shield",
       "icon": "buckler",
       "w": 2,
@@ -448,7 +448,7 @@
     },
     {
       "id": "iron_plate_shield",
-      "name": "철판 방패",
+      "name": "철판 보조구",
       "slot": "shield",
       "icon": "plate_shield",
       "w": 2,

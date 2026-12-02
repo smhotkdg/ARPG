@@ -50,6 +50,13 @@ function drawEquip(c: Ctx, icon: string, W: number, H: number) {
       c.fillStyle = '#c9a227'; c.fillRect(cx + 2, H / 2 - 6, 5, 12);
       break;
     }
+    case 'relic': {
+      c.fillStyle = '#6a5a40'; c.beginPath(); c.ellipse(cx, H * 0.58, W * 0.32, H * 0.3, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#8a7a58'; c.beginPath(); c.ellipse(cx - W * 0.06, H * 0.5, W * 0.18, H * 0.16, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(30,20,10,.6)'; c.font = `${Math.round(H * 0.34)}px "Segoe UI Historic", serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', cx, H * 0.6);
+      c.strokeStyle = '#c9a227'; c.lineWidth = 1; c.beginPath(); c.ellipse(cx, H * 0.58, W * 0.32, H * 0.3, 0, 0, Math.PI * 2); c.stroke();
+      break;
+    }
     case 'scroll': {
       c.fillStyle = '#e8dcb0'; c.fillRect(W * 0.2, H * 0.2, W * 0.6, H * 0.6);
       c.fillStyle = '#b89a60'; c.fillRect(W * 0.15, H * 0.16, W * 0.7, 4); c.fillRect(W * 0.15, H * 0.8, W * 0.7, 4);
@@ -124,8 +131,88 @@ function drawEquip(c: Ctx, icon: string, W: number, H: number) {
       c.fillStyle = '#c9a227'; c.fillRect(cx - 3, H * 0.2, 6, H * 0.5); c.fillRect(cx - W * 0.2, H * 0.36, W * 0.4, 6);
       break;
     }
-    case 'gloves': case 'chaingloves': case 'gauntlets': {
-      const col = icon === 'gloves' ? '#8a5a30' : icon === 'chaingloves' ? '#8a929c' : '#b8c2cc';
+    // ---- v0.8.0 원정대 장비 ----
+    case 'machete': case 'sabre': {
+      c.fillStyle = metal(c, cx - 6, 0, 12, 0);
+      if (icon === 'sabre') { c.beginPath(); c.moveTo(cx - 3, H - 28); c.quadraticCurveTo(cx + 10, H * 0.4, cx + 2, 6); c.lineTo(cx + 5, 8); c.quadraticCurveTo(cx + 13, H * 0.4, cx + 3, H - 28); c.fill(); }
+      else { c.beginPath(); c.moveTo(cx - 4, H - 28); c.lineTo(cx - 4, 14); c.quadraticCurveTo(cx + 2, 4, cx + 7, 10); c.lineTo(cx + 5, H - 28); c.fill(); }
+      c.fillStyle = '#4a2e18'; c.fillRect(cx - 4, H - 28, 9, 20);
+      c.fillStyle = '#c9a227'; c.fillRect(cx - 7, H - 29, 15, 3);
+      break;
+    }
+    case 'cleaver': {
+      c.fillStyle = '#5b3b1e'; c.fillRect(cx - 3, H - 34, 6, 30);
+      c.fillStyle = metal(c, cx - 14, 0, 28, 0);
+      c.beginPath(); c.moveTo(cx - 8, H - 34); c.lineTo(cx - 10, 10); c.quadraticCurveTo(cx + 6, 2, cx + 14, 14); c.lineTo(cx + 8, H - 34); c.fill();
+      c.fillStyle = 'rgba(120,60,20,.35)'; c.fillRect(cx - 6, 30, 10, 18);   // 녹
+      break;
+    }
+    case 'pickaxe': {
+      c.fillStyle = '#6a4a2a'; c.fillRect(cx - 3, 18, 6, H - 22);
+      c.fillStyle = metal(c, 0, 0, W, 0);
+      c.beginPath(); c.moveTo(cx - W * 0.42, 26); c.quadraticCurveTo(cx, 6, cx + W * 0.42, 26); c.lineTo(cx + W * 0.42, 30); c.quadraticCurveTo(cx, 14, cx - W * 0.42, 30); c.fill();
+      break;
+    }
+    case 'crowbar': {
+      c.fillStyle = '#7a3a2a'; c.fillRect(cx - 3, 12, 6, H - 18);
+      c.strokeStyle = '#7a3a2a'; c.lineWidth = 6; c.beginPath(); c.arc(cx + 6, 14, 8, Math.PI, Math.PI * 1.9); c.stroke();
+      break;
+    }
+    case 'harpoon': {
+      c.fillStyle = '#6a4a2a'; c.fillRect(cx - 2.5, 24, 5, H - 28);
+      c.fillStyle = metal(c, cx - 8, 0, 16, 0);
+      c.beginPath(); c.moveTo(cx, 3); c.lineTo(cx + 5, 22); c.lineTo(cx + 9, 18); c.lineTo(cx + 3, 30); c.lineTo(cx - 3, 30); c.lineTo(cx - 9, 18); c.lineTo(cx - 5, 22); c.fill();
+      c.strokeStyle = '#c8b890'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx + 3, 34); c.quadraticCurveTo(cx + 12, H * 0.6, cx + 4, H - 8); c.stroke();
+      break;
+    }
+    case 'revolver': case 'rifle': case 'shotgun': {
+      const long = icon !== 'revolver';
+      c.fillStyle = '#5a3a20'; c.beginPath(); c.roundRect(cx - 6, H - (long ? 36 : 30), 12, long ? 30 : 22, 4); c.fill();  // 개머리/손잡이
+      c.fillStyle = metal(c, cx - 4, 0, 8, 0);
+      c.fillRect(cx - 3, long ? 6 : H * 0.3, icon === 'shotgun' ? 7 : 5, long ? H - 40 : H * 0.42);
+      if (icon === 'shotgun') c.fillRect(cx + 4, 6, 4, H - 40);
+      if (icon === 'revolver') { c.fillStyle = '#6a6a70'; c.beginPath(); c.arc(cx, H * 0.62, 7, 0, Math.PI * 2); c.fill(); }
+      break;
+    }
+    case 'minercap': {
+      c.fillStyle = '#6a5a3a'; c.beginPath(); c.ellipse(cx, H * 0.6, W * 0.36, H * 0.3, 0, Math.PI, 0); c.fill();
+      c.fillRect(cx - W * 0.42, H * 0.58, W * 0.84, 6);
+      c.fillStyle = '#ffd860'; c.beginPath(); c.arc(cx, H * 0.42, 5, 0, Math.PI * 2); c.fill();
+      break;
+    }
+    case 'pith': case 'pith2': {
+      c.fillStyle = icon === 'pith2' ? '#f4ecd0' : '#e8dcb8';
+      c.beginPath(); c.ellipse(cx, H * 0.66, W * 0.46, H * 0.12, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(cx, H * 0.55, W * 0.3, H * 0.3, 0, Math.PI, 0); c.fill();
+      c.fillStyle = icon === 'pith2' ? '#8a2a20' : '#9a845a'; c.fillRect(cx - W * 0.3, H * 0.5, W * 0.6, 4);
+      break;
+    }
+    case 'khaki': case 'vest': case 'duster': {
+      const col = icon === 'khaki' ? '#b09a68' : icon === 'vest' ? '#7a5030' : '#8a7a5a';
+      c.fillStyle = col;
+      c.beginPath(); c.moveTo(cx - W * 0.3, H * 0.12); c.lineTo(cx + W * 0.3, H * 0.12); c.lineTo(cx + W * 0.42, H * (icon === 'duster' ? 0.95 : 0.85)); c.lineTo(cx - W * 0.42, H * (icon === 'duster' ? 0.95 : 0.85)); c.fill();
+      c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(cx - 1, H * 0.14, 2, H * 0.7);
+      if (icon !== 'vest') { c.fillStyle = col; c.fillRect(cx - W * 0.48, H * 0.14, W * 0.14, H * 0.4); c.fillRect(cx + W * 0.34, H * 0.14, W * 0.14, H * 0.4); }
+      c.fillStyle = '#c9a227'; c.fillRect(cx - W * 0.2, H * 0.3, 5, 5);
+      break;
+    }
+    case 'plate_shield': {
+      c.fillStyle = '#7a7e84'; c.beginPath(); c.roundRect(W * 0.14, H * 0.12, W * 0.72, H * 0.76, 6); c.fill();
+      c.fillStyle = '#4a4e54'; for (const [x, y] of [[0.22, 0.2], [0.72, 0.2], [0.22, 0.78], [0.72, 0.78]]) { c.beginPath(); c.arc(W * x, H * y, 3, 0, Math.PI * 2); c.fill(); }
+      break;
+    }
+    case 'lantern': case 'lantern_small': {
+      const g = c.createRadialGradient(cx, H * 0.55, 2, cx, H * 0.55, W * 0.5);
+      g.addColorStop(0, 'rgba(255,220,120,.9)'); g.addColorStop(1, 'rgba(255,160,40,0)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#3a2a1a'; c.fillRect(cx - W * 0.22, H * 0.28, W * 0.44, 4); c.fillRect(cx - W * 0.22, H * 0.78, W * 0.44, 5);
+      c.strokeStyle = '#3a2a1a'; c.lineWidth = 3; c.strokeRect(cx - W * 0.2, H * 0.3, W * 0.4, H * 0.48);
+      c.beginPath(); c.arc(cx, H * 0.24, W * 0.12, Math.PI, 0); c.stroke();
+      c.fillStyle = '#ffcf60'; c.beginPath(); c.ellipse(cx, H * 0.55, 4, 9, 0, 0, Math.PI * 2); c.fill();
+      break;
+    }
+    case 'gloves': case 'chaingloves': case 'gauntlets': case 'workgloves': case 'brassgloves': {
+      const col = icon === 'gloves' ? '#8a5a30' : icon === 'workgloves' ? '#b0a070' : icon === 'brassgloves' ? '#b8963a' : icon === 'chaingloves' ? '#8a929c' : '#b8c2cc';
       c.fillStyle = col;
       c.beginPath(); c.roundRect(cx - W * 0.28, H * 0.3, W * 0.5, H * 0.5, 6); c.fill();
       for (let i = 0; i < 4; i++) { c.beginPath(); c.roundRect(cx - W * 0.28 + i * W * 0.125, H * 0.1, W * 0.1, H * 0.28, 3); c.fill(); }
@@ -138,14 +225,19 @@ function drawEquip(c: Ctx, icon: string, W: number, H: number) {
   }
 }
 
-function drawRune(c: Ctx, glyph: string, W: number, H: number) {
+/** 고대 석판: 하급 사암 · 중급 청록 유약 · 상급 보랏빛 흑요석 위에 문양 */
+const TABLET_STONE: Record<string, [string, string, string]> = {
+  lesser: ['#c8a86a', '#7a5e34', '#4a2e10'], middle: ['#3aa8a0', '#14504c', '#e8fff8'], greater: ['#6a4a9a', '#1e1030', '#d8b0ff'],
+};
+function drawRune(c: Ctx, glyph: string, W: number, H: number, tier = 'lesser') {
+  const [hi, lo, ink] = TABLET_STONE[tier] ?? TABLET_STONE.lesser;
   const g = c.createRadialGradient(W * 0.4, H * 0.35, 2, W / 2, H / 2, W * 0.6);
-  g.addColorStop(0, '#5a5560'); g.addColorStop(1, '#25222a');
+  g.addColorStop(0, hi); g.addColorStop(1, lo);
   c.fillStyle = g;
   c.beginPath(); c.roundRect(3, 3, W - 6, H - 6, 8); c.fill();
   c.strokeStyle = '#7a6a50'; c.lineWidth = 1.5; c.stroke();
-  c.shadowColor = '#ff8c1a'; c.shadowBlur = 8;
-  c.fillStyle = '#ffb050';
+  c.shadowColor = tier === 'greater' ? '#b070ff' : tier === 'middle' ? '#60e0d0' : '#ff9a40'; c.shadowBlur = 8;
+  c.fillStyle = ink;
   c.font = `bold ${Math.round(H * 0.62)}px "Segoe UI Historic", "Segoe UI Symbol", "Noto Sans Runic", serif`;
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.fillText(glyph, W / 2, H / 2 + 1);
@@ -155,7 +247,7 @@ function drawRune(c: Ctx, glyph: string, W: number, H: number) {
 /** 아이콘 캐시 키 */
 function iconKey(item: Item) {
   if (item.kind === 'rune') return `rune:${item.runeId}`;
-  if (item.kind === 'consumable') return `cons:${item.cid}:${item.tier ?? 0}`;
+  if (item.kind === 'consumable') return `cons:${item.cid}:${item.tier ?? 0}:${item.relic?.size ?? 0}`;
   return `eq:${item.baseId}`;
 }
 
@@ -166,10 +258,11 @@ export function iconCanvas(item: Item): HTMLCanvasElement {
   cv = document.createElement('canvas');
   if (item.kind === 'rune') {
     cv.width = CELL; cv.height = CELL;
-    drawRune(cv.getContext('2d')!, getRune(item.runeId).glyph, CELL, CELL);
+    drawRune(cv.getContext('2d')!, getRune(item.runeId).glyph, CELL, CELL, getRune(item.runeId).tier);
   } else if (item.kind === 'consumable') {
     const d = consumableDef(item.cid);
-    cv.width = d.w * CELL; cv.height = d.h * CELL;
+    const sz = item.relic ? item.relic.size : 0;
+    cv.width = (sz || d.w) * CELL; cv.height = (sz || d.h) * CELL;
     drawEquip(cv.getContext('2d')!, item.cid === 'sealed_chest' ? `chest${item.tier ?? 1}` : d.icon, cv.width, cv.height);
   } else {
     const b = getBase(item.baseId);

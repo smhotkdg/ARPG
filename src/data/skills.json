@@ -575,7 +575,7 @@
         "radius": 5,
         "duration": 3
       },
-      "description": "주변 {radius}타일의 적이 {duration}초간 나에게 다가온다 (궁수도 총을 내리고 달려든다).",
+      "description": "주변 {radius}타일의 적이 {duration}초간 나에게 다가온다 (사수도 총을 내리고 달려든다).",
       "color": "#ff7040"
     },
     {

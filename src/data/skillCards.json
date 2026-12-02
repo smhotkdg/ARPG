@@ -643,7 +643,7 @@
       "skill": "bash",
       "kind": "variant",
       "group": "bash.a",
-      "name": "갑옷 파괴",
+      "name": "작업복 파괴",
       "text": "맞은 적이 4초간 받는 피해 +20%",
       "mod": "vuln",
       "modParams": {

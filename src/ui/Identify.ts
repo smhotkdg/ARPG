@@ -40,7 +40,7 @@ export function showIdentify(items: EquipItem[], onDone: () => void, title = '�
     window.clearTimeout(timer);
     for (; i < cards.length; i++) { const { it, c, front } = cards[i]; appraise(profile, it); front.innerHTML = itemTooltipHtml(it); c.classList.add('flipped', `q-${identifyQuality(it)}`); }
     persist();
-    btn.textContent = '거점으로 ▶';
+    btn.textContent = '베이스캠프로 ▶';
     btn.onclick = () => { o.remove(); onDone(); };
   };
   btn.onclick = finish;

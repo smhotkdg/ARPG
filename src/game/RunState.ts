@@ -24,13 +24,13 @@ export class RunState {
   safePouch = new Inventory(ECONOMY.safePouch.cols, ECONOMY.safePouch.rows);
   kills = 0;
   gold = 0;
-  crystals = 0;     // 심층 결정 (탈출하면 계정으로, 죽으면 잃음)
+  crystals = 0;     // 심연 파편 (탈출하면 계정으로, 죽으면 잃음)
   elitesKilled = 0; // 의뢰 판정용
   bossKilledWithBow = false;
   mapIndex = 0;     // 0~2 필드, 3 보스방
-  depth = 1;        // 심층 단계 (1부터). 보스 처치 후 '더 깊이'를 고르면 +1
+  depth = 1;        // 심연 단계 (1부터). 보스 처치 후 '더 깊이'를 고르면 +1
   startTime = Date.now();
-  runesFound: string[] = [];        // 이번 판에 주운 룬 (기록용)
+  runesFound: string[] = [];        // 이번 판에 주운 석판 (기록용)
   runewordsCompleted: string[] = [];
   fragmentsFound = 0;
 }

@@ -226,7 +226,13 @@ export class Fx {
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 3).setScale(0.7, 0.5).setAlpha(0.7);
     this.scene.tweens.add({ targets: s, alpha: 0, scaleX: 0.2, duration: 160, onComplete: () => s.destroy() });
   }
-  /** 화살이 박힌 자국 (잠깐 남았다 사라짐) */
+  /** 총구 섬광 */
+  muzzleFlash(tx: number, ty: number, rot: number) {
+    const p = tileToScreen(tx, ty);
+    const s = this.scene.add.image(p.x + Math.cos(rot) * 18, p.y - 34 + Math.sin(rot) * 18, 'spark').setTint(0xffd060).setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 1).setScale(2.2, 1.2).setRotation(rot);
+    this.scene.tweens.add({ targets: s, alpha: 0, scaleX: 0.6, duration: 90, onComplete: () => s.destroy() });
+  }
+  /** 총탄이 박힌 자국 (잠깐 남았다 사라짐) */
   stuckArrow(tx: number, ty: number, height: number, rot: number) {
     const p = tileToScreen(tx, ty);
     const s = this.scene.add.image(p.x + (Math.random() - 0.5) * 10, p.y - height * (0.35 + Math.random() * 0.3), 'arrow')
@@ -234,7 +240,7 @@ export class Fx {
     this.scene.tweens.add({ targets: s, alpha: 0, delay: 500, duration: 300, onComplete: () => s.destroy() });
   }
 
-  /** 두 타일 지점 사이의 빛줄기 (빛의 창, 관통 화살 등) */
+  /** 두 타일 지점 사이의 빛줄기 (빛의 창, 관통 총탄 등) */
   beam(ax: number, ay: number, bx: number, by: number, color = 0xfff0a0, width = 6, ms = 220, height = 30) {
     const a = tileToScreen(ax, ay), b = tileToScreen(bx, by);
     const g = this.scene.add.graphics().setDepth(FX_DEPTH - 2).setBlendMode(Phaser.BlendModes.ADD);

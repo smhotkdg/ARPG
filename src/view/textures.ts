@@ -84,11 +84,16 @@ export function generateTextures(scene: Phaser.Scene) {
     g.fillStyle(0xeeeeee); poly(g, [18, 0, 24, 3, 18, 6]);
     g.fillStyle(0x8a5a3a); g.fillRect(0, 0, 4, 6);
   });
-  // 플레이어 화살 (밝고 길게) · 투척 도끼 · 덫 · 깃발
+  // 플레이어 총탄 (밝고 길게) · 투척 도끼 · 덫 · 깃발
   bake(scene, 'player_arrow', 34, 8, (g) => {
     g.fillStyle(0xfff4d8); g.fillRect(0, 3, 26, 2);
     g.fillStyle(0xffffff); poly(g, [26, 0, 34, 4, 26, 8]);
     g.fillStyle(0x9fd0ff); g.fillRect(0, 1, 6, 2); g.fillRect(0, 5, 6, 2);
+  });
+  // 총탄 궤적 (리볼버·엽총)
+  bake(scene, 'bullet', 30, 6, (g) => {
+    for (let i = 0; i < 24; i++) { g.fillStyle(0xffe8a0, (i / 24) * 0.8); g.fillRect(i, 2, 1, 2); }
+    g.fillStyle(0xffffff); g.fillRect(24, 1, 6, 4);
   });
   bake(scene, 'axe', 26, 26, (g) => {
     g.fillStyle(0x6a4a2a); g.fillRect(11, 4, 4, 20);
@@ -157,93 +162,142 @@ export function generateTextures(scene: Phaser.Scene) {
   const cx = CHAR_W / 2;
   const F = CHAR_FOOT;
 
-  // 전사: 푸른 갑옷 + 검 + 방패
+  // 탐험가: 피스 헬멧 + 카키 작업복 (마지막 남은 원정대원)
   C('warrior', (g) => {
-    g.fillStyle(0x2c3440); g.fillRect(cx - 9, F - 20, 7, 20); g.fillRect(cx + 2, F - 20, 7, 20); // 다리
-    g.fillStyle(0x3d6fa8); g.fillRoundedRect(cx - 13, F - 48, 26, 30, 6); // 몸통
-    g.fillStyle(0x6b9ad6); g.fillRect(cx - 13, F - 46, 26, 5);
-    g.fillStyle(0x8b6a3a); g.fillRect(cx - 13, F - 24, 26, 4); // 벨트
-    g.fillStyle(0xe0b48a); g.fillCircle(cx, F - 56, 9); // 머리
-    g.fillStyle(0x9aa6b4); g.fillRoundedRect(cx - 10, F - 66, 20, 10, 4); // 투구
-    g.fillStyle(0x6c7784); g.fillRect(cx - 1, F - 60, 2, 8);
-    // 검 (오른쪽)
-    g.fillStyle(0xdfe6ee); g.fillRect(cx + 16, F - 72, 4, 38);
-    g.fillStyle(0xc9a227); g.fillRect(cx + 12, F - 36, 12, 4);
-    g.fillStyle(0x5b3b1e); g.fillRect(cx + 16, F - 32, 4, 8);
-    // 방패 (왼쪽)
-    g.fillStyle(0x7a4f2a); g.fillRoundedRect(cx - 26, F - 50, 16, 24, 5);
-    g.fillStyle(0xc9a227); g.fillCircle(cx - 18, F - 38, 3);
+    g.fillStyle(0x5a4a32); g.fillRect(cx - 9, F - 20, 7, 20); g.fillRect(cx + 2, F - 20, 7, 20); // 바지
+    g.fillStyle(0x3a2a1a); g.fillRect(cx - 10, F - 5, 9, 5); g.fillRect(cx + 1, F - 5, 9, 5);   // 장화
+    g.fillStyle(0xb09a68); g.fillRoundedRect(cx - 13, F - 48, 26, 30, 6); // 카키 작업복
+    g.fillStyle(0x9a845a); g.fillRect(cx - 1, F - 48, 2, 26); g.fillRect(cx - 11, F - 42, 8, 6); g.fillRect(cx + 3, F - 42, 8, 6); // 앞섶·주머니
+    g.fillStyle(0x6a4a2a); g.fillRect(cx - 13, F - 24, 26, 4); // 가죽 벨트
+    g.fillStyle(0x8a6a40); poly(g, [cx - 13, F - 46, cx + 13, F - 28, cx + 13, F - 25, cx - 13, F - 43]); // 어깨 가방끈
+    g.fillStyle(0xe0b48a); g.fillCircle(cx, F - 55, 8.5); // 얼굴
+    g.fillStyle(0xe8dcb8); g.fillEllipse(cx, F - 61, 30, 8); // 피스 헬멧 챙
+    g.fillStyle(0xf0e6c8); g.fillEllipse(cx, F - 66, 20, 14);
+    g.fillStyle(0x9a845a); g.fillRect(cx - 10, F - 63, 20, 2); // 띠
+    // 마체테 (오른쪽)
+    g.fillStyle(0xc8ccd0); poly(g, [cx + 16, F - 34, cx + 20, F - 34, cx + 22, F - 70, cx + 16, F - 66]);
+    g.fillStyle(0x5b3b1e); g.fillRect(cx + 15, F - 34, 6, 9);
+    // 랜턴 (왼쪽 허리)
+    g.fillStyle(0x5a4a30); g.fillRect(cx - 22, F - 42, 10, 3);
+    g.fillStyle(0xffc860, 0.9); g.fillRoundedRect(cx - 21, F - 40, 8, 11, 2);
+    g.fillStyle(0x3a2a1a); g.fillRect(cx - 21, F - 30, 8, 2);
   });
 
-  // 해골 전사
+  // 미라 일꾼: 붕대 감은 몸 + 곡괭이
   C('mummy_laborer', (g) => {
-    g.fillStyle(0xd8d2bc);
-    g.fillRect(cx - 8, F - 20, 4, 20); g.fillRect(cx + 4, F - 20, 4, 20);
-    g.fillRect(cx - 9, F - 24, 18, 5); // 골반
-    g.fillRect(cx - 2, F - 46, 4, 24); // 척추
-    for (let i = 0; i < 4; i++) g.fillRect(cx - 10, F - 44 + i * 5, 20, 2); // 갈비
-    g.fillCircle(cx, F - 54, 9);
-    g.fillStyle(0x1a1410); g.fillCircle(cx - 4, F - 55, 2.6); g.fillCircle(cx + 4, F - 55, 2.6); g.fillRect(cx - 3, F - 49, 6, 2);
-    g.fillStyle(0xd8d2bc); g.fillRect(cx + 10, F - 44, 3, 18); g.fillRect(cx - 13, F - 44, 3, 18);
-    g.fillStyle(0x8f8a7a); g.fillRect(cx + 13, F - 66, 3, 36); // 녹슨 검
-    g.fillStyle(0x5e4a30); g.fillRect(cx + 9, F - 32, 11, 3);
+    g.fillStyle(0xc8b890);
+    g.fillRect(cx - 9, F - 22, 7, 22); g.fillRect(cx + 2, F - 22, 7, 22);
+    g.fillRoundedRect(cx - 11, F - 48, 22, 28, 5);
+    g.fillCircle(cx, F - 55, 9);
+    g.fillStyle(0x9a8a66);
+    for (let i = 0; i < 6; i++) g.fillRect(cx - 11, F - 46 + i * 5, 22, 1.5);   // 붕대 줄
+    for (let i = 0; i < 3; i++) g.fillRect(cx - 9, F - 60 + i * 4, 18, 1.5);
+    g.fillStyle(0xffb040); g.fillCircle(cx - 3.5, F - 56, 1.8); g.fillCircle(cx + 3.5, F - 56, 1.8); // 빛나는 눈
+    g.fillStyle(0xc8b890); g.fillRect(cx + 10, F - 44, 4, 18); g.fillRect(cx - 14, F - 44, 4, 18);
+    g.fillStyle(0xe0d4b0, 0.8); poly(g, [cx - 14, F - 26, cx - 18, F - 14, cx - 15, F - 14]);   // 늘어진 붕대
+    g.fillStyle(0x5e4a30); g.fillRect(cx + 14, F - 62, 3, 36); // 곡괭이 자루
+    g.fillStyle(0x7a7a72); poly(g, [cx + 4, F - 62, cx + 26, F - 66, cx + 27, F - 63, cx + 6, F - 59]);
   });
-  // 해골 궁수
+  // 망령 사수: 저주받은 원정대원 (낡은 작업복 + 소총, 창백한 빛)
   C('cursed_marksman', (g) => {
-    g.fillStyle(0xbfb8a0);
-    g.fillRect(cx - 7, F - 20, 4, 20); g.fillRect(cx + 3, F - 20, 4, 20);
-    g.fillRect(cx - 8, F - 24, 16, 5); g.fillRect(cx - 2, F - 44, 4, 22);
-    for (let i = 0; i < 3; i++) g.fillRect(cx - 9, F - 42 + i * 5, 18, 2);
-    g.fillCircle(cx, F - 52, 8);
-    g.fillStyle(0x4a3b2a); g.fillRoundedRect(cx - 10, F - 62, 20, 8, 3); // 두건
-    g.fillStyle(0x1a1410); g.fillCircle(cx - 3, F - 52, 2.2); g.fillCircle(cx + 3, F - 52, 2.2);
-    g.lineStyle(3, 0x7a5230); g.beginPath(); g.arc(cx + 14, F - 40, 16, -1.3, 1.3); g.strokePath();
-    g.lineStyle(1, 0xdddddd); g.lineBetween(cx + 18, F - 55, cx + 18, F - 25);
+    g.fillStyle(0x4a4a3a); g.fillRect(cx - 8, F - 20, 6, 20); g.fillRect(cx + 2, F - 20, 6, 20);
+    g.fillStyle(0x6a7060); g.fillRoundedRect(cx - 11, F - 46, 22, 28, 5);
+    g.fillStyle(0x50564a); g.fillRect(cx - 11, F - 24, 22, 3);
+    g.fillStyle(0xa8c8b8, 0.9); g.fillCircle(cx, F - 53, 8); // 창백한 얼굴
+    g.fillStyle(0x8a8670); g.fillEllipse(cx, F - 59, 24, 6); g.fillEllipse(cx, F - 63, 16, 10); // 해진 헬멧
+    g.fillStyle(0x60ffd0); g.fillCircle(cx - 3, F - 53, 1.8); g.fillCircle(cx + 3, F - 53, 1.8);
+    g.fillStyle(0x5a3a20); g.fillRect(cx + 6, F - 40, 22, 4); // 소총
+    g.fillStyle(0x6a6a70); g.fillRect(cx + 22, F - 41, 12, 2);
+    g.fillStyle(0x60ffd0, 0.18); g.fillEllipse(cx, F - 40, 34, 52);
   });
-  // 구울
+  // 모래 재칼: 낮고 긴 네발 짐승
   C('sand_jackal', (g) => {
-    g.fillStyle(0x5d7550); g.fillRect(cx - 9, F - 16, 6, 16); g.fillRect(cx + 3, F - 16, 6, 16);
-    g.fillStyle(0x7f9a6a); g.fillEllipse(cx + 2, F - 30, 30, 26); // 굽은 몸
-    g.fillStyle(0x6b8659); g.fillCircle(cx + 12, F - 40, 9);
-    g.fillStyle(0xff4a2a); g.fillCircle(cx + 15, F - 42, 2); g.fillCircle(cx + 10, F - 42, 2);
-    g.fillStyle(0x2a1a14); g.fillRect(cx + 9, F - 36, 8, 2);
-    g.fillStyle(0x7f9a6a); g.fillRect(cx - 16, F - 34, 6, 18); g.fillRect(cx + 18, F - 32, 6, 16); // 긴 팔
-    g.fillStyle(0xeeeeee); g.fillRect(cx - 16, F - 17, 2, 4); g.fillRect(cx - 12, F - 17, 2, 4);
+    g.fillStyle(0x8a6a3a); g.fillRect(cx - 14, F - 14, 4, 14); g.fillRect(cx - 6, F - 14, 4, 14); g.fillRect(cx + 6, F - 14, 4, 14); g.fillRect(cx + 13, F - 14, 4, 14);
+    g.fillStyle(0xb0884a); g.fillEllipse(cx, F - 20, 36, 14); // 몸
+    g.fillStyle(0xa07a40); poly(g, [cx + 14, F - 26, cx + 28, F - 30, cx + 32, F - 24, cx + 18, F - 18]); // 주둥이
+    g.fillStyle(0xb0884a); g.fillCircle(cx + 16, F - 27, 6);
+    g.fillStyle(0x8a6a3a); poly(g, [cx + 12, F - 30, cx + 13, F - 42, cx + 17, F - 31]); poly(g, [cx + 17, F - 31, cx + 19, F - 42, cx + 21, F - 30]); // 귀
+    g.fillStyle(0xffd040); g.fillCircle(cx + 19, F - 28, 1.6);
+    g.fillStyle(0x8a6a3a); poly(g, [cx - 17, F - 22, cx - 28, F - 30, cx - 18, F - 18]); // 꼬리
   });
-  // 박쥐
+  // 스카라베 떼: 검푸른 딱정벌레 무리
   C('scarab_swarm', (g) => {
-    g.fillStyle(0x5b4a6e);
-    poly(g, [cx, F - 40, cx - 22, F - 50, cx - 16, F - 42, cx - 24, F - 36, cx - 6, F - 36]);
-    poly(g, [cx, F - 40, cx + 22, F - 50, cx + 16, F - 42, cx + 24, F - 36, cx + 6, F - 36]);
-    g.fillStyle(0x3f3150); g.fillEllipse(cx, F - 39, 12, 14);
-    g.fillStyle(0xff5050); g.fillCircle(cx - 2.5, F - 42, 1.5); g.fillCircle(cx + 2.5, F - 42, 1.5);
+    const bug = (x: number, y: number, s: number) => {
+      g.fillStyle(0x1e3a32); g.fillEllipse(x, y, 10 * s, 13 * s);
+      g.fillStyle(0x3a7a62); g.fillEllipse(x - 2 * s, y - 2 * s, 4 * s, 6 * s);
+      g.fillStyle(0x10201a); g.fillRect(x - 0.5, y - 6 * s, 1, 12 * s);
+      g.fillStyle(0x2a4a40); g.fillCircle(x, y - 7 * s, 2.5 * s);
+    };
+    bug(cx, F - 40, 1.2); bug(cx - 13, F - 34, 0.9); bug(cx + 12, F - 46, 0.9); bug(cx + 10, F - 30, 0.7); bug(cx - 9, F - 50, 0.7);
   });
-  // 보물 고블린
+  // 도굴꾼: 유물 자루를 든 도둑 (복면)
   C('tomb_robber', (g) => {
-    g.fillStyle(0x6a8a3a); g.fillRect(cx - 7, F - 14, 5, 14); g.fillRect(cx + 2, F - 14, 5, 14);
-    g.fillStyle(0x4a3524); g.fillRoundedRect(cx - 10, F - 34, 20, 22, 5);
-    g.fillStyle(0x7da34a); g.fillCircle(cx, F - 40, 8);
-    poly(g, [cx - 6, F - 42, cx - 16, F - 48, cx - 7, F - 38]); poly(g, [cx + 6, F - 42, cx + 16, F - 48, cx + 7, F - 38]);
-    g.fillStyle(0xffe14a); g.fillCircle(cx - 3, F - 41, 1.8); g.fillCircle(cx + 3, F - 41, 1.8);
-    // 보물 자루
-    g.fillStyle(0x9a7a3a); g.fillCircle(cx - 12, F - 40, 13);
-    g.fillStyle(0xf2c537); g.fillCircle(cx - 14, F - 50, 3); g.fillCircle(cx - 8, F - 52, 2.5); g.fillCircle(cx - 16, F - 44, 2);
+    g.fillStyle(0x3a3028); g.fillRect(cx - 7, F - 16, 5, 16); g.fillRect(cx + 2, F - 16, 5, 16);
+    g.fillStyle(0x6a5038); g.fillRoundedRect(cx - 10, F - 38, 20, 24, 5);
+    g.fillStyle(0xd0a070); g.fillCircle(cx, F - 45, 7.5);
+    g.fillStyle(0x2a2420); g.fillRect(cx - 8, F - 45, 16, 6); // 복면
+    g.fillStyle(0x4a3a2a); g.fillEllipse(cx, F - 51, 18, 6); // 모자
+    // 유물 자루
+    g.fillStyle(0x9a7a4a); g.fillCircle(cx - 13, F - 40, 12);
+    g.fillStyle(0xf2c537); g.fillCircle(cx - 15, F - 50, 3); g.fillCircle(cx - 9, F - 52, 2.5);
+    g.fillStyle(0x60e0d0); g.fillRect(cx - 18, F - 47, 4, 4);
   });
-  // 무덤 군주 (보스) — 더 큰 캔버스
+  // 저주받은 대제사장 (보스): 황금 가면 + 보랏빛 의식복 + 홀
   bake(scene, 'cursed_high_priest', 140, 170, (g) => {
     const x = 70, f = 162;
-    g.fillStyle(0x2a2338); poly(g, [x - 40, f, x + 40, f, x + 30, f - 80, x - 30, f - 80]); // 로브
-    g.fillStyle(0x3d3254); poly(g, [x - 30, f - 2, x + 30, f - 2, x + 22, f - 74, x - 22, f - 74]);
-    g.fillStyle(0x6d5f8f); g.fillRoundedRect(x - 34, f - 112, 68, 42, 10); // 어깨
-    g.fillStyle(0xd8d2bc); g.fillCircle(x, f - 120, 17); // 해골
-    g.fillStyle(0x7d2fd0); g.fillCircle(x - 6, f - 122, 4); g.fillCircle(x + 6, f - 122, 4);
-    g.fillStyle(0x1a1410); g.fillRect(x - 6, f - 110, 12, 3);
-    g.fillStyle(0xc9a227); poly(g, [x - 18, f - 132, x - 12, f - 150, x - 6, f - 136, x, f - 154, x + 6, f - 136, x + 12, f - 150, x + 18, f - 132]); // 왕관
-    // 거대한 낫/망치
-    g.fillStyle(0x5e4a30); g.fillRect(x + 40, f - 150, 6, 120);
-    g.fillStyle(0x9aa0a8); g.fillRoundedRect(x + 28, f - 160, 30, 24, 4);
-    g.fillStyle(0xd8d2bc); g.fillRect(x - 46, f - 100, 10, 34); g.fillRect(x + 36, f - 100, 10, 30);
+    g.fillStyle(0x2a1a38); poly(g, [x - 42, f, x + 42, f, x + 30, f - 82, x - 30, f - 82]); // 의식복
+    g.fillStyle(0x4a2a5a); poly(g, [x - 30, f - 2, x + 30, f - 2, x + 22, f - 76, x - 22, f - 76]);
+    g.fillStyle(0xc9a227); for (let i = 0; i < 4; i++) g.fillRect(x - 24 + i * 2, f - 60 + i * 14, 48 - i * 4, 3); // 금띠
+    g.fillStyle(0x3a2a48); g.fillRoundedRect(x - 34, f - 114, 68, 42, 10); // 어깨
+    g.fillStyle(0xc9a227); poly(g, [x - 22, f - 140, x + 22, f - 140, x + 16, f - 96, x - 16, f - 96]); // 머리 장식 (네메스)
+    g.fillStyle(0xe8c050); g.fillRoundedRect(x - 13, f - 134, 26, 30, 6); // 황금 가면
+    g.fillStyle(0x7d2fd0); g.fillCircle(x - 5, f - 122, 3.5); g.fillCircle(x + 5, f - 122, 3.5);
+    g.fillStyle(0x3a2a10); g.fillRect(x - 5, f - 110, 10, 2);
+    g.fillStyle(0xc8b890); g.fillRect(x - 46, f - 100, 10, 34); g.fillRect(x + 36, f - 100, 10, 30); // 붕대 팔
+    // 홀 (앙크 지팡이)
+    g.fillStyle(0x8a6a20); g.fillRect(x + 42, f - 150, 5, 124);
+    g.lineStyle(5, 0xe8c050); g.strokeEllipse(x + 44, f - 158, 16, 20);
+    g.fillStyle(0xe8c050); g.fillRect(x + 34, f - 148, 20, 4);
   });
+}
+
+/** 유적 층 바이옴: 바닥 4종 · 벽 · 장식 (색은 depths.json biome). 키에 바이옴 번호가 붙는다 */
+export function ensureBiomeTextures(scene: Phaser.Scene, idx: number, b: { floor: string[]; wall: string; wallTop: string; accent: string; decor: string[] }) {
+  const hex = (h: string) => Phaser.Display.Color.HexStringToColor(h).color;
+  const fl = b.floor.map(hex); const wall = hex(b.wall); const top = hex(b.wallTop); const acc = hex(b.accent);
+  fl.forEach((c, i) => bake(scene, `floor_b${idx}_${i}`, TILE_W, TILE_H, (g) => {
+    g.fillStyle(c); diamond(g, TILE_W / 2, TILE_H / 2, TILE_W, TILE_H);
+    g.fillStyle(0x000000, 0.2); diamond(g, TILE_W / 2, TILE_H / 2 + 1, TILE_W - 4, TILE_H - 4);
+    g.fillStyle(c, 1); diamond(g, TILE_W / 2, TILE_H / 2, TILE_W - 6, TILE_H - 5);
+    g.lineStyle(1, 0x000000, 0.18); g.lineBetween(16 + i * 4, 10, 30 + i * 3, 18); // 석판 줄눈
+    g.fillStyle(0xffffff, 0.05); g.fillEllipse(20 + i * 6, 12 + (i % 2) * 4, 10, 3);
+    if (idx === 1 && i === 2) { g.fillStyle(0x80e0e0, 0.25); g.fillEllipse(32, 17, 26, 8); }        // 물웅덩이 반짝임
+    if (idx === 2 && i % 2) { g.fillStyle(0x6a9a40, 0.35); g.fillEllipse(24, 16, 12, 4); }           // 이끼
+    if (idx === 3 && i === 1) { g.lineStyle(1, acc, 0.35); g.strokeEllipse(32, 16, 14, 6); }         // 해독 불가 문양
+  }));
+  const WALL_H = 30;
+  bake(scene, `wall_b${idx}`, TILE_W, TILE_H + WALL_H, (g) => {
+    const t = 16;
+    g.fillStyle(Phaser.Display.Color.ValueToColor(wall).darken(20).color); poly(g, [0, t, 32, t + 16, 32, t + 16 + WALL_H, 0, t + WALL_H]);
+    g.fillStyle(wall); poly(g, [64, t, 32, t + 16, 32, t + 16 + WALL_H, 64, t + WALL_H]);
+    g.fillStyle(top); diamond(g, 32, t, TILE_W, TILE_H);
+    g.fillStyle(Phaser.Display.Color.ValueToColor(top).lighten(8).color); diamond(g, 32, t, TILE_W - 10, TILE_H - 6);
+    g.lineStyle(1, 0x000000, 0.5); g.lineBetween(8, t + 14, 8, t + 32); g.lineBetween(46, t + 22, 46, t + 42);
+    g.fillStyle(acc, 0.25); g.fillRect(14, t + 22, 10, 2); // 벽화 흔적
+  });
+  // 장식 (방 모서리에만, 이동을 막는다)
+  const D = (key: string, draw: (g: G) => void) => bake(scene, `decor_${key}`, TILE_W, TILE_H + 40, draw);
+  const base = (g: G) => { g.fillStyle(0x000000, 0.3); g.fillEllipse(32, 40 + 18, 30, 10); };
+  D('sarcophagus', (g) => { base(g); g.fillStyle(0x8a6a40); g.fillRoundedRect(18, 14, 28, 44, 8); g.fillStyle(0xc9a227); g.fillRoundedRect(23, 18, 18, 14, 6); g.fillStyle(0x3a2a10); g.fillRect(28, 24, 2, 2); g.fillRect(34, 24, 2, 2); });
+  D('jar', (g) => { base(g); g.fillStyle(0xa86a3a); g.fillEllipse(32, 42, 22, 28); g.fillStyle(0x8a5228); g.fillRect(26, 24, 12, 6); g.fillStyle(0x3a2a1a); g.fillRect(24, 40, 16, 2); });
+  D('mural', (g) => { base(g); g.fillStyle(0x7a6040); g.fillRect(16, 10, 32, 48); g.fillStyle(0xd08040); g.fillCircle(32, 24, 5); g.fillStyle(0x3a6a8a); g.fillRect(22, 34, 20, 3); g.fillRect(26, 42, 12, 3); });
+  D('puddle', (g) => { g.fillStyle(0x40a0a0, 0.55); g.fillEllipse(32, 52, 40, 14); g.fillStyle(0xc0ffff, 0.4); g.fillEllipse(26, 50, 10, 3); });
+  D('fallen_statue', (g) => { base(g); g.fillStyle(0x5a7a7a); g.fillRoundedRect(10, 40, 44, 14, 6); g.fillStyle(0x6a8a8a); g.fillCircle(48, 40, 9); g.fillStyle(0x2a3a3a); g.fillRect(46, 38, 2, 2); });
+  D('roots', (g) => { base(g); g.lineStyle(4, 0x5a3a20); g.beginPath(); g.moveTo(10, 56); g.lineTo(26, 30); g.lineTo(34, 12); g.strokePath(); g.beginPath(); g.moveTo(54, 54); g.lineTo(38, 34); g.strokePath(); g.fillStyle(0x4a7a30); g.fillCircle(34, 12, 7); });
+  D('vines', (g) => { base(g); g.fillStyle(0x3a6a28); for (let i = 0; i < 6; i++) g.fillEllipse(20 + (i % 3) * 12, 14 + i * 7, 10, 6); g.fillStyle(0x5a3a20); g.fillRect(30, 8, 3, 50); });
+  D('steps', (g) => { for (let i = 0; i < 4; i++) { g.fillStyle(i % 2 ? 0x4e6a3a : 0x5a7a44); g.fillRect(12 + i * 3, 22 + i * 9, 40 - i * 6, 9); } });
+  D('twisted_pillar', (g) => { base(g); g.fillStyle(0x3a2a52); for (let i = 0; i < 8; i++) g.fillEllipse(32 + Math.sin(i * 0.9) * 6, 56 - i * 6, 16, 8); g.fillStyle(acc, 0.6); g.fillCircle(32, 8, 4); });
+  D('glyph_stone', (g) => { base(g); g.fillStyle(0x2a1e3a); g.fillRoundedRect(20, 16, 24, 40, 4); g.lineStyle(1.5, acc, 0.9); g.strokeCircle(32, 30, 6); g.lineBetween(26, 44, 38, 40); });
 }
 
 export const RARITY_COLORS = {

@@ -61,11 +61,11 @@ export class Monster extends Actor {
   aggro = false;
   attackCd = 0;
   windup = 0;            // >0 이면 공격 준비 중
-  windupKind: 'shot' | 'bash' = 'shot';   // 궁수: 사격 / 근접 후려치기
-  retreatStart = -1;     // 궁수 후퇴 시작 시각 (-1 = 후퇴 중 아님)
+  windupKind: 'shot' | 'bash' = 'shot';   // 사수: 사격 / 근접 후려치기
+  retreatStart = -1;     // 사수 후퇴 시작 시각 (-1 = 후퇴 중 아님)
   retreatCdUntil = 0;    // 이 시각까지 후퇴 금지
   staggerUntil = 0;      // 피격 경직
-  vulnUntil = 0; vulnPct = 0;      // 받는 피해 증가 (갑옷 파괴·표식 등)
+  vulnUntil = 0; vulnPct = 0;      // 받는 피해 증가 (작업복 파괴·표식 등)
   markedUntil = 0;                 // 표식 (전이·치명타 보너스)
   tauntUntil = 0;                  // 도발: 무조건 플레이어에게 접근
   weakenUntil = 0; weakenPct = 0;  // 위협: 공격력 감소
@@ -107,7 +107,7 @@ export interface Projectile {
   sprite: Phaser.GameObjects.Image;
   from?: Monster;
 }
-/** 플레이어 투사체 (화살·도끼). onHit이 피해를 처리한다 */
+/** 플레이어 투사체 (총탄·도끼). onHit이 피해를 처리한다 */
 export interface PlayerProjectile {
   x: number; y: number; vx: number; vy: number; ttl: number;
   width: number; pierce: number; hit: Set<number>;

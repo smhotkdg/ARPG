@@ -1,8 +1,9 @@
-// 은신처: 시설 업그레이드 · 잡화상 · 수집가 · 의뢰 게시판 · 기록 · 전시실 (Phaser 비의존 — 단위 테스트 대상)
+// 베이스캠프: 시설 업그레이드 · 보급관 · 수집가 · 후원 재단 의뢰 · 기록 · 박물관 (Phaser 비의존 — 단위 테스트 대상)
 import facilitiesJson from '../data/facilities.json';
 import { BASES, CARDS, getBase, getSkill, HIDEOUT, RUNES, WEAPON_TYPES } from './data';
 import { createConsumable, createItem, generateItem, itemValue, rollSockets, maxSocketsFor } from './items';
 import { addRunes, takeRune, type Profile } from './save';
+import { museumEffect } from './relic';
 import type { Rng } from './rng';
 import type { EquipItem, Item, Slot, WeaponType } from './types';
 import { SLOTS } from './types';
@@ -23,13 +24,13 @@ export function upgradeFacility(p: Profile, id: FacilityId): { ok: true } | { ok
   const c = facilityUpgradeCost(p, id);
   if (!c) return { ok: false, reason: '최고 단계입니다' };
   if (p.gold < c.gold) return { ok: false, reason: `골드가 부족합니다 (${c.gold})` };
-  if (p.crystals < c.crystals) return { ok: false, reason: `심층 결정이 부족합니다 (${c.crystals})` };
+  if (p.crystals < c.crystals) return { ok: false, reason: `심연 파편이 부족합니다 (${c.crystals})` };
   p.gold -= c.gold; p.crystals -= c.crystals;
   p.facilities[id] = facilityLevel(p, id) + 1;
   return { ok: true };
 }
 
-// ---------- 잡화상 ----------
+// ---------- 보급관 ----------
 export interface StockEntry { item: Item; price: number }
 export function vendorLevel(p: Profile) {
   const r = HIDEOUT.vendor.reputation;
@@ -47,7 +48,7 @@ export function sell(p: Profile, item: Item) {
 /** 재고 갱신 (탈출할 때마다). 평판 레벨마다 생성 깊이 +1 */
 export function refreshStock(p: Profile, rng: Rng) {
   const lv = vendorLevel(p);
-  const depth = 1 + lv;
+  const depth = 1 + lv + museumEffect(p, 'vendorDepthBonus');   // 박물관 명성: 재고 품질 상승
   const kinds = HIDEOUT.vendor.stock;
   const out: StockEntry[] = [];
   for (let i = 0; i < HIDEOUT.vendor.stockSize; i++) {
@@ -81,12 +82,12 @@ export type CollectorRequest =
   | { type: 'eliteQuality'; slot: Slot }
   | { type: 'runes'; rune: string; count: number }
   | { type: 'rareSlot'; slot: Slot };
-const SLOT_KO: Record<Slot, string> = { weapon: '무기', helm: '투구', armor: '갑옷', shield: '방패', gloves: '장갑' };
+const SLOT_KO: Record<Slot, string> = { weapon: '무기', helm: '모자', armor: '작업복', shield: '보조구', gloves: '장갑' };
 export function describeRequest(r: CollectorRequest) {
   switch (r.type) {
     case 'mainSkill': return `주력이 '${getSkill(r.skill).name}'인 ${WEAPON_TYPES[r.weaponType].name}`;
     case 'eliteQuality': return `정교 품질 ${SLOT_KO[r.slot]}`;
-    case 'runes': return `${RUNES.find((x) => x.id === r.rune)!.name} 룬 ${r.count}개`;
+    case 'runes': return `${RUNES.find((x) => x.id === r.rune)!.name} 석판 ${r.count}개`;
     case 'rareSlot': return `감정된 레어 ${SLOT_KO[r.slot]}`;
   }
 }
@@ -116,10 +117,10 @@ export function fillRequests(p: Profile, rng: Rng) {
 }
 export interface Reward { gold: number; crystals: number; runes: string[]; items: Item[]; fragments: number }
 const emptyReward = (): Reward => ({ gold: 0, crystals: 0, runes: [], items: [], fragments: 0 });
-function payReward(p: Profile, spec: Record<string, number | [number, number]>, rng: Rng): Reward {
+function payReward(p: Profile, spec: Record<string, number | [number, number]>, rng: Rng, goldMul = 1): Reward {
   const r = emptyReward();
   const n = (v: number | [number, number]) => (Array.isArray(v) ? rng.int(v[0], v[1]) : v);
-  if (spec.gold) { r.gold = n(spec.gold); p.gold += r.gold; }
+  if (spec.gold) { r.gold = Math.round(n(spec.gold) * goldMul); p.gold += r.gold; }
   if (spec.crystals) { r.crystals = n(spec.crystals); p.crystals += r.crystals; }
   if (spec.runes) { for (let i = 0; i < n(spec.runes); i++) r.runes.push(rng.pick(RUNES.filter((x) => x.tier === 'middle')).id); addRunes(p, r.runes); }
   if (spec.fragments) r.fragments = n(spec.fragments);
@@ -131,12 +132,12 @@ function payReward(p: Profile, spec: Record<string, number | [number, number]>, 
   }
   return r;
 }
-/** 납품: 장비 요청은 item, 룬 요청은 룬 창고에서 차감 */
+/** 납품: 장비 요청은 item, 석판 요청은 석판 보관함에서 차감 */
 export function fulfillRequest(p: Profile, index: number, rng: Rng, item?: EquipItem): { ok: true; reward: Reward } | { ok: false; reason: string } {
   const r = p.collector[index];
   if (!r) return { ok: false, reason: '없는 요청입니다' };
   if (r.type === 'runes') {
-    if ((p.runeStorage[r.rune] ?? 0) < r.count) return { ok: false, reason: '룬이 부족합니다' };
+    if ((p.runeStorage[r.rune] ?? 0) < r.count) return { ok: false, reason: '석판이 부족합니다' };
     for (let i = 0; i < r.count; i++) takeRune(p, r.rune);
   } else if (!item || !requestMatches(r, item)) return { ok: false, reason: '요청과 맞지 않는 물건입니다' };
   const spec = HIDEOUT.collector.types.find((t) => t.type === r.type)!.reward;
@@ -144,15 +145,15 @@ export function fulfillRequest(p: Profile, index: number, rng: Rng, item?: Equip
   return { ok: true, reward: payReward(p, spec, rng) };
 }
 
-// ---------- 의뢰 게시판 ----------
+// ---------- 후원 재단 의뢰 ----------
 export type Quest = { id: number; type: string; depth?: number; count?: number; done: boolean };
 export function describeQuest(q: Quest) {
   switch (q.type) {
-    case 'extractDepth': return `깊이 ${q.depth} 이상에서 탈출`;
-    case 'sealedExtract': return '봉인된 탈출구로 탈출';
+    case 'extractDepth': return `지하 ${q.depth}층 이상에서 탈출`;
+    case 'sealedExtract': return '무너진 갱으로 탈출';
     case 'elites': return `한 판에 정예 ${q.count}마리 처치 후 탈출`;
-    case 'bowBoss': return '활로 무덤 군주 처치 후 탈출';
-    case 'runewordExtract': return `룬워드를 낀 채 깊이 ${q.depth} 이상에서 탈출`;
+    case 'bowBoss': return '활로 저주받은 대제사장 처치 후 탈출';
+    case 'runewordExtract': return `고대 주문을 낀 채 지하 ${q.depth}층 이상에서 탈출`;
     default: return q.type;
   }
 }
@@ -190,7 +191,7 @@ export function claimQuest(p: Profile, index: number, rng: Rng): { ok: true; rew
   if (!q?.done) return { ok: false, reason: '아직 완료되지 않았습니다' };
   const spec = HIDEOUT.quests.types.find((t) => t.type === q.type)!.reward;
   p.quests.splice(index, 1, makeQuest(rng));
-  return { ok: true, reward: payReward(p, spec, rng) };
+  return { ok: true, reward: payReward(p, spec, rng, museumEffect(p, 'questRewardMul')) };   // 박물관 명성: 후원 재단 보상 상승
 }
 /** 방문당 1회 교체 (출발하면 초기화) */
 export function rerollQuest(p: Profile, index: number, rng: Rng): boolean {
@@ -200,16 +201,16 @@ export function rerollQuest(p: Profile, index: number, rng: Rng): boolean {
   return true;
 }
 
-// ---------- 기록 · 전시실 ----------
+// ---------- 기록 · 박물관 ----------
 /** 신기록 갱신. 반환: 새로 갱신된 항목 */
 export function updateRecords(p: Profile, rep: RunReport) {
   const out: string[] = [];
   if (rep.outcome === 'extract' && rep.value > p.records.bestExtractValue) { p.records.bestExtractValue = rep.value; out.push('최고 가치 탈출'); }
-  if (rep.depth > p.records.bestDepthRecorded) { p.records.bestDepthRecorded = rep.depth; out.push('최고 깊이'); }
+  if (rep.depth > p.records.bestDepthRecorded) { p.records.bestDepthRecorded = rep.depth; out.push('최고 층'); }
   return out;
 }
 export function exhibit(p: Profile, item: Item): boolean {
-  if (p.gallery.length >= HIDEOUT.gallery.slots) return false;
+  if (p.gallery.length >= museumEffect(p, 'displaySlots')) return false;
   p.gallery.push(item);
   return true;
 }

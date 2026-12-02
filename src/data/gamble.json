@@ -1,7 +1,7 @@
 {
   "_comment": "도박 4종. 모든 확률은 화면에 공개된다. weight=가중치(합으로 나눠 %로 표시). jackpot=true인 결과가 잭팟. pity: 잭팟 없이 연속 start번 이상이면 그 뒤로 한 번마다 잭팟 가중치 +step (최대 maxBonus), 잭팟이 나오면 초기화.",
   "sealedChest": {
-    "_comment": "봉인 상자: 판 중 드랍(정예·보스·보물 고블린), 가방 2×2. 거점에서 골드를 내고 연다. 등급(tier)이 높을수록 보상이 좋다.",
+    "_comment": "봉인된 석관: 판 중 드랍(정예·보스·도굴꾼), 가방 2×2. 베이스캠프에서 골드를 내고 연다. 등급(tier)이 높을수록 보상이 좋다.",
     "dropChance": {
       "elite": 0.12,
       "goblin": 0.6,
@@ -164,7 +164,7 @@
     }
   },
   "gambler": {
-    "_comment": "도박상: 부위·무기 종류를 골라 미감정 장비 구매. 가격 = 부위 가격 × (1 + depthMul × (최고 깊이 − 1)). 구매 즉시 감정 연출. 목표: 깊이 2 탈출 1회 골드로 1~2회.",
+    "_comment": "암시장 상인: 부위·무기 종류를 골라 미감정 장비 구매. 가격 = 부위 가격 × (1 + depthMul × (최고 깊이 − 1)). 구매 즉시 감정 연출. 목표: 지하 2층 탈출 1회 골드로 1~2회.",
     "price": {
       "weapon": 600,
       "helm": 500,
@@ -206,7 +206,7 @@
     }
   },
   "runeDice": {
-    "_comment": "룬 주사위: 같은 등급 룬 3개 → 그중 가장 높은 순번 + 점프(최대 24). 꽝이면 하급 룬 1개.",
+    "_comment": "석판 맞추기: 같은 등급 석판 3개 → 그중 가장 높은 순번 + 점프(최대 24). 꽝이면 하급 석판 1개.",
     "outcomes": [
       {
         "id": "plus1",
@@ -242,7 +242,7 @@
     }
   },
   "corruption": {
-    "_comment": "타락: 가진 장비 하나. 잭팟 = 소켓 +1(최대치 초과 가능, 일반 등급) 또는 주력 스킬 강화 옵션 추가. 재굴림 = 마법·레어 옵션 전체 다시. 파괴 = 아이템 소멸. 타락한 장비는 대장간·재타락 불가.",
+    "_comment": "저주 각인: 가진 장비 하나. 잭팟 = 각인 홈 +1(최대치 초과 가능, 일반 등급) 또는 주력 스킬 강화 옵션 추가. 재굴림 = 마법·레어 옵션 전체 다시. 파괴 = 아이템 소멸. 저주받은 장비는 대장간·재각인 불가.",
     "outcomes": [
       {
         "id": "jackpot",
@@ -266,6 +266,122 @@
       "start": 4,
       "step": 5,
       "maxBonus": 30
+    }
+  },
+  "relic": {
+    "_comment": "진품 감정 (v0.8.0): 미확인 유물. 속성(문명·등급·진품 여부·잭팟)은 드랍 때 시드로 정해지고, 감정사에서 단계별로 공개된다. 1단계 연대 측정 = 문명 + 등급 확률, 2단계 세부 감정 = 등급 + 진품 확률, 3단계 최종 감정 = 진품/가품 확정. 단계마다 암시장에 팔 수 있고 매입가 = 그때까지 드러난 정보로 계산한 기대 가치 × blackMarketPct.",
+    "dropChance": {
+      "normal": 0.015,
+      "swarm": 0.004,
+      "elite": 0.18,
+      "goblin": 0.5,
+      "boss": 0.6
+    },
+    "depthBonus": 0.4,
+    "bigChance": 0.35,
+    "civNames": {
+      "sand": "모래 무덤 문명",
+      "temple": "신전 문명",
+      "abyss": "심연 문명"
+    },
+    "gradeNames": {
+      "common": "평범",
+      "fine": "정교",
+      "masterwork": "걸작"
+    },
+    "civByDepth": [
+      {
+        "sand": 80,
+        "temple": 18,
+        "abyss": 2
+      },
+      {
+        "sand": 50,
+        "temple": 42,
+        "abyss": 8
+      },
+      {
+        "sand": 30,
+        "temple": 50,
+        "abyss": 20
+      },
+      {
+        "sand": 15,
+        "temple": 45,
+        "abyss": 40
+      }
+    ],
+    "gradeByCiv": {
+      "sand": {
+        "common": 70,
+        "fine": 25,
+        "masterwork": 5
+      },
+      "temple": {
+        "common": 55,
+        "fine": 35,
+        "masterwork": 10
+      },
+      "abyss": {
+        "common": 40,
+        "fine": 40,
+        "masterwork": 20
+      }
+    },
+    "authenticByGrade": {
+      "common": 0.7,
+      "fine": 0.62,
+      "masterwork": 0.5
+    },
+    "jackpotIfAuthentic": {
+      "common": 0.02,
+      "fine": 0.06,
+      "masterwork": 0.15
+    },
+    "value": {
+      "sand": {
+        "common": 120,
+        "fine": 260,
+        "masterwork": 600
+      },
+      "temple": {
+        "common": 220,
+        "fine": 470,
+        "masterwork": 1080
+      },
+      "abyss": {
+        "common": 380,
+        "fine": 830,
+        "masterwork": 1900
+      }
+    },
+    "jackpotValue": 4000,
+    "fakeValue": 15,
+    "stageCost": [
+      60,
+      120,
+      200
+    ],
+    "blackMarketPct": [
+      0.45,
+      0.55,
+      0.65,
+      1.0
+    ],
+    "jackpotRewards": [
+      {
+        "id": "greater_tablet",
+        "weight": 60
+      },
+      {
+        "id": "unique",
+        "weight": 40
+      }
+    ],
+    "pity": {
+      "start": 8,
+      "step": 0.04,
+      "maxBonus": 0.25
     }
   }
 }

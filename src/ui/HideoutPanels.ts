@@ -1,4 +1,4 @@
-// 은신처 시설 패널: 잡화상 · 수집가 · 의뢰 게시판 · 시설 · 도박(4종) · 전시실
+// 베이스캠프 시설 패널: 보급관 · 수집가 · 후원 재단 의뢰 · 시설 · 도박(4종) · 박물관
 import { getBase, getRune, HIDEOUT, RUNES, WEAPON_TYPES } from '../core/data';
 import { itemColorKey, itemDisplayName } from '../core/items';
 import {
@@ -10,6 +10,9 @@ import {
   type GambleKind, type GambleResult, type GamblerPick,
 } from '../core/gamble';
 import { applyMilestones } from '../core/resonance';
+import {
+  appraiseRelic, blackMarketPrice, canDonate, donate, donationFame, finalAuthentic, MUSEUM, museumEffect, museumTier, nextStageCost, RELIC, revealed, sellRelic,
+} from '../core/relic';
 import { rng } from '../core/rng';
 import type { ConsumableItem, EquipItem, Item, RuneTier, Slot, WeaponType } from '../core/types';
 import { SLOT_NAMES } from '../core/types';
@@ -54,10 +57,10 @@ export function removeOwned(it: Item) {
   for (const s of Object.keys(p().loadout) as Slot[]) if (p().loadout[s]?.uid === it.uid) { p().loadout[s] = null; return true; }
   return false;
 }
-const rewardText = (r: Reward) => [r.gold && `${r.gold} 골드`, r.crystals && `심층 결정 ${r.crystals}`, r.runes.length && r.runes.map((x) => `${getRune(x).name} 룬`).join(', '), r.fragments && `고문서 조각 ${r.fragments}`, r.items.length && r.items.map((i) => itemDisplayName(i)).join(', ')].filter(Boolean).join(' · ');
-const goldLine = (parent: HTMLElement) => el('div', 'smith-gold', parent, `은행 골드 <b>${p().gold}</b> · 심층 결정 <b style="color:#c8a0ff">${p().crystals}</b>`);
+const rewardText = (r: Reward) => [r.gold && `${r.gold} 골드`, r.crystals && `심연 파편 ${r.crystals}`, r.runes.length && r.runes.map((x) => `${getRune(x).name} 석판`).join(', '), r.fragments && `해독 노트 ${r.fragments}`, r.items.length && r.items.map((i) => itemDisplayName(i)).join(', ')].filter(Boolean).join(' · ');
+const goldLine = (parent: HTMLElement) => el('div', 'smith-gold', parent, `은행 골드 <b>${p().gold}</b> · 심연 파편 <b style="color:#c8a0ff">${p().crystals}</b>`);
 
-// ================= 잡화상 =================
+// ================= 보급관 =================
 export function renderVendor(body: HTMLElement, ctx: HideoutCtx) {
   goldLine(body);
   const lv = vendorLevel(p()); const rep = HIDEOUT.vendor.reputation;
@@ -96,7 +99,7 @@ export function renderCollector(body: HTMLElement, ctx: HideoutCtx) {
     const card = el('div', 'hx-card', body);
     el('div', 'hx-title', card, describeRequest(r));
     const spec = HIDEOUT.collector.types.find((t) => t.type === r.type)!.reward;
-    el('div', 'hint', card, `보상: ${Object.entries(spec).map(([k, v]) => `${({ gold: '골드', crystals: '심층 결정', runes: '중급 룬', socketBase: '최대 소켓 우수 베이스' } as Record<string, string>)[k] ?? k} ${Array.isArray(v) ? `${v[0]}~${v[1]}` : v}`).join(' · ')}`);
+    el('div', 'hint', card, `보상: ${Object.entries(spec).map(([k, v]) => `${({ gold: '골드', crystals: '심연 파편', runes: '중급 석판', socketBase: '최대 각인 홈 우수 베이스' } as Record<string, string>)[k] ?? k} ${Array.isArray(v) ? `${v[0]}~${v[1]}` : v}`).join(' · ')}`);
     const match = r.type === 'runes' ? null : (p().stash.items().find((x) => x.kind === 'equip' && requestMatches(r, x)) as EquipItem | undefined);
     const can = r.type === 'runes' ? (p().runeStorage[r.rune] ?? 0) >= r.count : !!match;
     const row = el('div', 'hx-row', card);
@@ -110,7 +113,7 @@ export function renderCollector(body: HTMLElement, ctx: HideoutCtx) {
   });
 }
 
-// ================= 의뢰 게시판 =================
+// ================= 후원 재단 의뢰 =================
 export function renderQuests(body: HTMLElement, ctx: HideoutCtx) {
   goldLine(body);
   el('div', 'hx-sub', body, `의뢰 3개 동시 진행 · 완료하면 보상 받고 새 의뢰 · 방문당 교체 ${HIDEOUT.quests.rerollsPerVisit}회 (남은 ${HIDEOUT.quests.rerollsPerVisit - p().questRerollUsed})`);
@@ -118,7 +121,7 @@ export function renderQuests(body: HTMLElement, ctx: HideoutCtx) {
     const card = el('div', `hx-card ${q.done ? 'done' : ''}`, body);
     el('div', 'hx-title', card, `${q.done ? '✔ ' : ''}${describeQuest(q)}`);
     const spec = HIDEOUT.quests.types.find((t) => t.type === q.type)!.reward;
-    el('div', 'hint', card, `보상: ${Object.entries(spec).map(([k, v]) => `${({ gold: '골드', crystals: '심층 결정', runes: '중급 룬', fragments: '고문서 조각' } as Record<string, string>)[k] ?? k} ${v}`).join(' · ')}`);
+    el('div', 'hint', card, `보상: ${Object.entries(spec).map(([k, v]) => `${({ gold: '골드', crystals: '심연 파편', runes: '중급 석판', fragments: '해독 노트' } as Record<string, string>)[k] ?? k} ${v}`).join(' · ')}`);
     const row = el('div', 'hx-row', card);
     if (q.done) btn(row, '보상 받기', null, () => {
       const r = claimQuest(p(), i, rng);
@@ -133,14 +136,14 @@ export function renderQuests(body: HTMLElement, ctx: HideoutCtx) {
 // ================= 시설 =================
 export function renderFacilities(body: HTMLElement, ctx: HideoutCtx) {
   goldLine(body);
-  el('div', 'hx-sub', body, '시설은 경제·편의·드랍 품질만 올린다 (캐릭터 능력치는 오르지 않는다). 심층 결정은 깊이 2 이상 보스, 깊이 3 이상 정예가 드랍.');
+  el('div', 'hx-sub', body, '시설은 경제·편의·드랍 품질만 올린다 (캐릭터 능력치는 오르지 않는다). 심연 파편은 지하 2층 이상 보스, 지하 3층 이상 정예가 드랍.');
   for (const id of FACILITY_IDS) {
     const f = FACILITIES[id]; const lv = facilityLevel(p(), id); const cost = facilityUpgradeCost(p(), id);
     const card = el('div', 'hx-card', body);
     el('div', 'hx-title', card, `${f.name} <span class="hx-lv">${'★'.repeat(lv)}${'☆'.repeat(3 - lv)}</span>`);
     el('div', 'hint', card, `현재: ${f.desc[lv] || '기본'}${cost ? ` → 다음: <b>${f.desc[lv + 1]}</b>` : ''}`);
     const row = el('div', 'hx-row', card);
-    if (cost) btn(row, `업그레이드 — ${cost.gold} 골드 + 결정 ${cost.crystals}`, p().gold < cost.gold ? '골드 부족' : p().crystals < cost.crystals ? '심층 결정 부족' : null, () => {
+    if (cost) btn(row, `업그레이드 — ${cost.gold} 골드 + 결정 ${cost.crystals}`, p().gold < cost.gold ? '골드 부족' : p().crystals < cost.crystals ? '심연 파편 부족' : null, () => {
       const r = upgradeFacility(p(), id);
       if (!r.ok) { toast(r.reason); return; }
       applyMilestones(p()); persist(); playSfx('runeword'); toast(`${f.name} ${facilityLevel(p(), id)}단계`); ctx.rerender();
@@ -158,18 +161,18 @@ function oddsTable(parent: HTMLElement, kind: GambleKind, tier = 1) {
   const misses = p().pity[kind] ?? 0; const pity = pityOf(kind, p());
   const t = outcomeTable(kind, misses, p(), tier);
   const names: Record<string, string> = {
-    gold_s: '골드 (소)', gold_m: '골드 (중)', gold_l: '골드 (대)', magic: '마법 장비', rare: '레어 장비 (미감정)', rare2: '레어 장비 2개', runes: '룬', crystals: '심층 결정',
-    jackpot: '★ 잭팟', unique: '★ 유니크', elite_max: '★ 정교 + 최대 소켓', plus1: '+1 순번', plus2: '+2 순번', plus3: '+3 순번', plus5: '★ +5 순번', fail: '꽝 (하급 룬 1개)',
+    gold_s: '골드 (소)', gold_m: '골드 (중)', gold_l: '골드 (대)', magic: '마법 장비', rare: '레어 장비 (미감정)', rare2: '레어 장비 2개', runes: '석판', crystals: '심연 파편',
+    jackpot: '★ 잭팟', unique: '★ 유니크', elite_max: '★ 정교 + 최대 각인 홈', plus1: '+1 순번', plus2: '+2 순번', plus3: '+3 순번', plus5: '★ +5 순번', fail: '꽝 (하급 석판 1개)',
     nothing: '무변화', reroll: '옵션 전체 재굴림', destroy: '파괴',
   };
   const box = el('div', 'odds', parent);
-  for (const x of t) el('div', `odds-row ${x.o.jackpot ? 'jp' : ''} ${x.o.id === 'destroy' ? 'bad' : ''}`, box, `<span>${names[x.o.id] ?? x.o.id}${kind === 'corruption' && x.o.jackpot ? ' (소켓 +1 초과 / 주력 스킬 강화 옵션)' : ''}</span><b>${x.pct.toFixed(1)}%</b>`);
+  for (const x of t) el('div', `odds-row ${x.o.jackpot ? 'jp' : ''} ${x.o.id === 'destroy' ? 'bad' : ''}`, box, `<span>${names[x.o.id] ?? x.o.id}${kind === 'corruption' && x.o.jackpot ? ' (각인 홈 +1 초과 / 주력 스킬 강화 옵션)' : ''}</span><b>${x.pct.toFixed(1)}%</b>`);
   const bar = el('div', 'pity', parent);
   const fill = Math.min(1, misses / pity.start);
   bar.innerHTML = `<span>천장 ${misses}/${pity.start}${misses >= pity.start ? ' — <b style="color:#ffd84a">잭팟 확률 상승 중</b>' : ''}</span><div class="pity-bar"><div style="width:${fill * 100}%"></div></div>`;
   if (kind === 'sealedChest') {
     const jb = el('div', 'hint', parent);
-    jb.textContent = '잭팟 내용: 유니크 45% · 상급 룬 30% · 심층 결정 다발 25%';
+    jb.textContent = '잭팟 내용: 유니크 45% · 상급 석판 30% · 심연 파편 다발 25%';
   }
 }
 function afterGamble(res: GambleResult, ctx: HideoutCtx, title: string) {
@@ -194,8 +197,8 @@ export function renderGamble(body: HTMLElement, ctx: HideoutCtx) {
   const page = el('div', 'gamble-page', body);
   if (gambleTab === 'sealedChest') {
     const chests = p().stash.items().filter((x): x is ConsumableItem => x.kind === 'consumable' && x.cid === 'sealed_chest');
-    el('div', 'hx-sub', page, '판 중에 주운 봉인 상자를 골드를 내고 연다. 상자는 가방 2×2 — 죽으면 잃는다 (안전 주머니에 넣으면 지킨다).');
-    if (!chests.length) el('div', 'hint', page, '창고에 봉인 상자가 없다.');
+    el('div', 'hx-sub', page, '판 중에 주운 봉인된 석관을 골드를 내고 연다. 석관은 가방 2×2 — 죽으면 잃는다 (안전 주머니에 넣으면 지킨다).');
+    if (!chests.length) el('div', 'hint', page, '창고에 봉인된 석관이 없다.');
     for (const c of chests.slice(0, 4)) {
       const row = el('div', 'hx-row', page);
       itemChip(row, c);
@@ -204,12 +207,12 @@ export function renderGamble(body: HTMLElement, ctx: HideoutCtx) {
         const r = openChest(p(), c, rng);
         if (!r.ok) { toast(r.reason); return; }
         p().stash.remove(c.uid);
-        afterGamble(r, ctx, '봉인 상자');
+        afterGamble(r, ctx, '봉인된 석관');
       });
     }
     oddsTable(page, 'sealedChest', chests[0]?.tier ?? 1);
   } else if (gambleTab === 'gambler') {
-    el('div', 'hx-sub', page, '부위·무기 종류를 골라 미감정 장비를 산다. 가격은 부위와 최고 깊이 기록에 따라 오른다.');
+    el('div', 'hx-sub', page, '부위·무기 종류를 골라 미감정 장비를 산다. 가격은 부위와 최고 도달 층 기록에 따라 오른다.');
     const grid = el('div', 'gambler-grid', page);
     const picks: [string, GamblerPick][] = [
       ...(Object.keys(WEAPON_TYPES) as WeaponType[]).map((w) => [WEAPON_TYPES[w].name, { weaponType: w }] as [string, GamblerPick]),
@@ -220,12 +223,12 @@ export function renderGamble(body: HTMLElement, ctx: HideoutCtx) {
       btn(grid, `${name}<br><span class="hint">${price} 골드</span>`, p().gold < price ? '골드 부족' : null, () => {
         const r = gamble(p(), pick, rng);
         if (!r.ok) { toast(r.reason); return; }
-        afterGamble(r, ctx, '도박상');
+        afterGamble(r, ctx, '암시장 상인');
       });
     }
     oddsTable(page, 'gambler');
   } else if (gambleTab === 'runeDice') {
-    el('div', 'hx-sub', page, '같은 등급 룬 3개를 걸고 굴린다. 결과 = 셋 중 가장 높은 순번 + 점프 (최대 24번).');
+    el('div', 'hx-sub', page, '같은 등급 석판 3개를 걸고 굴린다. 결과 = 셋 중 가장 높은 순번 + 점프 (최대 24번).');
     const tiers = el('div', 'hx-row', page);
     for (const t of ['lesser', 'middle', 'greater'] as RuneTier[]) btn(tiers, { lesser: '하급', middle: '중급', greater: '상급' }[t], null, () => { diceTier = t; diceTray = []; ctx.rerender(); }).classList.toggle('on', diceTier === t);
     const store = el('div', 'rune-store small', page);
@@ -235,30 +238,30 @@ export function renderGamble(body: HTMLElement, ctx: HideoutCtx) {
       cell.onclick = () => { if (have > 0 && diceTray.length < 3) { diceTray.push(r.id); playSfx('ui'); ctx.rerender(); } };
     }
     const tray = el('div', 'hx-row', page);
-    el('span', '', tray, `걸 룬: ${diceTray.map((x) => `${getRune(x).glyph} ${getRune(x).name}`).join(', ') || '없음'} (${diceTray.length}/3)`);
+    el('span', '', tray, `걸 석판: ${diceTray.map((x) => `${getRune(x).glyph} ${getRune(x).name}`).join(', ') || '없음'} (${diceTray.length}/3)`);
     btn(tray, '비우기', null, () => { diceTray = []; ctx.rerender(); });
-    btn(tray, '굴리기', diceTray.length === 3 ? null : '룬 3개를 고르세요', () => {
+    btn(tray, '굴리기', diceTray.length === 3 ? null : '석판 3개를 고르세요', () => {
       const r = rollRuneDice(p(), diceTray, rng);
       diceTray = [];
       if (!r.ok) { toast(r.reason); return; }
-      afterGamble(r, ctx, '룬 주사위');
+      afterGamble(r, ctx, '석판 맞추기');
     });
     oddsTable(page, 'runeDice');
   } else {
-    el('div', 'hx-sub', page, '가진 장비 하나를 타락시킨다. <b style="color:#ff6060">20% 확률로 파괴</b>. 타락한 장비는 대장간·재타락 불가. (창고·반입 장비에서 클릭해 선택)');
+    el('div', 'hx-sub', page, '가진 장비 하나를 저주를 새긴다. <b style="color:#ff6060">20% 확률로 파괴</b>. 저주받은 장비는 대장간·재각인 불가. (창고·반입 장비에서 클릭해 선택)');
     const it = ctx.selected();
     const row = el('div', 'hx-row', page);
     if (!it) el('div', 'hint', row, '선택한 장비 없음');
     else {
       itemChip(row, it);
       const why = canCorrupt(it);
-      btn(row, '타락시키기', why, () => {
+      btn(row, '저주 각인하기', why, () => {
         const r = corrupt(p(), it, rng);
         if (!r.ok) { toast(r.reason); return; }
         if (r.destroyed) { removeOwned(it); ctx.select(null); }
         persist();
-        if (r.jackpot) jackpotFx('타락 잭팟!', r.text);
-        else { playSfx(r.destroyed ? 'monsterDie' : 'runeword'); toast(`타락: ${r.text}`, 3000); }
+        if (r.jackpot) jackpotFx('저주 각인 잭팟!', r.text);
+        else { playSfx(r.destroyed ? 'monsterDie' : 'runeword'); toast(`저주 각인: ${r.text}`, 3000); }
         ctx.rerender();
       });
     }
@@ -266,38 +269,88 @@ export function renderGamble(body: HTMLElement, ctx: HideoutCtx) {
   }
 }
 
-// ================= 전시실 =================
-export function renderGallery(body: HTMLElement, ctx: HideoutCtx) {
-  el('div', 'hx-sub', body, `장비 ${HIDEOUT.gallery.slots}점 진열 (진열 중엔 반입 불가). 창고·반입 장비에서 클릭해 선택 후 진열.`);
-  const slots = el('div', 'gallery', body);
-  for (let i = 0; i < HIDEOUT.gallery.slots; i++) {
-    const it = p().gallery[i];
-    const s = el('div', `gal-slot ${it ? 'full' : ''}`, slots);
-    if (!it) { el('div', 'hint', s, '빈 진열대'); continue; }
-    const img = el('img', '', s); img.src = iconUrlCached(it);
-    el('div', 'gal-name', s, escapeHtml(itemDisplayName(it))).style.color = RARITY_CSS[itemColorKey(it)];
-    tip(s, it);
-    btn(s, '돌려받기', null, () => { if (unexhibit(p(), i)) { persist(); ctx.rerender(); } else toast('창고에 공간이 없습니다'); });
+// ================= 감정사 (진품 감정) =================
+export function renderAppraiser(body: HTMLElement, ctx: HideoutCtx) {
+  goldLine(body);
+  el('div', 'hx-sub', body, '판 중에 주운 <b>미확인 유물</b>을 단계별로 감정한다. 단계마다 <b>암시장에 지금 팔기</b>가 가능하다 — 매입가는 지금까지 드러난 정보로 정해진다.');
+  const relics = p().stash.items().filter((x): x is ConsumableItem => x.kind === 'consumable' && x.cid === 'relic');
+  if (!relics.length) el('div', 'hint', body, '창고에 미확인 유물이 없다. 유물은 깊은 층일수록 자주, 좋은 것이 나온다. 죽으면 잃는다 — 안전 주머니에 넣으면 지킨다.');
+  for (const it of relics.slice(0, 5)) {
+    const card = el('div', 'hx-card', body);
+    const rv = revealed(it);
+    const row0 = el('div', 'hx-row', card); itemChip(row0, it);
+    const steps = ['연대 측정', '세부 감정', '최종 감정'];
+    el('div', 'relic-steps', card, steps.map((t, k) => `<span class="${rv.stage > k ? 'done' : rv.stage === k ? 'now' : ''}">${k + 1}. ${t}</span>`).join(' → '));
+    if (rv.gradeOdds && rv.stage < 2) {
+      const bars = el('div', 'relic-bars', card);
+      for (const [g, v] of Object.entries(rv.gradeOdds)) bars.innerHTML += `<div><span>${RELIC.gradeNames[g as keyof typeof RELIC.gradeNames]}</span><div class="rb"><div style="width:${v * 100}%"></div></div><b>${Math.round(v * 100)}%</b></div>`;
+    }
+    if (rv.authenticChance !== null && rv.stage < 3) el('div', 'relic-auth', card, `진품일 확률 <b>${Math.round(rv.authenticChance * 100)}%</b>`);
+    const row = el('div', 'hx-row', card);
+    const cost = nextStageCost(it);
+    if (cost !== null) btn(row, `${steps[rv.stage]} — ${cost} 골드`, p().gold < cost ? '골드 부족' : null, () => {
+      const r = appraiseRelic(p(), it, rng);
+      if (!r.ok) { toast(r.reason); return; }
+      persist();
+      if (r.jackpot) jackpotFx('전설 유물!', typeof r.reward === 'string' ? `${getRune(r.reward).name} 석판` : r.reward && 'name' in r.reward ? (r.reward as EquipItem).name : '');
+      else { playSfx(finalAuthentic(it) ? 'dropRare' : 'ui'); toast(r.text, 2600); }
+      ctx.rerender();
+    });
+    btn(row, `암시장에 팔기 ${blackMarketPrice(it)} 골드`, null, () => {
+      p().stash.remove(it.uid); const g = sellRelic(p(), it); persist(); playSfx('gold'); toast(`암시장 매각 +${g} 골드`); ctx.rerender();
+    });
+    if (finalAuthentic(it)) btn(row, `박물관에 기증 (명성 +${donationFame(it)})`, null, () => {
+      p().stash.remove(it.uid); const d = donate(p(), it, itemDisplayName(it)); persist(); playSfx('runeword');
+      toast(`기증 완료 — 명성 +${d.fame}${d.tierUp ? ` · 박물관이 「${MUSEUM.tierNames[museumTier(p())]}」(으)로 성장했다!` : ''}`, 3200); ctx.rerender();
+    });
   }
+  el('div', 'town-sec', body, '감정 확률 <span class="hint">(모두 공개)</span>');
+  const t = el('div', 'odds', body);
+  for (const [g, a] of Object.entries(RELIC.authenticByGrade)) el('div', 'odds-row', t, `<span>${RELIC.gradeNames[g as keyof typeof RELIC.gradeNames]}: 진품 · 진품 중 전설</span><b>${Math.round(a * 100)}% · ${Math.round(RELIC.jackpotIfAuthentic[g as keyof typeof RELIC.jackpotIfAuthentic] * 100)}%</b>`);
+  el('div', 'pity', body, `천장 ${p().pity.relic ?? 0}/${RELIC.pity.start} — 진품이 연속으로 전설이 아니면 전설 확률이 오른다`);
+}
+
+// ================= 박물관 =================
+export function renderMuseum(body: HTMLElement, ctx: HideoutCtx) {
+  const tier = museumTier(p()); const next = MUSEUM.tiers[tier + 1];
+  el('div', 'museum-fame', body, `명성 <b>${p().museum.fame}</b> · 「${MUSEUM.tierNames[tier]}」${next ? ` <span class="hint">다음 단계 ${next}</span>` : ''}`);
+  el('div', 'hx-sub', body, `현재 효과: 후원 재단 의뢰 골드 ×${museumEffect(p(), 'questRewardMul')} · 보급관 재고 +${museumEffect(p(), 'vendorDepthBonus')}층 · 전시 ${museumEffect(p(), 'displaySlots')}칸 <span class="hint">(능력치는 오르지 않는다)</span>`);
   const sel = ctx.selected();
+  const row = el('div', 'hx-row', body);
   if (sel) {
-    const row = el('div', 'hx-row', body);
     itemChip(row, sel);
-    btn(row, '진열하기', p().gallery.length >= HIDEOUT.gallery.slots ? '진열대가 가득 찼습니다' : null, () => {
+    btn(row, `기증 (명성 +${donationFame(sel)}) — 돌려받을 수 없다`, canDonate(sel), () => {
+      if (!removeOwned(sel)) return;
+      const d = donate(p(), sel, itemDisplayName(sel)); ctx.select(null); persist(); playSfx('runeword');
+      toast(`기증 완료 — 명성 +${d.fame}${d.tierUp ? ' · 박물관 단계 상승!' : ''}`, 3000); ctx.rerender();
+    });
+    btn(row, '전시하기 (돌려받기 가능)', p().gallery.length >= museumEffect(p(), 'displaySlots') ? '전시 칸이 가득 찼습니다' : null, () => {
       if (!removeOwned(sel)) return;
       if (!exhibit(p(), sel)) { p().stash.add(sel); return; }
       ctx.select(null); persist(); playSfx('ui'); ctx.rerender();
     });
+  } else el('div', 'hint', row, '창고·반입 장비에서 장비를 클릭해 선택하면 기증하거나 전시할 수 있다. 진품 유물은 감정사에서 기증한다.');
+  el('div', 'town-sec', body, `전시 <span class="hint">(${p().gallery.length}/${museumEffect(p(), 'displaySlots')} — 전시 중엔 반입 불가)</span>`);
+  const slots = el('div', 'gallery', body);
+  p().gallery.forEach((it, i) => {
+    const s2 = el('div', 'gal-slot full', slots);
+    const img = el('img', '', s2); img.src = iconUrlCached(it);
+    el('div', 'gal-name', s2, escapeHtml(itemDisplayName(it))).style.color = RARITY_CSS[itemColorKey(it)];
+    tip(s2, it);
+    btn(s2, '돌려받기', null, () => { if (unexhibit(p(), i)) { persist(); ctx.rerender(); } else toast('창고에 공간이 없습니다'); });
+  });
+  if (p().museum.donations.length) {
+    el('div', 'town-sec', body, `기증품 <span class="hint">(${p().museum.donations.length}점)</span>`);
+    const log = el('div', 'jp-log', body);
+    for (const d of p().museum.donations.slice(0, 8)) el('div', 'jp-row don', log, `${escapeHtml(d.name)} <span class="hint">명성 +${d.fame}</span>`);
   }
-  el('div', 'town-sec', body, '기록판');
+  el('div', 'town-sec', body, '원정 기록');
   const r = p().records; const st = p().stats;
   const board = el('div', 'stats-box', body);
   board.innerHTML = [
-    ['최고 깊이', st.maxDepth], ['최고 가치 탈출', `${r.bestExtractValue} 골드`], ['보스 처치', st.bossKills], ['탈출 / 사망', `${st.extracts} / ${st.deaths}`],
+    ['최고 도달 층', `지하 ${st.maxDepth}층`], ['최고 가치 탈출', `${r.bestExtractValue} 골드`], ['대제사장 처치', st.bossKills], ['탈출 / 사망', `${st.extracts} / ${st.deaths}`],
   ].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
-  el('div', 'town-sec', body, `잭팟 기록 <span class="hint">(최근 ${HIDEOUT.gallery.jackpotLog}개)</span>`);
   const log = el('div', 'jp-log', body);
-  if (!r.jackpots.length) el('div', 'hint', log, '아직 잭팟이 없다.');
+  if (!r.jackpots.length) el('div', 'hint', log, '아직 잭팟 기록이 없다.');
   for (const j of r.jackpots) el('div', 'jp-row', log, `★ ${escapeHtml(j.text)} <span class="hint">${new Date(j.at).toLocaleDateString()}</span>`);
-  void getBase;
 }
