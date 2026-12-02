@@ -78,3 +78,61 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .banner .small { font-size: 15px; color: #f0e0b0; text-shadow: 0 0 4px #000; margin-top: 6px; }
 .toast { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); font-size: 15px; color: #f0e0b0; text-shadow: 0 0 4px #000, 0 0 4px #000;
   pointer-events: none; text-align: center; }
+
+/* ---------- 인벤토리 ---------- */
+.inv-panel { top: 36px; width: 760px; }
+.inv-body { display: flex; gap: 18px; justify-content: center; }
+.inv-left { width: 300px; }
+.equip-box { position: relative; width: 300px; height: 280px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(90,70,40,.25), transparent 70%); }
+.equip-slot { position: absolute; border: 1px solid #5a4a32; background: rgba(0,0,0,.55); }
+.equip-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #5f5444; font-size: 12px; }
+.inv-right { display: flex; flex-direction: column; gap: 8px; }
+.inv-grid { position: relative; background-color: rgba(0,0,0,.5);
+  background-image: linear-gradient(#2a2418 1px, transparent 1px), linear-gradient(90deg, #2a2418 1px, transparent 1px);
+  background-size: 34px 34px; border: 1px solid #5a4a32; }
+.inv-item { position: absolute; cursor: grab; background: rgba(40,40,60,.25); border: 1px solid rgba(255,255,255,.05); }
+.inv-item:hover { background: rgba(120,110,160,.28); border-color: var(--rc); }
+.inv-item.magic { background: rgba(60,80,180,.22); }
+.inv-item.rare { background: rgba(160,140,30,.2); }
+.inv-item.unique { background: rgba(170,90,20,.25); }
+.inv-item.runeword { background: rgba(170,140,40,.28); box-shadow: inset 0 0 10px rgba(212,175,55,.5); }
+.inv-item.rune { background: rgba(170,80,10,.2); }
+.inv-item.socket { background: rgba(120,120,120,.18); }
+.inv-item img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.inv-item.dragging { opacity: .25; }
+.socks { position: absolute; left: 0; right: 0; bottom: 2px; display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; pointer-events: none; }
+.sock { width: 8px; height: 8px; border-radius: 50%; border: 1px solid #999; background: rgba(0,0,0,.7); }
+.sock.full { background: #ff8c1a; border-color: #ffcc80; box-shadow: 0 0 4px #ff8c1a; }
+.inv-highlight { position: absolute; display: none; pointer-events: none; }
+.inv-highlight.ok { background: rgba(60,200,80,.25); outline: 1px solid #5c5; }
+.inv-highlight.bad { background: rgba(220,50,50,.25); outline: 1px solid #c44; }
+.drag-ghost { position: absolute; pointer-events: none; opacity: .9; z-index: 50; filter: drop-shadow(0 4px 6px #000); }
+.stats-box { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; font-size: 12px; padding: 8px; background: rgba(0,0,0,.4); border: 1px solid #3a3022; }
+
+.stats-box div { display: flex; justify-content: space-between; }
+.stats-box span { color: var(--muted); }
+.stats-box b { font-weight: normal; color: #f0e6cc; }
+
+/* ---------- 툴팁 ---------- */
+.tooltip { position: absolute; z-index: 60; min-width: 220px; max-width: 320px; padding: 10px 12px; background: rgba(8,6,10,.96);
+  border: 1px solid #6a5a40; box-shadow: 0 6px 24px rgba(0,0,0,.9); text-align: center; font-size: 13px; line-height: 1.45; pointer-events: none; }
+.tt-name { font-size: 16px; font-weight: bold; }
+.tt-sub { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.tt-base { color: #e8e0cc; }
+.tt-mod { color: var(--magic); }
+.tt-mod.unique { color: var(--unique); }
+.tt-mod.rune { color: #ffb050; font-size: 12px; }
+.tt-mod.rw { color: var(--runeword); }
+.tt-rw { color: var(--runeword); margin-top: 4px; }
+.tt-sec { color: var(--muted); font-size: 11px; margin-top: 5px; }
+.tt-flavor { color: #c08a50; font-style: italic; font-size: 12px; margin-top: 4px; }
+.tt-socks { display: flex; gap: 4px; justify-content: center; margin: 5px 0; }
+.tt-sock { width: 20px; height: 20px; border-radius: 50%; border: 1px solid #888; background: #111; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.tt-sock.full { border-color: #ff8c1a; color: #ffb050; box-shadow: 0 0 5px #ff8c1a; font-family: 'Segoe UI Historic', 'Segoe UI Symbol', serif; }
+.tt-cmp-title { margin-top: 8px; padding-top: 6px; border-top: 1px solid #3a3022; color: var(--muted); font-size: 11px; }
+.tt-cmp { font-size: 12px; }
+.tt-cmp.up { color: #5fdc5f; }
+.tt-cmp.down { color: #ff5a5a; }
+.tt-cmp-val { color: #8a8270; }
+.tt-hint { color: #8a8270; font-size: 11px; margin-top: 6px; }

@@ -19,6 +19,9 @@ export class PlayerController {
   /** 아이템 줍기 등 외부에서 지정하는 이동 목표 */
   onArrive: (() => void) | null = null;
   inputBlocked = () => false;
+  /** 클릭을 먼저 가로챌 처리기 (바닥 아이템 줍기 등). true면 처리됨 */
+  clickInterceptor: ((wx: number, wy: number) => boolean) | null = null;
+  pointerWorld: Vec = { x: 0, y: 0 };
 
   constructor(private scene: Phaser.Scene, private w: World) {
     const input = scene.input;
@@ -39,6 +42,7 @@ export class PlayerController {
   private updatePointer() {
     const ptr = this.scene.input.activePointer;
     const wp = ptr.positionToCamera(this.scene.cameras.main) as Phaser.Math.Vector2;
+    this.pointerWorld = { x: wp.x, y: wp.y };
     this.pointerTile = screenToTile(wp.x, wp.y);
     this.hovered = this.w.monsterAtScreen(wp.x, wp.y);
   }
@@ -47,6 +51,7 @@ export class PlayerController {
   private click() {
     if (this.p.dead) return;
     this.onArrive = null;
+    if (!this.hovered && this.clickInterceptor?.(this.pointerWorld.x, this.pointerWorld.y)) { this.pointerDown = false; return; }
     if (this.hovered) { this.p.pending = { kind: 'basic', target: this.hovered }; this.p.path = []; }
     else { this.p.pending = null; this.moveTo(this.pointerTile); }
   }

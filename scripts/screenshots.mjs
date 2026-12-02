@@ -81,7 +81,7 @@ try {
     await ev(() => window.__debug.fillInventory());
     await page.keyboard.press('i'); await sleep(300);
     await shot('m2-inventory');
-    const box = await page.locator('.inv-item').first().boundingBox();
+    const box = await page.locator('.inv-grid .inv-item').first().boundingBox();
     if (box) { await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await sleep(250); await shot('m2-compare-tooltip'); }
   }
   if (which === 'm3' || which === 'all') {
