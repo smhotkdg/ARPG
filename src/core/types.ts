@@ -31,7 +31,7 @@ export interface BaseItemDef {
 export interface AffixDef {
   id: string; type: 'prefix' | 'suffix'; name: string; stat: StatKey; min: number; max: number; slots?: Slot[];
 }
-export interface UniqueDef { id: string; name: string; base: string; effects: Effect[]; flavor: string }
+export interface UniqueDef { id: string; name: string; base: string; effects: Effect[]; flavor: string; minDepth?: number }
 
 export type Behavior = 'melee' | 'ranged' | 'swarm' | 'flee' | 'boss';
 export interface MonsterDef {

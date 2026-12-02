@@ -192,7 +192,7 @@
   "scaling": {
     "perMapHpMul": 0.25,
     "perMapDamageMul": 0.12,
-    "empoweredMul": 0.4
+    "_comment": "맵 순서(묘지 1~3, 보스방)별 배율. 깊이 배율은 depths.json."
   },
   "spawns": {
     "field": {

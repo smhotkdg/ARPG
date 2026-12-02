@@ -1,39 +1,126 @@
-// 계정 영구 저장: 룬 창고, 룬워드 도감, 고문서 조각 힌트 진행도 (localStorage)
-import { RUNEWORDS, getRune, runeByOrder } from './data';
+// 계정 영구 저장 (localStorage). v2: 타르코프식 탈출 구조 — 창고(장비 그리드)·은행 골드·안전 주머니·반입 장비.
+// 룬 창고 · 룬워드 도감 · 고문서 힌트 진행도도 여기에 있다.
+import { ECONOMY, RUNEWORDS, getRune, runeByOrder } from './data';
+import { Inventory, gridFromData, gridToData, type GridData } from './inventory';
+import { deserializeItem, runeImplemented, serializeItem, type StoredItem } from './items';
+import type { Equipment, EquipItem, Item, Slot } from './types';
+import { SLOTS } from './types';
 
-export const SAVE_KEY = 'rune-arpg/save/v1';
+export const SAVE_KEY = 'rune-arpg/save/v2';
+export const SAVE_KEY_V1 = 'rune-arpg/save/v1';
 
+/** action: WASD 이동 + 마우스 조준 공격 / classic: 클릭 이동·클릭 공격(디아블로식) */
+export type ControlMode = 'action' | 'classic';
+
+export interface ProfileStats { runs: number; bossKills: number; deaths: number; maxDepth: number; extracts: number }
+
+/** 런타임 프로필 (아이템은 Inventory/Equipment 객체로 들고 있고, 저장할 때만 직렬화) */
 export interface Profile {
-  version: 1;
+  version: 2;
   runeStorage: Record<string, number>;   // 룬 id → 개수
   codex: string[];                        // 발견한 룬워드 id
   hints: Record<string, number>;          // 룬워드 id → 힌트 단계(0~3)
   fragments: number;                      // 누적 고문서 조각
-  pouch: string[];                        // 다음 출발 때 가져갈 룬 (최대 3, 창고에서 빠진 상태)
-  stats: { runs: number; bossKills: number; deaths: number };
+  pouch: string[];                        // 룬 주머니: 다음 출발 때 가져갈 룬 (창고에서 빠진 상태, 죽으면 잃음)
+  gold: number;                           // 은행 골드
+  stash: Inventory;                       // 장비 창고 그리드
+  safePouch: Inventory;                   // 안전 주머니 (출발 시 비어 있어야 함, 크기 정보 보관)
+  loadout: Equipment;                     // 다음 출발 때 장착하고 나갈 장비
+  stats: ProfileStats;
   settings: { controlMode: ControlMode };
 }
-/** action: WASD 이동 + 마우스 조준 공격 / classic: 클릭 이동·클릭 공격(디아블로식) */
-export type ControlMode = 'action' | 'classic';
+
+/** 저장 형식 (JSON) */
+interface SavedProfile {
+  version: 2;
+  runeStorage: Record<string, number>; codex: string[]; hints: Record<string, number>; fragments: number;
+  pouch: string[]; gold: number;
+  stash: GridData; safePouch: GridData; loadout: Partial<Record<Slot, StoredItem | null>>;
+  stats: Partial<ProfileStats>; settings: Partial<Profile['settings']>;
+}
+
+export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null });
 
 export function defaultProfile(): Profile {
-  return { version: 1, runeStorage: {}, codex: [], hints: {}, fragments: 0, pouch: [], stats: { runs: 0, bossKills: 0, deaths: 0 }, settings: { controlMode: 'action' } };
+  return {
+    version: 2, runeStorage: {}, codex: [], hints: {}, fragments: 0, pouch: [], gold: 0,
+    stash: new Inventory(ECONOMY.stash.cols, ECONOMY.stash.rows),
+    safePouch: new Inventory(ECONOMY.safePouch.cols, ECONOMY.safePouch.rows),
+    loadout: emptyEquipment(),
+    stats: { runs: 0, bossKills: 0, deaths: 0, maxDepth: 0, extracts: 0 },
+    settings: { controlMode: 'action' },
+  };
 }
 
 type KV = Pick<Storage, 'getItem' | 'setItem'>;
 const storage = (): KV | null => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 
+export function toSaved(p: Profile): SavedProfile {
+  const loadout: SavedProfile['loadout'] = {};
+  for (const s of SLOTS) loadout[s] = p.loadout[s] ? serializeItem(p.loadout[s]!) : null;
+  return {
+    version: 2, runeStorage: p.runeStorage, codex: p.codex, hints: p.hints, fragments: p.fragments, pouch: p.pouch, gold: p.gold,
+    stash: gridToData(p.stash), safePouch: gridToData(p.safePouch), loadout, stats: p.stats, settings: p.settings,
+  };
+}
+
+export function fromSaved(s: Partial<SavedProfile>): Profile {
+  const d = defaultProfile();
+  const stash = gridFromData(s.stash, ECONOMY.stash.cols, ECONOMY.stash.rows);
+  const safe = gridFromData(s.safePouch, ECONOMY.safePouch.cols, ECONOMY.safePouch.rows);
+  const p: Profile = {
+    ...d,
+    runeStorage: { ...(s.runeStorage ?? {}) }, codex: [...(s.codex ?? [])], hints: { ...(s.hints ?? {}) },
+    fragments: s.fragments ?? 0, pouch: [...(s.pouch ?? [])], gold: s.gold ?? 0,
+    stash: stash.inv, safePouch: safe.inv, loadout: emptyEquipment(),
+    stats: { ...d.stats, ...(s.stats ?? {}) }, settings: { ...d.settings, ...(s.settings ?? {}) },
+  };
+  for (const slot of SLOTS) {
+    const it = s.loadout?.[slot];
+    if (it) p.loadout[slot] = deserializeItem(it) as EquipItem;
+  }
+  // 저장된 자리에 못 놓은 아이템은 창고 빈자리에 다시 넣는다 (창고를 줄이지 않는 한 생기지 않음)
+  for (const it of [...stash.overflow, ...safe.overflow]) storeItem(p, it);
+  return p;
+}
+
+/**
+ * v1 → v2 마이그레이션.
+ * 룬 창고·도감·힌트·조각·통계·설정은 유지하고, 룬 주머니의 룬은 창고로 되돌린다.
+ */
+export function migrateV1(v1: Record<string, unknown>): Profile {
+  const p = defaultProfile();
+  p.runeStorage = { ...((v1.runeStorage as Record<string, number>) ?? {}) };
+  for (const r of (v1.pouch as string[]) ?? []) p.runeStorage[r] = (p.runeStorage[r] ?? 0) + 1;
+  p.codex = [...((v1.codex as string[]) ?? [])];
+  p.hints = { ...((v1.hints as Record<string, number>) ?? {}) };
+  p.fragments = (v1.fragments as number) ?? 0;
+  p.stats = { ...p.stats, ...((v1.stats as Partial<ProfileStats>) ?? {}) };
+  p.settings = { ...p.settings, ...((v1.settings as Partial<Profile['settings']>) ?? {}) };
+  return p;
+}
+
 export function loadProfile(kv: KV | null = storage()): Profile {
   try {
     const raw = kv?.getItem(SAVE_KEY);
-    if (!raw) return defaultProfile();
-    const p = JSON.parse(raw) as Partial<Profile>;
-    const d = defaultProfile();
-    return { ...d, ...p, stats: { ...d.stats, ...(p.stats ?? {}) }, settings: { ...d.settings, ...(p.settings ?? {}) }, version: 1 };
+    if (raw) return fromSaved(JSON.parse(raw) as Partial<SavedProfile>);
+    const old = kv?.getItem(SAVE_KEY_V1);
+    if (old) {
+      const p = migrateV1(JSON.parse(old) as Record<string, unknown>);
+      saveProfile(p, kv);
+      return p;
+    }
+    return defaultProfile();
   } catch { return defaultProfile(); }
 }
 export function saveProfile(p: Profile, kv: KV | null = storage()) {
-  try { kv?.setItem(SAVE_KEY, JSON.stringify(p)); } catch { /* 저장 불가 환경 무시 */ }
+  try { kv?.setItem(SAVE_KEY, JSON.stringify(toSaved(p))); } catch { /* 저장 불가 환경 무시 */ }
+}
+
+/** 아이템을 계정에 보관: 룬은 룬 창고, 장비는 창고 그리드. 창고가 가득 차면 false */
+export function storeItem(p: Profile, item: Item): boolean {
+  if (item.kind === 'rune') { addRunes(p, [item.runeId]); return true; }
+  return p.stash.add(item);
 }
 
 // ---------- 도감 / 힌트 ----------
@@ -70,9 +157,9 @@ export function takeRune(p: Profile, runeId: string): boolean {
   if (p.runeStorage[runeId] === 0) delete p.runeStorage[runeId];
   return true;
 }
-export const POUCH_SIZE = 3;
+export const pouchSize = (_p?: Profile) => ECONOMY.runePouch;
 export function putInPouch(p: Profile, runeId: string): boolean {
-  if (p.pouch.length >= POUCH_SIZE || !takeRune(p, runeId)) return false;
+  if (p.pouch.length >= pouchSize(p) || !takeRune(p, runeId)) return false;
   p.pouch.push(runeId);
   return true;
 }
@@ -81,10 +168,10 @@ export function removeFromPouch(p: Profile, index: number) {
   if (r) addRunes(p, [r]);
 }
 export const SYNTH_COST = 3;
-/** 같은 룬 3개 → 다음 순번 룬 1개. 결과 룬이 프로토타입에 없으면 불가. */
+/** 같은 룬 3개 → 다음 순번 룬 1개. 결과 룬의 효과가 아직 없으면 불가. */
 export function synthTarget(runeId: string) {
   const next = runeByOrder(getRune(runeId).order + 1);
-  return next && next.inPrototype ? next : null;
+  return next && runeImplemented(next.id) ? next : null;
 }
 export function synthesize(p: Profile, runeId: string): string | null {
   const next = synthTarget(runeId);

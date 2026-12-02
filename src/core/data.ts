@@ -7,8 +7,10 @@ import uniquesJson from '../data/uniques.json';
 import monstersJson from '../data/monsters.json';
 import skillsJson from '../data/skills.json';
 import droptablesJson from '../data/droptables.json';
+import depthsJson from '../data/depths.json';
+import economyJson from '../data/economy.json';
 import type {
-  AffixDef, BaseItemDef, ElitePrefixDef, MonsterDef, RuneDef, RunewordDef, SkillDef, UniqueDef, DropCategory, Rarity,
+  AffixDef, BaseItemDef, ElitePrefixDef, MonsterDef, RuneDef, RunewordDef, SkillDef, UniqueDef, DropCategory, Rarity, RuneTier,
 } from './types';
 
 export const RUNES = runesJson.runes as unknown as RuneDef[];
@@ -37,8 +39,6 @@ export interface DropCategoryDef {
   fragmentChance: number; healthGlobeChance?: number; guaranteedRunes?: string[]; extraLesserRunes?: number; minRarity?: Rarity;
 }
 export const DROPTABLES = droptablesJson as unknown as {
-  rarity: Record<Rarity, number>;
-  rarityEmpowered: Record<Rarity, number>;
   socket: { chance: number; min: number };
   affixCount: { magic: [number, number]; rare: [number, number] };
   categories: Record<DropCategory, DropCategoryDef>;
@@ -65,4 +65,26 @@ export const getBase = (id: string) => must(baseMap, id, 'base item');
 export const getUnique = (id: string) => must(uniqueMap, id, 'unique');
 export const getMonster = (id: string) => must(monsterMap, id, 'monster');
 export const getSkill = (id: string) => must(skillMap, id, 'skill');
+export interface DepthDef {
+  depth: number; rarity: Record<Rarity, number>; maxSockets: number;
+  runeTierWeights: Partial<Record<RuneTier, number>>; healthGlobeMul: number; fragmentMul: number;
+  uniqueMinDepth?: number; unlockText: string;
+}
+export interface DepthConfig extends DepthDef { depth: number; monsterMul: number }
+const DEPTHS = depthsJson.depths as unknown as DepthDef[];
+/** 깊이(1부터) 설정. 표의 마지막 항목은 더 깊은 곳에도 적용되고, 몬스터 배율은 공식으로 계속 증가 */
+export function getDepth(depth: number): DepthConfig {
+  const d = Math.max(1, Math.floor(depth));
+  const row = DEPTHS[Math.min(d, DEPTHS.length) - 1];
+  return { ...row, depth: d, monsterMul: depthsJson.monsterMulBase + depthsJson.monsterMulPerDepth * (d - 1) };
+}
+
+export const ECONOMY = economyJson as unknown as {
+  stash: { cols: number; rows: number };
+  safePouch: { cols: number; rows: number };
+  runePouch: number;
+  basicKit: string[];
+  itemValue: { rarity: Record<Rarity, number>; perSocket: number; runewordBonus: number; runeBase: number; runeGrowth: number };
+};
+
 export const runeByOrder = (order: number) => RUNES.find((r) => r.order === order);

@@ -1,17 +1,5 @@
 {
-  "_comment": "등급 확률(%), 소켓 확률, 룬 확률. category: normal|swarm|elite|goblin|boss. magicFind는 마법 이상 가중치에 (1+MF/100) 배. healthGlobeChance: 체력 구슬 드랍 확률(밟으면 최대 체력 healthGlobe.healPct% 회복).",
-  "rarity": {
-    "normal": 68,
-    "magic": 24,
-    "rare": 6.5,
-    "unique": 1.5
-  },
-  "rarityEmpowered": {
-    "normal": 56,
-    "magic": 31,
-    "rare": 10,
-    "unique": 3
-  },
+  "_comment": "소켓 확률, 룬 확률, 카테고리별 드랍. 등급 확률·소켓 상한·룬 등급은 depths.json(깊이별). magicFind는 마법 이상 가중치에 (1+MF/100) 배. runeWeights: 같은 등급 안에서의 룬 가중치(없으면 1). healthGlobeChance: 체력 구슬 드랍 확률(밟으면 최대 체력 healthGlobe.healPct% 회복).",
   "socket": {
     "chance": 0.15,
     "min": 2
@@ -101,7 +89,23 @@
     "raidho": 12,
     "kenaz": 11,
     "gebo": 10,
-    "wunjo": 9
+    "wunjo": 9,
+    "hagalaz": 10,
+    "naudiz": 9,
+    "isa": 8,
+    "jera": 8,
+    "eihwaz": 7,
+    "perthro": 6,
+    "algiz": 6,
+    "sowilo": 5,
+    "tiwaz": 5,
+    "berkano": 5,
+    "ehwaz": 4,
+    "mannaz": 4,
+    "laguz": 4,
+    "ingwaz": 3,
+    "dagaz": 3,
+    "othala": 2
   },
   "healthGlobe": {
     "healPct": 30

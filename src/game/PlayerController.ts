@@ -35,6 +35,8 @@ export class PlayerController {
   /** 클릭을 먼저 가로챌 처리기 (바닥 아이템 줍기 등). true면 처리됨 */
   clickInterceptor: ((wx: number, wy: number) => boolean) | null = null;
   pointerWorld: Vec = { x: 0, y: 0 };
+  /** 스킬 키를 먼저 가로챌 처리기 (봉인된 탈출구의 E 등). true면 처리됨 */
+  keyInterceptor: ((key: string) => boolean) | null = null;
 
   constructor(private scene: Phaser.Scene, private w: World) {
     const input = scene.input;
@@ -49,6 +51,7 @@ export class PlayerController {
     for (const k of ['Q', 'W', 'E', 'R', 'F']) {
       input.keyboard?.on(`keydown-${k}`, () => {
         if (this.inputBlocked()) return;
+        if (this.keyInterceptor?.(k)) return;
         const i = (SKILL_KEYS[isActionMode() ? 'action' : 'classic'] as readonly string[]).indexOf(k);
         if (i >= 0) this.castSlot(i);
       });

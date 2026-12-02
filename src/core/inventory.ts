@@ -1,12 +1,12 @@
 // 크기 있는 아이템 인벤토리 그리드 (Phaser 비의존)
 import type { Item } from './types';
-import { itemSize } from './items';
+import { deserializeItem, itemSize, serializeItem, type StoredItem } from './items';
 
 export interface InvEntry { item: Item; x: number; y: number }
 
 export class Inventory {
   entries: InvEntry[] = [];
-  constructor(readonly cols = 10, readonly rows = 6) {}
+  constructor(public cols = 10, public rows = 6) {}
 
   private overlaps(e: InvEntry, x: number, y: number, w: number, h: number) {
     const s = itemSize(e.item);
@@ -48,5 +48,26 @@ export class Inventory {
     const { w, h } = itemSize(item);
     return this.entries.filter((e) => e.item.uid !== item.uid && this.overlaps(e, x, y, w, h));
   }
+  /** 크기 변경 (늘리기 전용 — 줄이면 밖으로 나간 아이템이 생길 수 있음) */
+  resize(cols: number, rows: number) { this.cols = Math.max(this.cols, cols); this.rows = Math.max(this.rows, rows); }
+  items() { return this.entries.map((e) => e.item); }
+  clear() { const out = this.items(); this.entries = []; return out; }
   runes() { return this.entries.filter((e) => e.item.kind === 'rune').map((e) => e.item); }
+}
+
+// ---------- 저장 형식 ----------
+export interface GridData { cols: number; rows: number; entries: { item: StoredItem; x: number; y: number }[] }
+export function gridToData(inv: Inventory): GridData {
+  return { cols: inv.cols, rows: inv.rows, entries: inv.entries.map((e) => ({ item: serializeItem(e.item), x: e.x, y: e.y })) };
+}
+/** 저장된 그리드 복원. 자리를 못 찾은 아이템은 overflow로 돌려준다 */
+export function gridFromData(d: GridData | undefined, cols: number, rows: number): { inv: Inventory; overflow: Item[] } {
+  const inv = new Inventory(Math.max(cols, d?.cols ?? 0), Math.max(rows, d?.rows ?? 0));
+  const overflow: Item[] = [];
+  for (const e of d?.entries ?? []) {
+    const item = deserializeItem(e.item);
+    if (inv.canPlace(item, e.x, e.y)) inv.entries.push({ item, x: e.x, y: e.y });
+    else if (!inv.add(item)) overflow.push(item);
+  }
+  return { inv, overflow };
 }

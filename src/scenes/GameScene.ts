@@ -5,7 +5,7 @@ import { rng } from '../core/rng';
 import { dist, tileToScreen, depthOf } from '../core/iso';
 import { World } from '../game/World';
 import { PlayerController } from '../game/PlayerController';
-import { run } from '../game/RunState';
+import { run, runHaul } from '../game/RunState';
 import { LootManager, type GroundItem } from '../game/Loot';
 import { populateField } from '../game/spawner';
 import { Hud } from '../ui/Hud';
@@ -13,14 +13,16 @@ import { InventoryPanel } from '../ui/InventoryPanel';
 import { CodexPanel } from '../ui/CodexPanel';
 import { banner, toast } from '../ui/Notify';
 import { tooltip } from '../ui/Tooltip';
-import { showDeath, showLevelUp, showReturnStone } from '../ui/Overlays';
+import { showExtractChoice, showLevelUp } from '../ui/Overlays';
 import { xpToNext } from '../core/stats';
-import { SKILL_CONFIG, getRune, getRuneword } from '../core/data';
-import { createRune, generateItem, rollDrops, type Drop } from '../core/items';
+import { SKILL_CONFIG, getDepth, getRune, getRuneword } from '../core/data';
+import { createRune, generateItem, itemColorKey, itemDisplayName, itemValue, rollDrops, type Drop } from '../core/items';
 import { socketRune } from '../core/runewords';
-import { addFragment, addRunes, discoverRuneword } from '../core/save';
+import { addFragment, discoverRuneword } from '../core/save';
+import { settleDeath, settleExtract, summarizeHaul, type Settlement } from '../core/extraction';
+import { RARITY_CSS } from '../view/textures';
 import { applySkillChoice, rollSkillChoices } from '../core/progression';
-import type { EquipItem, Item, RuneItem } from '../core/types';
+import type { EquipItem, Item } from '../core/types';
 import type { Monster } from '../game/actors';
 import { persist, profile } from '../game/profile';
 import { playSfx } from '../audio/sfx';
@@ -44,6 +46,10 @@ export class GameScene extends Phaser.Scene {
   private boss: Monster | null = null;
   private targetRing: Phaser.GameObjects.Image | null = null;
   private look = { x: 0, y: 0 };
+  /** 봉인된 탈출구 (필드 맵) */
+  private sealed: { x: number; y: number; ring: Phaser.GameObjects.Image; glyph: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text } | null = null;
+  private channel: { start: number; gfx: Phaser.GameObjects.Graphics } | null = null;
+  static readonly CHANNEL_TIME = 3;
 
   constructor() { super('Game'); }
 
@@ -52,6 +58,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.targetRing = null;
     this.modal = null; this.pendingLevelUps = 0; this.leaving = false; this.boss = null; this.exitPortal = null;
+    this.sealed = null; this.channel = null;
     const map = this.isBossMap ? generateBossArena() : generateField(rng);
     this.world = new World(this, map);
     const p = this.world.spawnPlayer(map.start);
@@ -59,7 +66,7 @@ export class GameScene extends Phaser.Scene {
     this.ctrl.inputBlocked = () => !!this.modal;
     this.loot = new LootManager(this, this.world);
     this.hud = new Hud();
-    this.hud.mapName = MAP_NAMES[run.mapIndex] + (run.tier ? ` · 강화 ${run.tier}단계` : '');
+    this.hud.mapName = `깊이 ${run.depth} · ${MAP_NAMES[run.mapIndex]}`;
     this.inv = new InventoryPanel({
       onChanged: () => { this.world.refreshStats(); this.hud.invalidateSlots(); },
       onDropToGround: (item) => this.dropItemToGround(item),
@@ -75,6 +82,7 @@ export class GameScene extends Phaser.Scene {
     } else {
       populateField(this.world);
       this.createExit(map.exit.x, map.exit.y, true);
+      if (map.extract) this.createSealedExit(map.extract.x, map.extract.y);
     }
 
     const cam = this.cameras.main;
@@ -90,7 +98,20 @@ export class GameScene extends Phaser.Scene {
       if (gi) { this.ctrl.moveTo(gi, () => this.tryPickup(gi)); return true; }
       const ex = this.exitPortal;
       if (ex?.open && ex.sprite && Math.hypot(ex.sprite.x - wx, ex.sprite.y - 40 - wy) < 40) { this.ctrl.moveTo(ex); return true; }
+      const se = this.sealed;
+      if (se && Math.hypot(se.ring.x - wx, se.ring.y - wy) < 36) {
+        if (dist(this.world.player, se) <= 1.2) this.startChannel();
+        else this.ctrl.moveTo(se, () => this.startChannel());
+        return true;
+      }
       return false;
+    };
+    // E: 봉인된 탈출구 위에서는 스킬 대신 탈출 채널링
+    this.ctrl.keyInterceptor = (k) => {
+      if (k !== 'E' || !this.sealed || this.channel) return false;
+      if (dist(this.world.player, this.sealed) > 1.2) return false;
+      this.startChannel();
+      return true;
     };
 
     this.world.on('monsterKilled', (m: Monster) => this.onMonsterKilled(m));
@@ -98,12 +119,13 @@ export class GameScene extends Phaser.Scene {
     this.world.on('skillFail', (id: string) => this.hud.pulseSlot(id, true));
     this.world.on('goldPicked', (n: number) => { run.gold += n; });
     this.world.on('playerDied', () => this.onPlayerDied());
+    this.world.on('playerDamaged', () => { if (this.channel) this.cancelChannel('피격 — 탈출 취소'); });
     const kb = this.input.keyboard!;
     kb.on('keydown-I', () => { if (this.modal) return; this.codex.toggle(false); this.inv.toggle(); });
     kb.on('keydown-K', () => { if (this.modal) return; this.inv.toggle(false); this.codex.toggle(); });
     kb.on('keydown-ESC', () => { this.inv.toggle(false); this.codex.toggle(false); });
     this.events.once('shutdown', () => this.cleanup());
-    banner(MAP_NAMES[run.mapIndex], this.isBossMap ? '무덤 군주가 잠들어 있다…' : run.tier ? `강화 ${run.tier}단계 — 몬스터가 더 강하다` : '출구를 찾아 더 깊이', 1800, this.isBossMap ? '#c080ff' : '#e8d8b0');
+    banner(`${MAP_NAMES[run.mapIndex]} · 깊이 ${run.depth}`, this.isBossMap ? '무덤 군주가 잠들어 있다…' : run.depth > 1 ? `몬스터 ×${getDepth(run.depth).monsterMul.toFixed(1)} — 봉인된 탈출구로 언제든 나갈 수 있다` : '출구를 찾아 더 깊이 · 봉인된 탈출구로 중간 탈출 가능', 1800, this.isBossMap ? '#c080ff' : '#e8d8b0');
     this.installDebug();
   }
 
@@ -123,6 +145,51 @@ export class GameScene extends Phaser.Scene {
       fontFamily: 'sans-serif', fontSize: '14px', color: '#9fd0ff', stroke: '#000', strokeThickness: 3,
     }).setOrigin(0.5).setDepth(1e7 - 20);
     this.exitPortal = { x, y, open, sprite, label };
+  }
+
+  /** 봉인된 탈출구: 바닥 룬 문양 + 라벨. 위에서 E/클릭 → 3초 채널링 후 탈출 */
+  private createSealedExit(x: number, y: number) {
+    const p = tileToScreen(x, y);
+    const ring = this.add.image(p.x, p.y, 'ring').setTint(0x7fd0ff).setScale(1.6, 1.6).setAlpha(0.8).setDepth(-3600).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: ring, alpha: 0.4, duration: 1100, yoyo: true, repeat: -1 });
+    const glyph = this.add.text(p.x, p.y - 2, 'ᛉ', { fontFamily: '"Segoe UI Historic", "Segoe UI Symbol", serif', fontSize: '26px', color: '#bfe6ff', stroke: '#0a2a40', strokeThickness: 3 })
+      .setOrigin(0.5).setScale(1, 0.6).setDepth(-3590);
+    const label = this.add.text(p.x, p.y - 34, '봉인된 탈출구 [E]', { fontFamily: '"Malgun Gothic", sans-serif', fontSize: '13px', color: '#9fd0ff', stroke: '#000', strokeThickness: 3 })
+      .setOrigin(0.5).setDepth(1e7 - 20);
+    this.sealed = { x, y, ring, glyph, label };
+  }
+
+  private startChannel() {
+    if (this.channel || this.leaving || this.modal || this.world.player.dead || !this.sealed) return;
+    if (dist(this.world.player, this.sealed) > 1.2) return;
+    this.channel = { start: this.world.time, gfx: this.add.graphics().setDepth(1e7 - 30) };
+    this.world.player.path = [];
+    toast(`봉인 해제 중… ${GameScene.CHANNEL_TIME}초 (피격되거나 벗어나면 취소)`, 1600);
+    playSfx('portal');
+  }
+  private cancelChannel(msg: string) {
+    if (!this.channel) return;
+    this.channel.gfx.destroy();
+    this.channel = null;
+    const p = this.world.player;
+    this.world.fx.floatingText(p.x, p.y, p.view.height + 10, msg, '#ff8080', 14);
+  }
+  private updateChannel() {
+    const c = this.channel; const se = this.sealed;
+    if (!c || !se) return;
+    const p = this.world.player;
+    if (dist(p, se) > 1.4) { this.cancelChannel('탈출구를 벗어남 — 취소'); return; }
+    const t = Math.min(1, (this.world.time - c.start) / GameScene.CHANNEL_TIME);
+    const sp = tileToScreen(p.x, p.y);
+    c.gfx.clear();
+    c.gfx.lineStyle(5, 0x000000, 0.6).beginPath().arc(sp.x, sp.y - p.view.height - 18, 16, 0, Math.PI * 2).strokePath();
+    c.gfx.lineStyle(4, 0x8fd8ff, 1).beginPath().arc(sp.x, sp.y - p.view.height - 18, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * t).strokePath();
+    if (t >= 1) {
+      c.gfx.destroy(); this.channel = null;
+      this.world.fx.ring(se.x, se.y, 2.5, 0x8fd8ff, 500, true);
+      banner('봉인된 탈출구', '살아서 빠져나왔다', 1500, '#9fd0ff');
+      this.finishRun('extract', 'sealed');
+    }
   }
 
   private checkExit() {
@@ -147,7 +214,7 @@ export class GameScene extends Phaser.Scene {
     this.gainXp(m.xp);
     const cat = m.isBoss ? 'boss' : m.isElite ? 'elite' : m.def.drop;
     const s = this.world.player.stats;
-    const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, empowered: run.tier > 0 });
+    const drops = rollDrops(rng, cat, { magicFind: s.magicFind, goldFind: s.goldFind, depth: run.depth });
     if (drops.length) this.loot.spawnDrops(m.x, m.y, drops);
     if (m.isBoss) this.onBossKilled(m);
   }
@@ -158,7 +225,7 @@ export class GameScene extends Phaser.Scene {
     for (const o of this.world.monsters) if (o.summonedBy === m && !o.dead) this.world.killMonster(o);
     this.world.fx.shake(0.012, 600);
     this.world.hitstop(220);
-    banner('무덤 군주 처치', '전리품을 챙긴 뒤 귀환석을 사용하라', 3000, '#c080ff');
+    banner('무덤 군주 처치', '전리품을 챙긴 뒤 귀환석으로 — 탈출하거나 더 깊이', 3000, '#c080ff');
     this.time.delayedCall(1200, () => {
       this.createExit(m.x + 2, m.y + 2, true);
       // 보스방 출구 = 귀환석
@@ -169,12 +236,16 @@ export class GameScene extends Phaser.Scene {
   private openReturnStone() {
     if (this.modal) return;
     this.inv.toggle(false); this.codex.toggle(false);
-    this.modal = showReturnStone(run.tier,
-      () => { this.modal = null; this.finishRun('return'); },
+    const next = getDepth(run.depth + 1);
+    this.modal = showExtractChoice(
+      { depth: run.depth, summary: summarizeHaul(runHaul()), next: { depth: next.depth, monsterMul: next.monsterMul, unlockText: next.unlockText } },
+      () => { this.modal = null; this.finishRun('extract', 'boss'); },
       () => {
         this.modal = null;
         const p = this.world.player;
-        run.tier++; run.mapIndex = 0; run.hp = p.hp; run.mana = p.mana;
+        run.depth++; run.mapIndex = 0; run.hp = p.hp; run.mana = p.mana;
+        profile.stats.maxDepth = Math.max(profile.stats.maxDepth, run.depth);
+        persist();
         this.leaving = true;
         this.cameras.main.fadeOut(300, 0, 0, 0);
         this.time.delayedCall(320, () => this.scene.restart());
@@ -182,30 +253,27 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onPlayerDied() {
-    profile.stats.deaths++;
-    persist();
     this.world.fx.deathBurst(this.world.player.x, this.world.player.y, 60, 0x3d6fa8, 30);
     this.world.player.view.setAlpha(0.25);
     this.inv.toggle(false); this.codex.toggle(false);
-    this.time.delayedCall(1100, () => {
-      const runes = run.inventory.runes() as RuneItem[];
-      this.modal = showDeath(runes, (uid) => {
-        this.modal = null;
-        const kept = runes.filter((r) => r.uid === uid).map((r) => r.runeId);
-        const lost = runes.filter((r) => r.uid !== uid).map((r) => r.runeId);
-        this.finishRun('death', kept, lost);
-      });
-    });
+    if (this.channel) { this.channel.gfx.destroy(); this.channel = null; }
+    banner('사망', '안전 주머니만 남는다', 1600, '#ff5a5a');
+    this.time.delayedCall(1400, () => this.finishRun('death'));
   }
 
-  /** 런 종료: 룬을 창고로 옮기고 결과 화면으로 */
-  finishRun(outcome: 'return' | 'death', keptOverride?: string[], lost: string[] = []) {
-    const kept = keptOverride ?? (run.inventory.runes() as RuneItem[]).map((r) => r.runeId);
-    addRunes(profile, kept);
+  /** 런 종료: core/extraction 규칙으로 정산하고 결과 화면으로 */
+  finishRun(outcome: 'extract' | 'death', via: 'boss' | 'sealed' = 'boss') {
+    if (this.leaving && outcome !== 'death') return;
+    this.leaving = true;
+    const settle: Settlement = outcome === 'extract' ? settleExtract(profile, runHaul()) : settleDeath(profile, runHaul());
     persist();
+    const chip = (it: Item) => ({ name: itemDisplayName(it), color: RARITY_CSS[itemColorKey(it)], value: itemValue(it) });
     const result: RunResult = {
-      outcome, kills: run.kills, level: run.level, gold: run.gold, timeMs: Date.now() - run.startTime, tier: run.tier,
-      runesKept: kept, runesLost: lost, runewords: run.runewordsCompleted, fragments: run.fragmentsFound,
+      outcome, via, kills: run.kills, level: run.level, timeMs: Date.now() - run.startTime, depth: run.depth,
+      brought: settle.kept.map(chip), lost: settle.lost.map(chip),
+      autoSold: settle.autoSold.map((a) => ({ ...chip(a.item), value: a.value })),
+      goldKept: settle.goldKept, goldLost: settle.goldLost,
+      runewords: run.runewordsCompleted, fragments: run.fragmentsFound,
     };
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.time.delayedCall(420, () => this.scene.start('Result', result));
@@ -314,6 +382,7 @@ export class GameScene extends Phaser.Scene {
     this.hud.update(this.world, this.ctrl);
     if (this.isBossMap && this.exitPortal?.open && !this.modal && !this.leaving && dist(this.world.player, this.exitPortal) < 0.9) this.openReturnStone();
     else if (!this.isBossMap) this.checkExit();
+    if (!this.modal) this.updateChannel();
   }
 
   /** 커서 방향으로 카메라를 살짝 앞당겨 시야 확보 (PC 마우스 조준용) */
@@ -409,10 +478,15 @@ export class GameScene extends Phaser.Scene {
       },
       slotOf(id: string) { return run.slots.indexOf(id); },
       chooseReturn() { (document.querySelector('.overlay.return-stone .choice') as unknown as { __pick?: () => void } | null)?.__pick?.(); },
+      chooseDeeper() { (document.querySelectorAll('.overlay.return-stone .choice')[1] as unknown as { __pick?: () => void } | null)?.__pick?.(); },
       killPlayer() {
         run.inventory.add(createRune('fehu')); run.inventory.add(createRune('kenaz')); run.inventory.add(createRune('gebo'));
         self.world.player.invulnUntil = 0; self.world.damagePlayer(1e6, 'phys', null);
       },
+      gotoSealed() { const se = self.sealed; const w = self.world; if (se) { w.player.x = se.x; w.player.y = se.y; w.player.invulnUntil = w.time + 999; for (const m of w.monsters) if (Math.hypot(m.x - se.x, m.y - se.y) < 7) { m.dead = true; m.view.destroy(); } } return !!se; },
+      startChannel() { self.startChannel(); return !!self.channel; },
+      depth() { return run.depth; },
+      putInSafe(n = 1) { for (let i = 0; i < n; i++) run.safePouch.add(createRune('kenaz')); self.inv.render(); },
     };
     const wnd = window as unknown as { __debug: Record<string, unknown> };
     wnd.__debug = Object.assign(wnd.__debug ?? {}, dbg);

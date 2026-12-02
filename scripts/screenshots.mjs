@@ -132,8 +132,47 @@ try {
     await boot(false);
     await enterGame();
     await ev(() => window.__debug.killPlayer());
-    await sleep(1600);
+    await sleep(2600);
     await shot('m4-death');
+  }
+  if (which === 'v030' || which === 'all') {
+    // v0.3.0 탈출 구조: 거점 창고, 안전 주머니, 봉인된 탈출구, 탈출 선택, 사망 정산
+    await boot();
+    await ev(() => window.__debug.stockStash(7));
+    await ev(() => window.__debug.grantRunes());
+    await sleep(300);
+    await shot('v030-town-stash');
+    await enterGame();
+    await ev(() => { window.__debug.fillInventory(); window.__debug.putInSafe(2); });
+    await page.keyboard.press('i'); await sleep(300);
+    await shot('v030-inventory-safe');
+    await page.keyboard.press('i'); await sleep(200);
+    await ev(() => window.__debug.gotoSealed());
+    await sleep(400);
+    await ev(() => window.__debug.startChannel());
+    await sleep(1500);
+    await shot('v030-sealed-channel');
+    await sleep(2600);
+    await shot('v030-result-extract');
+    console.log('after sealed extract:', JSON.stringify(await (async () => { await boot(false); return ev(() => window.__debug.profileSummary()); })()));
+    await enterGame();
+    await ev(() => window.__debug.gotoBoss());
+    await page.waitForFunction(() => window.__game.scene.getScene('Game').world?.monsters.some((m) => m.isBoss), null, { timeout: 15000 });
+    await ev(() => window.__debug.killBoss());
+    await sleep(600);
+    for (let i = 0; i < 12; i++) { await ev(() => window.__debug.pickFirstChoice()); await sleep(120); }
+    await sleep(1600);
+    await shot('v030-extract-choice');
+    await ev(() => window.__debug.chooseDeeper());
+    await page.waitForFunction(() => window.__debug.depth?.() === 2, null, { timeout: 10000 });
+    await sleep(900);
+    await shot('v030-depth2');
+    await ev(() => window.__debug.putInSafe(1));
+    await ev(() => window.__debug.killPlayer());
+    await sleep(2600);
+    await shot('v030-result-death');
+    await boot(false);
+    console.log('after death:', JSON.stringify(await ev(() => window.__debug.profileSummary())));
   }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }

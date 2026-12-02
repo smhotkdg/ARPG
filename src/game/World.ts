@@ -5,7 +5,7 @@ import { decorationSpots, type GameMap } from '../core/mapgen';
 import { sweepCircle } from '../core/collision';
 import { findPath, lineWalkable } from '../core/pathfinding';
 import { computeStats } from '../core/stats';
-import { ELITE, ELITE_PREFIXES, getMonster, SCALING } from '../core/data';
+import { ELITE, ELITE_PREFIXES, getDepth, getMonster, SCALING } from '../core/data';
 import type { ElitePrefixDef } from '../core/types';
 import { rng } from '../core/rng';
 import { ActorView } from '../view/ActorView';
@@ -91,7 +91,7 @@ export class World extends Phaser.Events.EventEmitter {
   spawnMonster(id: string, at: Vec, opts: { elite?: ElitePrefixDef | null; mapIndex?: number } = {}) {
     const def = getMonster(id);
     const mi = opts.mapIndex ?? run.mapIndex;
-    const tierMul = 1 + SCALING.empoweredMul * run.tier;
+    const tierMul = getDepth(run.depth).monsterMul;
     let hpMul = (1 + SCALING.perMapHpMul * mi) * tierMul;
     let dmgMul = (1 + SCALING.perMapDamageMul * mi) * tierMul;
     const elite = opts.elite ?? null;

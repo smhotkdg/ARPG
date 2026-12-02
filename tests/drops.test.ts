@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { generateItem, rollDrops, rollRarity, rollSockets } from '../src/core/items';
-import { DROPTABLES, getBase } from '../src/core/data';
+import { DROPTABLES, getBase, getDepth } from '../src/core/data';
 import type { Rarity } from '../src/core/types';
 
 const N = 100_000;
@@ -13,16 +13,18 @@ describe('드랍 확률', () => {
     for (let i = 0; i < N; i++) counts[rollRarity(rng)]++;
     for (const r of Object.keys(counts) as Rarity[]) {
       const pct = (counts[r] / N) * 100;
-      expect(Math.abs(pct - DROPTABLES.rarity[r])).toBeLessThanOrEqual(1);
+      expect(Math.abs(pct - getDepth(1).rarity[r])).toBeLessThanOrEqual(1);
     }
   });
 
-  it('강화판 등급 비율도 설정값 ±1% 이내', () => {
-    const rng = new Rng(777);
-    const counts: Record<Rarity, number> = { normal: 0, magic: 0, rare: 0, unique: 0 };
-    for (let i = 0; i < N; i++) counts[rollRarity(rng, true)]++;
-    for (const r of Object.keys(counts) as Rarity[]) {
-      expect(Math.abs((counts[r] / N) * 100 - DROPTABLES.rarityEmpowered[r])).toBeLessThanOrEqual(1);
+  it('깊이 2~5 등급 비율도 깊이별 표 ±1% 이내', () => {
+    for (const depth of [2, 3, 4, 5]) {
+      const rng = new Rng(777 + depth);
+      const counts: Record<Rarity, number> = { normal: 0, magic: 0, rare: 0, unique: 0 };
+      for (let i = 0; i < N; i++) counts[rollRarity(rng, depth)]++;
+      for (const r of Object.keys(counts) as Rarity[]) {
+        expect(Math.abs((counts[r] / N) * 100 - getDepth(depth).rarity[r])).toBeLessThanOrEqual(1);
+      }
     }
   });
 
@@ -31,14 +33,14 @@ describe('드랍 확률', () => {
     const counts: Record<Rarity, number> = { normal: 0, magic: 0, rare: 0, unique: 0 };
     for (let i = 0; i < N; i++) counts[generateItem(rng).rarity]++;
     for (const r of Object.keys(counts) as Rarity[]) {
-      expect(Math.abs((counts[r] / N) * 100 - DROPTABLES.rarity[r])).toBeLessThanOrEqual(1);
+      expect(Math.abs((counts[r] / N) * 100 - getDepth(1).rarity[r])).toBeLessThanOrEqual(1);
     }
   });
 
   it('매직 발견은 마법 이상 확률을 올린다', () => {
     const a = new Rng(5), b = new Rng(5);
     let base = 0, mf = 0;
-    for (let i = 0; i < 20000; i++) { if (rollRarity(a) !== 'normal') base++; if (rollRarity(b, false, 100) !== 'normal') mf++; }
+    for (let i = 0; i < 20000; i++) { if (rollRarity(a) !== 'normal') base++; if (rollRarity(b, 1, 100) !== 'normal') mf++; }
     expect(mf).toBeGreaterThan(base * 1.3);
   });
 
@@ -53,7 +55,7 @@ describe('드랍 확률', () => {
     for (let i = 0; i < 5000; i++) {
       const it = generateItem(rng);
       if (it.rarity !== 'normal') expect(it.sockets).toBe(0);
-      else expect(it.sockets).toBeLessThanOrEqual(getBase(it.baseId).maxSockets);
+      else expect(it.sockets).toBeLessThanOrEqual(Math.min(getBase(it.baseId).maxSockets, getDepth(1).maxSockets));
     }
   });
 

@@ -9,6 +9,8 @@ export class GameMap {
   rooms: Room[] = [];
   start: Vec = { x: 0, y: 0 };
   exit: Vec = { x: 0, y: 0 };
+  /** 봉인된 탈출구 (필드 맵만). 가장자리 방 하나에 배치 */
+  extract: Vec | null = null;
   constructor(readonly width: number, readonly height: number) {
     this.tiles = new Uint8Array(width * height);
   }
@@ -100,7 +102,17 @@ export function generateField(rng: Rng, width = 66, height = 66, roomCount = 9):
   // 출구 방을 rooms 마지막으로 이동
   m.rooms = [...rooms.filter((r) => r !== best), best];
   m.exit = m.roomCenter(best);
+  m.extract = pickExtractSpot(m);
   return m;
+}
+
+/** 봉인된 탈출구 자리: 시작·출구 방을 뺀 방 중 맵 가장자리에 가장 가까운 방의 중심 */
+export function pickExtractSpot(m: GameMap): Vec | null {
+  const candidates = m.rooms.slice(1, -1);
+  if (!candidates.length) return null;
+  const edge = (r: Room) => Math.min(r.x, r.y, m.width - (r.x + r.w), m.height - (r.y + r.h));
+  const best = candidates.reduce((a, b) => (edge(b) < edge(a) ? b : a));
+  return m.roomCenter(best);
 }
 
 export function generateBossArena(): GameMap {

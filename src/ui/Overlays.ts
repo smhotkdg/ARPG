@@ -1,5 +1,8 @@
-// 전체 화면 선택 오버레이: 레벨업 스킬 선택 · 귀환석 · 사망 시 룬 건지기
+// 전체 화면 선택 오버레이: 레벨업 스킬 선택 · 귀환석(탈출/더 깊이)
 import { getRune, getSkill } from '../core/data';
+import { RARITY_NAMES } from '../core/items';
+import type { HaulSummary } from '../core/extraction';
+import { RARITY_CSS } from '../view/textures';
 import type { SkillChoice } from '../core/progression';
 import { describeSkill } from '../core/skills';
 import { el, uiRoot } from './dom';
@@ -64,46 +67,32 @@ export function showLevelUp(level: number, choices: SkillChoice[], onPick: (id: 
   return o;
 }
 
-export function showReturnStone(tier: number, onReturn: () => void, onContinue: () => void) {
-  const o = overlay('return-stone');
-  el('h1', '', o, '귀환석');
-  el('div', 'hint', o, '무덤 군주가 쓰러졌다. 귀환석이 빛난다.').style.marginBottom = '16px';
-  const row = el('div', 'choice-row', o);
-  const g = guardChoices(o);
-  const a = el('div', 'choice', row);
-  el('div', 'icon', a, '⌂').style.color = '#9fd0ff';
-  el('div', 'title', a, '귀환');
-  el('div', 'desc', a, '이번 판에 주운 룬을 <b>전부</b> 룬 창고로 가져간다.<br><br>(소켓에 박은 룬은 소모)');
-  g.bind(a, () => { o.remove(); onReturn(); });
-  const b = el('div', 'choice', row);
-  el('div', 'icon', b, '⚔').style.color = '#ff9a70';
-  el('div', 'title', b, '계속');
-  el('div', 'desc', b, `1막 강화판 ${tier + 1}단계로 다시 진행.<br><br>몬스터 체력·피해 +40%<br>드랍 등급 확률 상향<br><span style="color:#ff8a8a">죽으면 룬 1개만 건진다</span>`);
-  g.bind(b, () => { o.remove(); onContinue(); });
-  return o;
+export interface ExtractChoiceInfo {
+  depth: number;
+  summary: HaulSummary;
+  next: { depth: number; monsterMul: number; unlockText: string };
 }
 
-export function showDeath(runes: { uid: number; runeId: string }[], onPick: (uid: number | null) => void) {
-  const o = overlay('death');
-  const h = el('h1', '', o, '사망');
-  h.style.color = '#ff4a4a';
-  if (!runes.length) {
-    el('div', 'hint', o, '건질 룬이 없다.').style.marginBottom = '16px';
-    const g = guardChoices(o);
-    const btn = el('button', 'btn', o, '결과 보기');
-    g.bind(btn, () => { o.remove(); onPick(null); });
-    return o;
-  }
-  el('div', 'hint', o, '이번 판의 룬 중 <b style="color:#ffb050">1개</b>만 건질 수 있다.').style.marginBottom = '16px';
-  const row = el('div', 'choice-row rune-pick', o);
+/** 보스 처치 후: 탈출 / 더 깊이 */
+export function showExtractChoice(info: ExtractChoiceInfo, onExtract: () => void, onDeeper: () => void) {
+  const o = overlay('return-stone');
+  el('h1', '', o, '귀환석');
+  el('div', 'hint', o, `깊이 ${info.depth}의 무덤 군주가 쓰러졌다. 나갈 것인가, 더 내려갈 것인가.`).style.marginBottom = '16px';
+  const row = el('div', 'choice-row', o);
   const g = guardChoices(o);
-  for (const r of runes) {
-    const def = getRune(r.runeId);
-    const c = el('div', 'choice small', row);
-    el('div', 'icon rune-glyph', c, def.glyph);
-    el('div', 'title', c, def.name);
-    el('div', 'tag', c, `순번 ${def.order}`);
-    g.bind(c, () => { o.remove(); onPick(r.uid); });
-  }
+  const s = info.summary;
+  const a = el('div', 'choice wide', row);
+  el('div', 'icon', a, '⌂').style.color = '#9fd0ff';
+  el('div', 'title', a, '탈출');
+  const order = ['runeword', 'unique', 'rare', 'magic', 'normal'];
+  const counts = order.filter((k) => s.byRarity[k]).map((k) => `<span style="color:${RARITY_CSS[k as keyof typeof RARITY_CSS]}">${RARITY_NAMES[k]} ${s.byRarity[k]}</span>`).join(' · ') || '<span class="hint">장비 없음</span>';
+  const runes = s.runes.length ? s.runes.map((r) => `<span class="rune-chip">${getRune(r).glyph}</span>`).join('') : '<span class="hint">없음</span>';
+  el('div', 'desc', a, `가방·장비·룬·골드를 <b>전부</b> 창고로 가져간다.<br><br>장비: ${counts}<br>룬: ${runes}<br>이번 판 골드: <b style="color:#e8d070">${s.gold}</b><br>추정 가치: <b style="color:#e8d070">${s.value} 골드</b>`);
+  g.bind(a, () => { o.remove(); onExtract(); });
+  const b = el('div', 'choice wide', row);
+  el('div', 'icon', b, '⚔').style.color = '#ff9a70';
+  el('div', 'title', b, `더 깊이 — 깊이 ${info.next.depth}`);
+  el('div', 'desc', b, `몬스터 체력·피해 <b>×${info.next.monsterMul.toFixed(1)}</b><br>새 보상: ${info.next.unlockText}<br><br><span style="color:#ff6a6a">죽으면 반입 장비까지 전부 잃는다 — 안전 주머니만 남는다</span>`);
+  g.bind(b, () => { o.remove(); onDeeper(); });
   return o;
 }

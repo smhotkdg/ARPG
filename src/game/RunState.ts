@@ -1,8 +1,9 @@
-// 한 판(런) 동안 유지되는 상태. 맵 이동 시에도 유지되고 런이 끝나면 버려진다.
+// 한 판(런) 동안 유지되는 상태. 맵 이동 시에도 유지되고, 런이 끝나면 core/extraction 규칙으로 계정에 정산된다.
 import type { Equipment, EquipItem, Slot } from '../core/types';
-import { SKILL_CONFIG, getBase } from '../core/data';
-import { createItem } from '../core/items';
+import { ECONOMY, SKILL_CONFIG, getBase } from '../core/data';
 import { Inventory } from '../core/inventory';
+import { emptyEquipment } from '../core/save';
+import type { RunHaul } from '../core/extraction';
 
 export class RunState {
   level = 1;
@@ -11,12 +12,14 @@ export class RunState {
   slots: (string | null)[] = [SKILL_CONFIG.startingSkill, null, null, null];
   hp = -1;    // -1: 최대치로 시작
   mana = -1;
-  equipment: Equipment = { weapon: createItem('short_sword', 'normal'), helm: null, armor: createItem('quilted_armor', 'normal'), shield: createItem('buckler', 'normal'), gloves: null };
+  equipment: Equipment = emptyEquipment();   // 출발 시 반입 장비로 채워진다
   inventory = new Inventory(10, 6);
+  /** 안전 주머니: 죽어도 남는 칸 */
+  safePouch = new Inventory(ECONOMY.safePouch.cols, ECONOMY.safePouch.rows);
   kills = 0;
   gold = 0;
   mapIndex = 0;     // 0~2 필드, 3 보스방
-  tier = 0;         // 0: 1막, 1+: 강화판
+  depth = 1;        // 심층 단계 (1부터). 보스 처치 후 '더 깊이'를 고르면 +1
   startTime = Date.now();
   runesFound: string[] = [];        // 이번 판에 주운 룬 (기록용)
   runewordsCompleted: string[] = [];
@@ -25,6 +28,8 @@ export class RunState {
 
 export let run = new RunState();
 export function newRun() { run = new RunState(); return run; }
+/** 정산용: 이번 판에 들고 있는 것 */
+export const runHaul = (): RunHaul => ({ equipment: run.equipment, bag: run.inventory, safe: run.safePouch, gold: run.gold });
 
 /** 인벤토리 아이템 장착 (기존 장비와 교체). 성공 여부 반환 */
 export function equipFromInventory(item: EquipItem): boolean {

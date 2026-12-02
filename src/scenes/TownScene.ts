@@ -2,10 +2,14 @@
 import Phaser from 'phaser';
 import { depthOf, tileToScreen } from '../core/iso';
 import { RUNES, getRune } from '../core/data';
-import { POUCH_SIZE, putInPouch, removeFromPouch, SYNTH_COST, synthesize, synthTarget } from '../core/save';
+import { pouchSize, putInPouch, removeFromPouch, SYNTH_COST, synthesize, synthTarget } from '../core/save';
+import { departLoadout, grantBasicKit, loadoutEmpty } from '../core/extraction';
+import { runeImplemented } from '../core/items';
+import { ItemBoard } from '../ui/ItemBoard';
 import { persist, profile } from '../game/profile';
 import { newRun, run } from '../game/RunState';
-import { createRune } from '../core/items';
+import { createRune, generateItem } from '../core/items';
+import { rng } from '../core/rng';
 import { clear, el, toUi, uiRoot } from '../ui/dom';
 import { CodexPanel } from '../ui/CodexPanel';
 import { itemTooltipHtml, tooltip } from '../ui/Tooltip';
@@ -17,6 +21,7 @@ import { isDesktop, quitGame, toggleFullscreen } from '../platform';
 export class TownScene extends Phaser.Scene {
   private root!: HTMLDivElement;
   private codex!: CodexPanel;
+  private board: ItemBoard | null = null;
   constructor() { super('Town'); }
 
   create() {
@@ -27,7 +32,7 @@ export class TownScene extends Phaser.Scene {
     this.render();
     this.input.keyboard!.on('keydown-K', () => this.codex.toggle());
     this.input.keyboard!.on('keydown-ESC', () => this.codex.toggle(false));
-    this.events.once('shutdown', () => { this.root.remove(); this.codex.destroy(); tooltip.hide(); });
+    this.events.once('shutdown', () => { this.board?.destroy(); this.root.remove(); this.codex.destroy(); tooltip.hide(); });
     (window as unknown as { __debug: Record<string, unknown> }).__debug = Object.assign(
       (window as unknown as { __debug?: Record<string, unknown> }).__debug ?? {},
       {
@@ -38,6 +43,13 @@ export class TownScene extends Phaser.Scene {
           putInPouch(profile, 'kenaz'); putInPouch(profile, 'raidho');
           persist(); this.render();
         },
+        stockStash: (n = 6) => {
+          const rar = ['rare', 'magic', 'unique', 'normal', 'magic', 'rare', 'normal', 'magic'] as const;
+          for (let i = 0; i < n; i++) profile.stash.add(generateItem(rng, { rarity: rar[i % rar.length], depth: 2 }));
+          profile.gold += 350;
+          persist(); this.render();
+        },
+        profileSummary: () => ({ gold: profile.gold, stash: profile.stash.entries.length, loadout: Object.values(profile.loadout).filter(Boolean).length, runes: { ...profile.runeStorage }, stats: { ...profile.stats } }),
       },
     );
   }
@@ -70,16 +82,40 @@ export class TownScene extends Phaser.Scene {
 
   private render() {
     const root = this.root;
+    this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.2.2</small>');
-    const panel = el('div', 'panel town-panel centered', root);
-    el('h2', '', panel, '거점 — 묘지기의 야영지');
-    el('div', 'town-sub hint', panel, `런 ${profile.stats.runs}회 · 보스 처치 ${profile.stats.bossKills}회 · 사망 ${profile.stats.deaths}회 · 룬워드 도감 ${profile.codex.length}/4`);
+    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.3.0</small>');
+    const st = profile.stats;
+    el('div', 'town-stats hint', root, `런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 깊이 ${st.maxDepth} · 도감 ${profile.codex.length}`);
 
-    // 룬 창고
-    el('div', 'town-sec', panel, '룬 창고 <span class="hint">(클릭: 주머니에 넣기)</span>');
+    // ---- 왼쪽: 창고 · 반입 장비 ----
+    const left = el('div', 'panel town-stash', root);
+    el('h2', '', left, '창고 · 반입 장비');
+    el('div', 'town-gold', left, `은행 골드 <b>${profile.gold}</b>`);
+    const body = el('div', 'stash-body', left);
+    const eqCol = el('div', 'stash-eq', body);
+    el('div', 'town-sec', eqCol, '반입 장비 <span class="hint">— 죽으면 잃는다</span>');
+    this.board = new ItemBoard({
+      equipment: () => profile.loadout,
+      level: () => 1,
+      onChanged: () => { persist(); playSfx('ui'); this.renderButtons(); },
+      panelSelector: '.town-stash',
+      hint: (it, where) => it.kind === 'equip' ? (where === 'grid' ? '우클릭: 반입 장비로' : '우클릭: 창고로') : undefined,
+    });
+    this.board.mountEquip(eqCol);
+    const kit = el('button', 'btn small kit', eqCol, '기본 보급 받기 (무료)');
+    kit.title = '짧은 검·누빈 갑옷·버클러. 빈 반입 슬롯에 장착하고, 이미 차 있으면 창고로 넣습니다. 무제한.';
+    kit.onclick = () => { const n = grantBasicKit(profile); persist(); playSfx('ui'); toast(n ? `기본 보급 ${n}개 지급` : '빈 자리가 없습니다'); this.render(); };
+    const stCol = el('div', 'stash-grid-col', body);
+    el('div', 'town-sec', stCol, `창고 <span class="hint">${profile.stash.cols}×${profile.stash.rows}</span>`);
+    this.board.mountGrid(stCol, { id: 'stash', inv: profile.stash });
+    this.board.render();
+
+    // ---- 오른쪽: 룬 · 주머니 · 출발 ----
+    const panel = el('div', 'panel town-panel', root);
+    el('h2', '', panel, '룬 창고');
     const store = el('div', 'rune-store', panel);
-    for (const r of RUNES.filter((x) => x.inPrototype || (profile.runeStorage[x.id] ?? 0) > 0)) {
+    for (const r of RUNES.filter((x) => runeImplemented(x.id) || (profile.runeStorage[x.id] ?? 0) > 0)) {
       const n = profile.runeStorage[r.id] ?? 0;
       const cell = el('div', `rune-cell ${n ? '' : 'empty'}`, store);
       el('div', 'g', cell, r.glyph);
@@ -88,7 +124,7 @@ export class TownScene extends Phaser.Scene {
       const target = synthTarget(r.id);
       const btn = el('button', 'btn synth', cell, target ? `합성 → ${target.name}` : '합성 불가');
       btn.disabled = !target || n < SYNTH_COST;
-      btn.title = target ? `${r.name} ${SYNTH_COST}개 → ${target.name} 1개` : '다음 순번 룬은 아직 구현되지 않았습니다';
+      btn.title = target ? `${r.name} ${SYNTH_COST}개 → ${target.name} 1개` : '다음 순번 룬은 아직 효과가 없습니다';
       btn.onclick = (e) => {
         e.stopPropagation();
         const res = synthesize(profile, r.id);
@@ -102,10 +138,10 @@ export class TownScene extends Phaser.Scene {
       this.attachRuneTooltip(cell, r.id);
     }
 
-    // 룬 주머니
-    el('div', 'town-sec', panel, `룬 주머니 <span class="hint">(${POUCH_SIZE}칸 · 클릭: 창고로 되돌리기 · 출발 시 인벤토리로)</span>`);
+    const size = pouchSize(profile);
+    el('div', 'town-sec', panel, `룬 주머니 <span class="hint">(${size}칸 · 클릭: 창고로 · 출발 시 가방으로 · 죽으면 잃음)</span>`);
     const pouch = el('div', 'pouch', panel);
-    for (let i = 0; i < POUCH_SIZE; i++) {
+    for (let i = 0; i < size; i++) {
       const id = profile.pouch[i];
       const slot = el('div', `pouch-slot ${id ? 'full' : ''}`, pouch, id ? `<div class="g">${getRune(id).glyph}</div><div class="nm">${getRune(id).name}</div>` : '<div class="nm">비어 있음</div>');
       if (id) {
@@ -113,16 +149,11 @@ export class TownScene extends Phaser.Scene {
         this.attachRuneTooltip(slot, id);
       }
     }
+    el('div', 'town-sec', panel, `안전 주머니 <span class="hint">${profile.safePouch.cols}×${profile.safePouch.rows} · 판 중에 넣은 것은 죽어도 창고로 돌아온다 (출발 시 비움)</span>`);
 
-    const btns = el('div', 'town-btns', panel);
-    const codexBtn = el('button', 'btn', btns, '룬워드 도감 (K)');
-    codexBtn.onclick = () => this.codex.toggle();
+    this.btnBox = el('div', 'town-btns', panel);
+    this.renderButtons();
     const action = profile.settings.controlMode === 'action';
-    const modeBtn = el('button', 'btn', btns, `조작: ${action ? '액션 (WASD)' : '클래식 (클릭)'} ⇄`);
-    modeBtn.title = '액션: WASD 이동 + 좌클릭 유지로 커서 방향 연속 공격 / 클래식: 디아블로식 클릭 이동·공격';
-    modeBtn.onclick = () => { profile.settings.controlMode = action ? 'classic' : 'action'; persist(); playSfx('ui'); this.render(); };
-    const go = el('button', 'btn go', btns, '출발 — 1막: 묘지 ▶');
-    go.onclick = () => this.depart();
     const sys = el('div', 'town-sys', root);
     const fs = el('button', 'btn small', sys, '전체 화면 (F11)');
     fs.onclick = () => { void toggleFullscreen(); };
@@ -131,8 +162,24 @@ export class TownScene extends Phaser.Scene {
       q.onclick = () => quitGame();
     }
     el('div', 'hint town-help', panel, action
-      ? '조작: WASD 이동 · 좌클릭(유지) 커서 방향 공격 3타 콤보 · Space 구르기 · Q/E/R/F 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름'
-      : '조작: 좌클릭 이동/공격 · Space 구르기 · Q/W/E/R 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름 · Esc 닫기');
+      ? '조작: WASD 이동 · 좌클릭(유지) 공격 · Space 구르기 · Q/E/R/F 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름'
+      : '조작: 좌클릭 이동/공격 · Space 구르기 · Q/W/E/R 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름');
+  }
+
+  private btnBox: HTMLDivElement | null = null;
+  private renderButtons() {
+    const btns = this.btnBox;
+    if (!btns) return;
+    clear(btns);
+    const codexBtn = el('button', 'btn', btns, '도감 (K)');
+    codexBtn.onclick = () => this.codex.toggle();
+    const action = profile.settings.controlMode === 'action';
+    const modeBtn = el('button', 'btn', btns, `조작: ${action ? '액션' : '클래식'} ⇄`);
+    modeBtn.title = '액션: WASD 이동 + 좌클릭 유지로 커서 방향 연속 공격 / 클래식: 디아블로식 클릭 이동·공격';
+    modeBtn.onclick = () => { profile.settings.controlMode = action ? 'classic' : 'action'; persist(); playSfx('ui'); this.render(); };
+    const go = el('button', 'btn go', btns, '출발 — 1막: 묘지 ▶');
+    go.title = loadoutEmpty(profile) ? '반입 장비가 없으면 기본 보급을 자동으로 장착합니다' : '반입 장비를 들고 출발합니다. 죽으면 잃습니다.';
+    go.onclick = () => this.depart();
   }
 
   private attachRuneTooltip(node: HTMLElement, runeId: string) {
@@ -143,8 +190,12 @@ export class TownScene extends Phaser.Scene {
 
   depart() {
     newRun();
+    const dep = departLoadout(profile);
+    run.equipment = dep.equipment;
+    if (dep.autoKit) toast('반입 장비가 없어 기본 보급을 장착했습니다');
     for (const r of profile.pouch) run.inventory.add(createRune(r));
     profile.pouch = [];
+    profile.stats.maxDepth = Math.max(profile.stats.maxDepth, 1);
     profile.stats.runs++;
     persist();
     playSfx('portal');

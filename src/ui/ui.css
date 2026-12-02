@@ -165,7 +165,7 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 
 /* ---------- 거점 ---------- */
 .town { position: absolute; inset: 0; pointer-events: none; }
-.town-panel { top: 300px; width: 860px; pointer-events: auto; }
+.town-panel { top: 150px; right: 16px; width: 520px; pointer-events: auto; }
 .town-sub { text-align: center; margin-top: -4px; }
 .town-sec { margin: 10px 0 6px; font-size: 13px; color: #e8d8b0; }
 .rune-store { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
@@ -219,3 +219,28 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .overlay .choice, .overlay .btn { transition: opacity .25s, filter .25s, transform .25s, border-color .15s; }
 .arm-bar { width: 240px; height: 3px; margin-top: 18px; background: var(--gold); transform-origin: left; animation: arm-fill linear forwards; opacity: .8; }
 @keyframes arm-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* v0.3.0 탈출 구조: 거점 창고 · 안전 주머니 · 결과 */
+.town-stats { position: absolute; top: 92px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.town-stash { top: 150px; left: 16px; width: 712px; pointer-events: auto; }
+.town-gold { position: absolute; right: 14px; top: 10px; font-size: 13px; color: var(--muted); }
+.town-gold b { color: #e8d070; font-size: 16px; }
+.stash-body { display: flex; gap: 16px; align-items: flex-start; }
+.stash-eq { width: 300px; }
+.stash-eq .equip-box { height: 280px; }
+.btn.kit { margin-top: 8px; width: 100%; }
+.town-panel .rune-store { max-height: 238px; overflow-y: auto; }
+.town-panel .rune-cell { width: 74px; }
+.safe-wrap { margin-top: 6px; }
+.safe-title { font-size: 12px; color: #9fd0ff; margin-bottom: 4px; }
+.inv-grid.safe-grid { border-color: #3d6f9a; box-shadow: inset 0 0 12px rgba(80,160,255,.25); }
+.inv-item.selected { outline: 2px solid var(--gold); z-index: 2; }
+.choice.wide { width: 300px; }
+.result-panel { width: 640px; }
+.res-cols { display: flex; gap: 14px; margin-top: 10px; }
+.res-col { flex: 1; background: rgba(0,0,0,.35); border: 1px solid #3a3022; padding: 8px; }
+.res-col.lost { border-color: #5a2a2a; }
+.res-col.lost .res-item span { opacity: .75; text-decoration: line-through; text-decoration-color: #ff5a5a; }
+.res-col-title { font-size: 13px; color: #e8d8b0; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.res-col.lost .res-col-title { color: #ff8a8a; }
+.res-list { max-height: 220px; overflow-y: auto; font-size: 13px; line-height: 1.6; }

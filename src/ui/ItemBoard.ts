@@ -1,0 +1,272 @@
+// 아이템 보드: 여러 그리드(가방·안전 주머니·창고)와 장비 5부위 사이의 드래그 앤 드롭.
+// 판 중 인벤토리(InventoryPanel)와 거점 창고(StashPanel)가 함께 쓴다.
+import { getBase } from '../core/data';
+import type { Inventory } from '../core/inventory';
+import { itemColorKey, itemSize } from '../core/items';
+import type { Equipment, EquipItem, Item, Slot } from '../core/types';
+import { SLOT_NAMES, SLOTS } from '../core/types';
+import { CELL, iconUrlCached } from '../view/icons';
+import { RARITY_CSS } from '../view/textures';
+import { clear, el, toUi, uiRoot } from './dom';
+import { itemTooltipHtml, tooltip } from './Tooltip';
+
+/** 장비 슬롯 배치 (equip-box 내부 px) */
+export const SLOT_LAYOUT: Record<Slot, { x: number; y: number; w: number; h: number }> = {
+  helm: { x: 104, y: 0, w: 2, h: 2 },
+  weapon: { x: 8, y: 84, w: 2, h: 3 },
+  armor: { x: 104, y: 84, w: 2, h: 3 },
+  shield: { x: 200, y: 84, w: 2, h: 3 },
+  gloves: { x: 8, y: 204, w: 2, h: 2 },
+};
+
+export interface BoardGrid {
+  id: string;
+  inv: Inventory;
+  /** 이 그리드에 들어올 수 있는 아이템 (기본: 전부) */
+  accept?: (item: Item) => boolean;
+  el?: HTMLDivElement;
+  highlight?: HTMLDivElement;
+}
+
+export interface BoardHooks {
+  equipment: () => Equipment;
+  level: () => number;
+  onChanged: () => void;
+  /** 보드 밖(패널 밖)으로 끌어 놓기. 없으면 취소 */
+  onDropOutside?: (item: Item, from: Src) => boolean;
+  /** 룬을 소켓 아이템 위에 놓기 */
+  onSocket?: (rune: Item, target: EquipItem) => boolean;
+  /** 우클릭 (그리드 아이템). 기본: 장착 */
+  onRightClick?: (item: Item, grid: BoardGrid) => boolean;
+  /** 아이템 클릭 (드래그 없이). 대장간 선택 등 */
+  onPick?: (item: Item) => void;
+  hint?: (item: Item, where: 'grid' | 'equip') => string | undefined;
+  /** 이 요소 위로 놓으면 패널 안으로 취급 */
+  panelSelector: string;
+}
+
+export type Src = { item: Item; from: 'grid'; grid: BoardGrid } | { item: EquipItem; from: 'equip'; slot: Slot };
+
+export class ItemBoard {
+  grids: BoardGrid[] = [];
+  private equipBox: HTMLDivElement | null = null;
+  private drag: Src | null = null;
+  private dragEl: HTMLElement | null = null;
+  private ghost: HTMLImageElement | null = null;
+  private downAt: { x: number; y: number } | null = null;
+  selectedUid: number | null = null;
+
+  constructor(private hooks: BoardHooks) {
+    window.addEventListener('mousemove', this.onMove);
+    window.addEventListener('mouseup', this.onUp);
+  }
+
+  mountEquip(parent: HTMLElement) {
+    this.equipBox = el('div', 'equip-box', parent);
+    return this.equipBox;
+  }
+  mountGrid(parent: HTMLElement, g: BoardGrid) {
+    g.el = el('div', 'inv-grid', parent);
+    g.el.dataset.grid = g.id;
+    g.highlight = el('div', 'inv-highlight', g.el);
+    this.sizeGrid(g);
+    this.grids.push(g);
+    return g.el;
+  }
+  private sizeGrid(g: BoardGrid) {
+    g.el!.style.width = `${g.inv.cols * CELL}px`;
+    g.el!.style.height = `${g.inv.rows * CELL}px`;
+  }
+
+  render() {
+    const eq = this.hooks.equipment();
+    if (this.equipBox) {
+      clear(this.equipBox);
+      for (const slot of SLOTS) {
+        const L = SLOT_LAYOUT[slot];
+        const box = el('div', 'equip-slot', this.equipBox);
+        Object.assign(box.style, { left: `${L.x}px`, top: `${L.y}px`, width: `${L.w * CELL + 4}px`, height: `${L.h * CELL + 4}px` });
+        box.dataset.slot = slot;
+        const it = eq[slot];
+        if (!it) { el('div', 'equip-label', box, SLOT_NAMES[slot]); continue; }
+        const d = this.itemEl(it, box, 'equip');
+        const s = itemSize(it);
+        Object.assign(d.style, { left: `${(L.w - s.w) * CELL / 2 + 2}px`, top: `${(L.h - s.h) * CELL / 2 + 2}px` });
+        d.addEventListener('mousedown', (e) => { if (e.button === 0) this.startDrag({ item: it, from: 'equip', slot }, d, e); });
+        d.addEventListener('contextmenu', (e) => { e.preventDefault(); if (this.unequipTo(slot, this.grids[0])) this.changed(); });
+      }
+    }
+    for (const g of this.grids) {
+      if (!g.el) continue;
+      this.sizeGrid(g);
+      for (const c of [...g.el.querySelectorAll('.inv-item')]) c.remove();
+      for (const e of g.inv.entries) {
+        const d = this.itemEl(e.item, g.el, 'grid');
+        Object.assign(d.style, { left: `${e.x * CELL}px`, top: `${e.y * CELL}px` });
+        d.addEventListener('mousedown', (ev) => { if (ev.button === 0) this.startDrag({ item: e.item, from: 'grid', grid: g }, d, ev); });
+        d.addEventListener('contextmenu', (ev) => {
+          ev.preventDefault();
+          const handled = this.hooks.onRightClick ? this.hooks.onRightClick(e.item, g) : (e.item.kind === 'equip' && this.equipFrom(g, e.item));
+          if (handled) this.changed();
+        });
+      }
+    }
+  }
+
+  private itemEl(it: Item, parent: HTMLElement, where: 'grid' | 'equip') {
+    const s = itemSize(it);
+    const d = el('div', `inv-item ${itemColorKey(it)}${it.uid === this.selectedUid ? ' selected' : ''}`, parent);
+    Object.assign(d.style, { width: `${s.w * CELL}px`, height: `${s.h * CELL}px` });
+    d.style.setProperty('--rc', RARITY_CSS[itemColorKey(it)]);
+    const img = el('img', '', d);
+    img.src = iconUrlCached(it); img.draggable = false;
+    if (it.kind === 'equip' && it.sockets > 0) {
+      const socks = el('div', 'socks', d);
+      for (let i = 0; i < it.sockets; i++) el('span', it.socketed[i] ? 'sock full' : 'sock', socks);
+    }
+    d.addEventListener('mouseenter', (e) => {
+      if (this.drag) return;
+      const p = toUi(e.clientX, e.clientY);
+      const hint = this.hooks.hint?.(it, where) ?? (it.kind === 'equip' ? (where === 'grid' ? '우클릭: 장착' : '우클릭: 해제') : undefined);
+      tooltip.show(itemTooltipHtml(it, { compare: where === 'grid' && it.kind === 'equip', hint, equipment: this.hooks.equipment(), level: this.hooks.level() }), p.x, p.y);
+    });
+    d.addEventListener('mousemove', (e) => { if (!this.drag) { const p = toUi(e.clientX, e.clientY); tooltip.move(p.x, p.y); } });
+    d.addEventListener('mouseleave', () => tooltip.hide());
+    return d;
+  }
+
+  // ---------------- 장착 규칙 ----------------
+  /** 그리드 아이템 장착 (기존 장비는 같은 그리드로) */
+  equipFrom(g: BoardGrid, item: EquipItem): boolean {
+    const eq = this.hooks.equipment();
+    const slot = getBase(item.baseId).slot;
+    const entry = g.inv.get(item.uid);
+    if (!entry) return false;
+    const prev = eq[slot];
+    g.inv.remove(item.uid);
+    eq[slot] = item;
+    if (prev) {
+      if (g.inv.canPlace(prev, entry.x, entry.y)) g.inv.place(prev, entry.x, entry.y);
+      else if (!g.inv.add(prev)) { eq[slot] = prev; g.inv.place(item, entry.x, entry.y); return false; }
+    }
+    return true;
+  }
+  unequipTo(slot: Slot, g: BoardGrid | undefined, at?: { x: number; y: number }): boolean {
+    const eq = this.hooks.equipment();
+    const it = eq[slot];
+    if (!it || !g || (g.accept && !g.accept(it))) return false;
+    if (at) { if (!g.inv.canPlace(it, at.x, at.y)) return false; g.inv.place(it, at.x, at.y); }
+    else if (!g.inv.add(it)) return false;
+    eq[slot] = null;
+    return true;
+  }
+
+  // ---------------- 드래그 ----------------
+  private startDrag(src: Src, elx: HTMLElement, e: MouseEvent) {
+    e.preventDefault();
+    tooltip.hide();
+    this.drag = src;
+    this.dragEl = elx;
+    this.downAt = { x: e.clientX, y: e.clientY };
+    elx.classList.add('dragging');
+    const s = itemSize(src.item);
+    this.ghost = el('img', 'drag-ghost', uiRoot());
+    this.ghost.src = iconUrlCached(src.item);
+    Object.assign(this.ghost.style, { width: `${s.w * CELL}px`, height: `${s.h * CELL}px` });
+    this.onMove(e);
+  }
+  cancelDrag() {
+    this.ghost?.remove(); this.ghost = null;
+    this.dragEl?.classList.remove('dragging'); this.dragEl = null;
+    this.drag = null;
+    for (const g of this.grids) if (g.highlight) g.highlight.style.display = 'none';
+  }
+
+  private gridUnder(e: MouseEvent): BoardGrid | null {
+    const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+    const gEl = under?.closest('.inv-grid') as HTMLElement | null;
+    return gEl ? this.grids.find((g) => g.el === gEl) ?? null : null;
+  }
+  private cellAt(e: MouseEvent, g: BoardGrid, item: Item) {
+    const r = g.el!.getBoundingClientRect();
+    const scale = r.width / (g.inv.cols * CELL);
+    const fx = (e.clientX - r.left) / scale / CELL, fy = (e.clientY - r.top) / scale / CELL;
+    const s = itemSize(item);
+    return { x: Math.round(fx - s.w / 2), y: Math.round(fy - s.h / 2), fx, fy };
+  }
+
+  private onMove = (e: MouseEvent) => {
+    if (!this.drag || !this.ghost) return;
+    const p = toUi(e.clientX, e.clientY);
+    const s = itemSize(this.drag.item);
+    this.ghost.style.left = `${p.x - (s.w * CELL) / 2}px`;
+    this.ghost.style.top = `${p.y - (s.h * CELL) / 2}px`;
+    for (const g of this.grids) if (g.highlight) g.highlight.style.display = 'none';
+    const g = this.gridUnder(e);
+    if (!g?.highlight) return;
+    const target = this.socketTarget(e);
+    if (target) return;
+    const c = this.cellAt(e, g, this.drag.item);
+    const ok = (!g.accept || g.accept(this.drag.item)) && g.inv.canPlace(this.drag.item, c.x, c.y, this.drag.item.uid);
+    Object.assign(g.highlight.style, { display: 'block', left: `${c.x * CELL}px`, top: `${c.y * CELL}px`, width: `${s.w * CELL}px`, height: `${s.h * CELL}px` });
+    g.highlight.className = `inv-highlight ${ok ? 'ok' : 'bad'}`;
+  };
+
+  /** 룬을 끌고 있을 때, 커서 아래의 소켓 아이템 */
+  private socketTarget(e: MouseEvent): EquipItem | null {
+    if (!this.drag || this.drag.item.kind !== 'rune' || !this.hooks.onSocket) return null;
+    const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+    const slotEl = under?.closest('.equip-slot') as HTMLElement | null;
+    if (slotEl && this.equipBox?.contains(slotEl)) {
+      const it = this.hooks.equipment()[slotEl.dataset.slot as Slot];
+      return it && canTakeRune(it) ? it : null;
+    }
+    const g = this.gridUnder(e);
+    if (!g) return null;
+    const c = this.cellAt(e, g, { kind: 'rune', uid: -1, runeId: '' });
+    const entry = g.inv.itemAt(Math.floor(c.fx), Math.floor(c.fy));
+    return entry && entry.item.kind === 'equip' && canTakeRune(entry.item) ? entry.item : null;
+  }
+
+  private onUp = (e: MouseEvent) => {
+    if (!this.drag) return;
+    const src = this.drag;
+    const moved = this.downAt ? Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) : 99;
+    if (moved < 4 && this.hooks.onPick) { this.cancelDrag(); this.hooks.onPick(src.item); return; }
+    const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+    let changed = false;
+    const sockTarget = this.socketTarget(e);
+    const slotEl = under?.closest('.equip-slot') as HTMLElement | null;
+    const g = this.gridUnder(e);
+    const removeFromSrc = () => { if (src.from === 'grid') src.grid.inv.remove(src.item.uid); else this.hooks.equipment()[src.slot] = null; };
+
+    if (sockTarget && src.item.kind === 'rune' && this.hooks.onSocket) {
+      if (this.hooks.onSocket(src.item, sockTarget)) { removeFromSrc(); changed = true; }
+    } else if (slotEl && this.equipBox?.contains(slotEl) && src.item.kind === 'equip') {
+      const slot = slotEl.dataset.slot as Slot;
+      if (getBase(src.item.baseId).slot === slot && src.from === 'grid') changed = this.equipFrom(src.grid, src.item);
+    } else if (g) {
+      const c = this.cellAt(e, g, src.item);
+      if (g.accept && !g.accept(src.item)) changed = false;
+      else if (src.from === 'equip') changed = this.unequipTo(src.slot, g, { x: c.x, y: c.y });
+      else if (src.grid === g) changed = g.inv.place(src.item, c.x, c.y);
+      else if (g.inv.canPlace(src.item, c.x, c.y)) { src.grid.inv.remove(src.item.uid); g.inv.entries.push({ item: src.item, x: c.x, y: c.y }); changed = true; }
+    } else if (!under?.closest(this.hooks.panelSelector) && this.hooks.onDropOutside) {
+      if (this.hooks.onDropOutside(src.item, src)) { removeFromSrc(); changed = true; }
+    }
+    this.cancelDrag();
+    if (changed) this.changed(); else this.render();
+  };
+
+  private changed() { this.hooks.onChanged(); this.render(); }
+
+  destroy() {
+    window.removeEventListener('mousemove', this.onMove);
+    window.removeEventListener('mouseup', this.onUp);
+    this.ghost?.remove();
+  }
+}
+
+export function canTakeRune(it: EquipItem) {
+  return it.rarity === 'normal' && it.sockets > 0 && it.socketed.length < it.sockets && !it.runeword;
+}

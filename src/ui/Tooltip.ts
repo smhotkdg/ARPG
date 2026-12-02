@@ -2,7 +2,7 @@
 import { getBase, getRune, getRuneword, getUnique } from '../core/data';
 import { itemColorKey, itemDisplayName, RARITY_NAMES } from '../core/items';
 import { computeStats, describeEffect, diffStats } from '../core/stats';
-import type { Item } from '../core/types';
+import type { Equipment, Item } from '../core/types';
 import { SLOT_NAMES } from '../core/types';
 import { RARITY_CSS } from '../view/textures';
 import { el, escapeHtml, uiRoot } from './dom';
@@ -10,7 +10,7 @@ import { run } from '../game/RunState';
 
 const TIER_NAMES = { lesser: '하급', middle: '중급', greater: '상급' } as const;
 
-export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: string } = {}): string {
+export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: string; equipment?: Equipment; level?: number } = {}): string {
   const ck = itemColorKey(item);
   const color = RARITY_CSS[ck];
   const h: string[] = [];
@@ -57,10 +57,12 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
     for (const e of rw.effects) h.push(`<div class="tt-mod rw">${describeEffect(e)}</div>`);
   }
   if (opts.compare) {
-    const cur = run.equipment[b.slot];
+    const eq = opts.equipment ?? run.equipment;
+    const level = opts.level ?? run.level;
+    const cur = eq[b.slot];
     if (cur?.uid !== item.uid) {
-      const before = computeStats({ level: run.level, equipment: run.equipment });
-      const after = computeStats({ level: run.level, equipment: { ...run.equipment, [b.slot]: item } });
+      const before = computeStats({ level, equipment: eq });
+      const after = computeStats({ level, equipment: { ...eq, [b.slot]: item } });
       const diff = diffStats(before, after);
       h.push(`<div class="tt-cmp-title">${cur ? `장착 중인 '${escapeHtml(cur.name)}' 대비` : '장착 시 (빈 슬롯)'}</div>`);
       if (!diff.length) h.push(`<div class="tt-cmp">변화 없음</div>`);
