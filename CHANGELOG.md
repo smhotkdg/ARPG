@@ -11,7 +11,7 @@
 
 ## [Unreleased]
 
-다음 후보는 [AGENTS.md › 다음 작업 후보](AGENTS.md#다음-작업-후보-backlog)를 참고하세요.
+다음 후보는 [AGENTS.md › 다음 작업 후보](AGENTS.md#8-다음-작업-후보-backlog)를 참고하세요.
 
 ---
 
