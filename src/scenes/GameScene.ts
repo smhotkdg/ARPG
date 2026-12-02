@@ -380,7 +380,7 @@ export class GameScene extends Phaser.Scene {
         for (const gi of [...self.loot.items]) if (gi.drop.type === 'fragment') self.tryPickup(gi);
       },
       levelUp() { self.gainXp(xpToNext(run.level) - run.xp); },
-      pickFirstChoice() { (document.querySelector('.overlay.levelup .choice') as HTMLElement | null)?.click(); },
+      pickFirstChoice() { (document.querySelector('.overlay.levelup .choice') as unknown as { __pick?: () => void } | null)?.__pick?.(); },
       spawnShowcase() {
         const p = self.world.player; const w = self.world;
         const spots = [[2, -1], [2.5, 0.5], [1.5, 2], [-1, 2.5], [0.5, -2]];
@@ -408,7 +408,7 @@ export class GameScene extends Phaser.Scene {
         self.hud.invalidateSlots();
       },
       slotOf(id: string) { return run.slots.indexOf(id); },
-      chooseReturn() { (document.querySelector('.overlay.return-stone .choice') as HTMLElement | null)?.click(); },
+      chooseReturn() { (document.querySelector('.overlay.return-stone .choice') as unknown as { __pick?: () => void } | null)?.__pick?.(); },
       killPlayer() {
         run.inventory.add(createRune('fehu')); run.inventory.add(createRune('kenaz')); run.inventory.add(createRune('gebo'));
         self.world.player.invulnUntil = 0; self.world.damagePlayer(1e6, 'phys', null);

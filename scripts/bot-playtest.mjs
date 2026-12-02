@@ -18,7 +18,7 @@ while (Date.now() - t0 < SECS * 1000) {
     if (!window.__game.scene.isActive('Game') || !s.world?.player) return null;
     const w = s.world, p = w.player, c = s.ctrl;
     c.updatePointer = () => {};
-    document.querySelector('.overlay.levelup .choice')?.click();
+    document.querySelector('.overlay.levelup .choice')?.__pick?.();
     if (p.dead) return { dead: true };
     const ms = w.monsters.filter((m) => !m.dead && m.def.id !== 'treasure_goblin' && Math.hypot(m.x - p.x, m.y - p.y) < 14);
     const m = ms.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];

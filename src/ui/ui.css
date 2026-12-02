@@ -213,3 +213,9 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 
 .town-sys { position: absolute; right: 16px; top: 16px; display: flex; gap: 8px; pointer-events: auto; }
 .btn.small { padding: 5px 12px; font-size: 12px; }
+
+/* 선택지 입력 잠금 (전투 연타로 오선택 방지) */
+.overlay.arming .choice, .overlay.arming .btn { pointer-events: none; opacity: .45; filter: saturate(.4); transform: translateY(6px); }
+.overlay .choice, .overlay .btn { transition: opacity .25s, filter .25s, transform .25s, border-color .15s; }
+.arm-bar { width: 240px; height: 3px; margin-top: 18px; background: var(--gold); transform-origin: left; animation: arm-fill linear forwards; opacity: .8; }
+@keyframes arm-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }

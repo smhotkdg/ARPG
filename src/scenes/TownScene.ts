@@ -71,7 +71,7 @@ export class TownScene extends Phaser.Scene {
   private render() {
     const root = this.root;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.2.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 v0.2.1</small>');
     const panel = el('div', 'panel town-panel centered', root);
     el('h2', '', panel, '거점 — 묘지기의 야영지');
     el('div', 'town-sub hint', panel, `런 ${profile.stats.runs}회 · 보스 처치 ${profile.stats.bossKills}회 · 사망 ${profile.stats.deaths}회 · 룬워드 도감 ${profile.codex.length}/4`);
