@@ -118,13 +118,16 @@ try {
     await ev(() => window.__debug.gotoBoss());
     await page.waitForFunction(() => window.__game.scene.getScene('Game').world?.monsters.some((m) => m.isBoss), null, { timeout: 15000 });
     await ev(() => window.__debug.engageBoss());
-    await sleep(2500);
+    await page.waitForFunction(() => ['slam', 'charge-wind'].includes(window.__game.scene.getScene('Game').world.monsters.find((m) => m.isBoss)?.pattern), null, { timeout: 20000 }).catch(() => {});
+    await sleep(450);
     await shot('m4-boss');
     await ev(() => window.__debug.killBoss());
-    await sleep(1500);
+    await sleep(600);
+    for (let i = 0; i < 12; i++) { await ev(() => window.__debug.pickFirstChoice()); await sleep(120); }
+    await sleep(1600);
     await shot('m4-return-stone');
     await ev(() => window.__debug.chooseReturn());
-    await sleep(800);
+    await sleep(1200);
     await shot('m4-result');
     await boot(false);
     await enterGame();

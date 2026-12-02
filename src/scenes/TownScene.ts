@@ -1,0 +1,138 @@
+// 거점: 룬 창고 · 룬 주머니(3칸) · 합성 · 도감 · 출발
+import Phaser from 'phaser';
+import { depthOf, tileToScreen } from '../core/iso';
+import { RUNES, getRune } from '../core/data';
+import { POUCH_SIZE, putInPouch, removeFromPouch, SYNTH_COST, synthesize, synthTarget } from '../core/save';
+import { persist, profile } from '../game/profile';
+import { newRun, run } from '../game/RunState';
+import { createRune } from '../core/items';
+import { clear, el, toUi, uiRoot } from '../ui/dom';
+import { CodexPanel } from '../ui/CodexPanel';
+import { itemTooltipHtml, tooltip } from '../ui/Tooltip';
+import { toast } from '../ui/Notify';
+import { playSfx } from '../audio/sfx';
+
+export class TownScene extends Phaser.Scene {
+  private root!: HTMLDivElement;
+  private codex!: CodexPanel;
+  constructor() { super('Town'); }
+
+  create() {
+    this.drawBackdrop();
+    this.root = el('div', 'town', uiRoot());
+    this.codex = new CodexPanel();
+    this.render();
+    this.input.keyboard!.on('keydown-K', () => this.codex.toggle());
+    this.input.keyboard!.on('keydown-ESC', () => this.codex.toggle(false));
+    this.events.once('shutdown', () => { this.root.remove(); this.codex.destroy(); tooltip.hide(); });
+    (window as unknown as { __debug: Record<string, unknown> }).__debug = Object.assign(
+      (window as unknown as { __debug?: Record<string, unknown> }).__debug ?? {},
+      {
+        depart: () => this.depart(),
+        grantRunes: () => {
+          for (const [r, n] of [['fehu', 4], ['uruz', 2], ['thurisaz', 3], ['kenaz', 2], ['raidho', 1], ['gebo', 1], ['wunjo', 2], ['isa', 1]] as const)
+            profile.runeStorage[r] = (profile.runeStorage[r] ?? 0) + n;
+          putInPouch(profile, 'kenaz'); putInPouch(profile, 'raidho');
+          persist(); this.render();
+        },
+      },
+    );
+  }
+
+  /** 거점 배경: 작은 광장 + 모닥불 + 전사 */
+  private drawBackdrop() {
+    const cx = 640, cy = 165;
+    const R = 7;
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      if (Math.abs(x) + Math.abs(y) > R + 3) continue;
+      const p = tileToScreen(x, y);
+      this.add.image(cx + p.x, cy + p.y, `floor${(((x * 7 + y * 3) % 4) + 4) % 4}`).setDepth(-10000).setAlpha(Math.max(0.15, 1 - (Math.abs(x) + Math.abs(y)) / (R + 4)));
+    }
+    const fire = tileToScreen(1, 1);
+    const glow = this.add.image(cx + fire.x, cy + fire.y, 'disc').setTint(0xff8a2a).setAlpha(0.35).setScale(2.4, 2.4).setBlendMode(Phaser.BlendModes.ADD).setDepth(-5000);
+    this.tweens.add({ targets: glow, alpha: 0.22, scaleX: 2.2, scaleY: 2.2, duration: 400, yoyo: true, repeat: -1 });
+    const flame = this.add.image(cx + fire.x, cy + fire.y - 8, 'spark').setTint(0xffa040).setScale(2.2, 3).setBlendMode(Phaser.BlendModes.ADD).setDepth(depthOf(1, 1));
+    this.tweens.add({ targets: flame, scaleY: 3.6, alpha: 0.8, duration: 180, yoyo: true, repeat: -1 });
+    const hero = tileToScreen(-0.5, 0.6);
+    this.add.image(cx + hero.x, cy + hero.y, 'shadow');
+    this.add.image(cx + hero.x, cy + hero.y, 'warrior').setOrigin(0.5, 90 / 96).setDepth(depthOf(-0.5, 0.6));
+    const grave = tileToScreen(-4, 1);
+    this.add.image(cx + grave.x, cy + grave.y, 'floor_grave').setOrigin(0.5, 38 / 54);
+    const g2 = tileToScreen(3, -3);
+    this.add.image(cx + g2.x, cy + g2.y, 'floor_grave').setOrigin(0.5, 38 / 54);
+    const portal = tileToScreen(3, 2);
+    const pt = this.add.image(cx + portal.x, cy + portal.y, 'portal').setOrigin(0.5, 0.9).setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({ targets: pt, alpha: 0.7, duration: 900, yoyo: true, repeat: -1 });
+  }
+
+  private render() {
+    const root = this.root;
+    clear(root);
+    el('div', 'town-title', root, 'RUNE · ARPG<small>룬 파밍 핵앤슬래시 프로토타입 v0.1.0</small>');
+    const panel = el('div', 'panel town-panel centered', root);
+    el('h2', '', panel, '거점 — 묘지기의 야영지');
+    el('div', 'town-sub hint', panel, `런 ${profile.stats.runs}회 · 보스 처치 ${profile.stats.bossKills}회 · 사망 ${profile.stats.deaths}회 · 룬워드 도감 ${profile.codex.length}/4`);
+
+    // 룬 창고
+    el('div', 'town-sec', panel, '룬 창고 <span class="hint">(클릭: 주머니에 넣기)</span>');
+    const store = el('div', 'rune-store', panel);
+    for (const r of RUNES.filter((x) => x.inPrototype || (profile.runeStorage[x.id] ?? 0) > 0)) {
+      const n = profile.runeStorage[r.id] ?? 0;
+      const cell = el('div', `rune-cell ${n ? '' : 'empty'}`, store);
+      el('div', 'g', cell, r.glyph);
+      el('div', 'nm', cell, r.name);
+      el('div', 'cnt', cell, `×${n}`);
+      const target = synthTarget(r.id);
+      const btn = el('button', 'btn synth', cell, target ? `합성 → ${target.name}` : '합성 불가');
+      btn.disabled = !target || n < SYNTH_COST;
+      btn.title = target ? `${r.name} ${SYNTH_COST}개 → ${target.name} 1개` : '다음 순번 룬은 아직 구현되지 않았습니다';
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const res = synthesize(profile, r.id);
+        if (res) { persist(); playSfx('runeword'); toast(`합성 성공: ${getRune(res).name} 룬 획득`); this.render(); }
+      };
+      cell.onclick = () => {
+        if (!n) return;
+        if (!putInPouch(profile, r.id)) { toast('룬 주머니가 가득 찼습니다'); return; }
+        persist(); playSfx('ui'); this.render();
+      };
+      this.attachRuneTooltip(cell, r.id);
+    }
+
+    // 룬 주머니
+    el('div', 'town-sec', panel, `룬 주머니 <span class="hint">(${POUCH_SIZE}칸 · 클릭: 창고로 되돌리기 · 출발 시 인벤토리로)</span>`);
+    const pouch = el('div', 'pouch', panel);
+    for (let i = 0; i < POUCH_SIZE; i++) {
+      const id = profile.pouch[i];
+      const slot = el('div', `pouch-slot ${id ? 'full' : ''}`, pouch, id ? `<div class="g">${getRune(id).glyph}</div><div class="nm">${getRune(id).name}</div>` : '<div class="nm">비어 있음</div>');
+      if (id) {
+        slot.onclick = () => { removeFromPouch(profile, i); persist(); playSfx('ui'); this.render(); };
+        this.attachRuneTooltip(slot, id);
+      }
+    }
+
+    const btns = el('div', 'town-btns', panel);
+    const codexBtn = el('button', 'btn', btns, '룬워드 도감 (K)');
+    codexBtn.onclick = () => this.codex.toggle();
+    const go = el('button', 'btn go', btns, '출발 — 1막: 묘지 ▶');
+    go.onclick = () => this.depart();
+    el('div', 'hint town-help', panel, '조작: 좌클릭 이동/공격 · Q/W/E/R 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름 · Esc 닫기');
+  }
+
+  private attachRuneTooltip(node: HTMLElement, runeId: string) {
+    node.addEventListener('mouseenter', (e) => { const p = toUi(e.clientX, e.clientY); tooltip.show(itemTooltipHtml({ kind: 'rune', uid: -1, runeId }), p.x, p.y); });
+    node.addEventListener('mousemove', (e) => { const p = toUi(e.clientX, e.clientY); tooltip.move(p.x, p.y); });
+    node.addEventListener('mouseleave', () => tooltip.hide());
+  }
+
+  depart() {
+    newRun();
+    for (const r of profile.pouch) run.inventory.add(createRune(r));
+    profile.pouch = [];
+    profile.stats.runs++;
+    persist();
+    playSfx('portal');
+    this.cameras.main.fadeOut(250, 0, 0, 0);
+    this.time.delayedCall(260, () => this.scene.start('Game'));
+  }
+}

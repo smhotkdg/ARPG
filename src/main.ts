@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import './ui/ui.css';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
+import { TownScene } from './scenes/TownScene';
+import { ResultScene } from './scenes/ResultScene';
 
 export const GAME_W = 1280;
 export const GAME_H = 720;
@@ -14,7 +16,7 @@ const game = new Phaser.Game({
   backgroundColor: '#0b0a10',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   render: { antialias: true, roundPixels: false },
-  scene: [BootScene, GameScene],
+  scene: [BootScene, TownScene, GameScene, ResultScene],
 });
 
 // DOM UI 루트를 캔버스와 같은 위치·비율로 맞춘다 (1280×720 기준 좌표계 유지)

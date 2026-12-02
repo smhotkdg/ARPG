@@ -162,3 +162,37 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .rune-dict { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .rune-dict-item { display: flex; flex-direction: column; align-items: center; width: 64px; padding: 4px; background: rgba(0,0,0,.45); border: 1px solid #3a3022; font-size: 11px; cursor: help; }
 .rune-dict-item .g { font-size: 22px; color: #ffb050; text-shadow: 0 0 6px #ff8c1a; font-family: 'Segoe UI Historic', 'Segoe UI Symbol', serif; }
+
+/* ---------- 거점 ---------- */
+.town { position: absolute; inset: 0; pointer-events: none; }
+.town-panel { top: 300px; width: 860px; pointer-events: auto; }
+.town-sub { text-align: center; margin-top: -4px; }
+.town-sec { margin: 10px 0 6px; font-size: 13px; color: #e8d8b0; }
+.rune-store { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.rune-cell { width: 86px; padding: 5px 4px; background: rgba(0,0,0,.5); border: 1px solid #4a3d2a; text-align: center; cursor: pointer; }
+.rune-cell:hover { border-color: var(--rune); }
+.rune-cell.empty { opacity: .45; cursor: default; }
+.rune-cell .g, .pouch-slot .g, .rune-glyph { font-size: 24px; color: #ffb050; text-shadow: 0 0 8px #ff8c1a; font-family: 'Segoe UI Historic', 'Segoe UI Symbol', serif; line-height: 1.1; }
+.rune-cell .nm, .pouch-slot .nm { font-size: 11px; }
+.rune-cell .cnt { font-size: 12px; color: var(--gold); }
+.btn.synth { margin-top: 3px; padding: 2px 4px; font-size: 10px; width: 100%; }
+.pouch { display: flex; gap: 10px; justify-content: center; }
+.pouch-slot { width: 90px; height: 64px; border: 1px dashed #6a5a40; background: rgba(0,0,0,.5); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); }
+.pouch-slot.full { border-style: solid; border-color: var(--rune); color: var(--text); cursor: pointer; box-shadow: inset 0 0 12px rgba(255,140,26,.25); }
+.town-btns { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+.btn.go { background: linear-gradient(#6a3a1a, #3a1e0a); border-color: #d08a40; font-size: 15px; padding: 9px 26px; }
+.town-help { text-align: center; margin-top: 8px; }
+
+/* ---------- 결과 / 사망 ---------- */
+.result-panel { width: 520px; }
+.res-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 6px 4px; border-bottom: 1px solid #2a241a; font-size: 14px; }
+.res-row span { color: var(--muted); white-space: nowrap; }
+.res-row b { font-weight: normal; text-align: right; }
+.rune-chip.lost { color: #6a5a4a; text-decoration: line-through; }
+.rw-chip { color: var(--runeword); }
+.choice.small { width: 110px; min-height: 120px; }
+.rune-pick { flex-wrap: wrap; max-width: 900px; }
+.overlay.levelup, .overlay.return-stone, .overlay.death { z-index: 80; }
+.town-title { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); text-align: center; font-size: 34px; letter-spacing: 10px;
+  color: var(--gold); text-shadow: 0 0 16px rgba(212,175,55,.45), 0 2px 0 #000; font-family: Georgia, 'Times New Roman', serif; }
+.town-title small { display: block; font-size: 12px; letter-spacing: 3px; color: var(--muted); font-family: 'Malgun Gothic', sans-serif; }

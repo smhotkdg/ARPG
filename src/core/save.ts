@@ -9,11 +9,12 @@ export interface Profile {
   codex: string[];                        // 발견한 룬워드 id
   hints: Record<string, number>;          // 룬워드 id → 힌트 단계(0~3)
   fragments: number;                      // 누적 고문서 조각
+  pouch: string[];                        // 다음 출발 때 가져갈 룬 (최대 3, 창고에서 빠진 상태)
   stats: { runs: number; bossKills: number; deaths: number };
 }
 
 export function defaultProfile(): Profile {
-  return { version: 1, runeStorage: {}, codex: [], hints: {}, fragments: 0, stats: { runs: 0, bossKills: 0, deaths: 0 } };
+  return { version: 1, runeStorage: {}, codex: [], hints: {}, fragments: 0, pouch: [], stats: { runs: 0, bossKills: 0, deaths: 0 } };
 }
 
 type KV = Pick<Storage, 'getItem' | 'setItem'>;
@@ -65,6 +66,16 @@ export function takeRune(p: Profile, runeId: string): boolean {
   p.runeStorage[runeId]--;
   if (p.runeStorage[runeId] === 0) delete p.runeStorage[runeId];
   return true;
+}
+export const POUCH_SIZE = 3;
+export function putInPouch(p: Profile, runeId: string): boolean {
+  if (p.pouch.length >= POUCH_SIZE || !takeRune(p, runeId)) return false;
+  p.pouch.push(runeId);
+  return true;
+}
+export function removeFromPouch(p: Profile, index: number) {
+  const r = p.pouch.splice(index, 1)[0];
+  if (r) addRunes(p, [r]);
 }
 export const SYNTH_COST = 3;
 /** 같은 룬 3개 → 다음 순번 룬 1개. 결과 룬이 프로토타입에 없으면 불가. */
