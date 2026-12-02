@@ -1,0 +1,201 @@
+# AGENTS.md — AI 작업자 인수인계 문서
+
+이 저장소에서 작업하는 AI(Claude, Codex, Cursor 등)와 새로 합류한 사람이 **가장 먼저 읽는 문서**입니다.
+
+- 버전별 변경 내역: [CHANGELOG.md](CHANGELOG.md)
+- 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
+- 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
+
+> 마지막 갱신: 2026-12-02 · 현재 버전 **v0.2.1**
+
+---
+
+## 1. 프로젝트 한 줄 요약
+
+**Rune ARPG**는 PC(Steam) 타깃의 아이소메트릭 핵앤슬래시 로그라이트입니다.
+
+- **파밍:** 디아블로식 아이템 파밍에 엘더 푸사르크 **룬워드** 조립을 더했습니다.
+- **한 판 구성:** 1막(묘지 필드 3개 → 무덤 군주의 방)입니다.
+- **영구 보존:** 계정에 영구히 남는 것은 **룬 창고, 룬워드 도감, 고문서 힌트**뿐입니다.
+- **매 판 초기화:** 장비와 레벨은 매 판 초기화됩니다.
+
+| 항목 | 값 |
+|---|---|
+| 엔진 | Phaser 3.90 (Vite가 번들링하므로 devDependency) |
+| 언어·빌드 | TypeScript 5.8, Vite 6 |
+| 데스크톱 | Electron 33, electron-builder 25 |
+| 테스트 | Vitest 3 (단위), Playwright 1.55 (스크린샷·입력·봇) |
+| 플랫폼 | **PC 전용** (Windows). 모바일은 고려하지 않음 (v0.2.0 결정) |
+| 저장소 | https://github.com/smhotkdg/ARPG (`main` 브랜치) |
+
+---
+
+## 2. 실행 · 검증 명령
+
+```bash
+npm install
+npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
+npm run app          # 빌드 후 Electron 데스크톱 앱
+npm run app:dev      # Vite 핫 리로드 + Electron
+npm test             # Vitest (현재 40개)
+npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
+npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
+node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
+npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
+```
+
+Playwright를 처음 쓸 때는 `npx playwright install chromium`을 먼저 실행하세요.
+
+**디버그 훅:** 게임 씬에서 `window.__debug`로 사용합니다(`src/scenes/GameScene.ts` 하단).
+- `levelUp()`, `pickFirstChoice()`, `chooseReturn()`, `giveSkill(id)`, `depart()` 등
+- 자동화 스크립트는 화면 클릭 대신 이 훅을 씁니다.
+
+---
+
+## 3. 코드 구조와 계층 규칙
+
+```
+src/
+  config.ts      VIEW: 논리 1280×720, 렌더 1920×1080, 줌 1.5, 룩어헤드
+  platform.ts    데스크톱/브라우저 분기 (전체 화면, 종료, 업적)
+  main.ts        Phaser 설정, 텍스트 해상도 패치, 키 캡처
+  core/          ★ Phaser 비의존 순수 로직 — 단위 테스트 대상
+    iso.ts          타일↔화면 좌표 (2:1, TILE_W 64 / TILE_H 32), 깊이
+    rng.ts          시드 RNG
+    data.ts         JSON 로더 (유일한 데이터 진입점)
+    stats.ts        ★ 스탯 계산의 유일한 지점 (computeStats, diffStats, xpToNext)
+    items.ts        아이템 생성, 드랍 굴림 (item/rune/gold/fragment/globe)
+    inventory.ts    크기 있는 그리드 인벤토리
+    runewords.ts    소켓 장착, 룬워드 판정
+    progression.ts  레벨업 선택지
+    skills.ts       스킬 수치 계산·설명
+    save.ts         localStorage 프로필 (SAVE_KEY 'rune-arpg/save/v1')
+    mapgen.ts       방+통로 생성, 보스 아레나, decorationSpots
+    pathfinding.ts  A* + 경로 다듬기
+    collision.ts    원 vs 타일 충돌 (resolveWalls, sweepCircle)
+  game/          월드·엔티티·AI (Phaser 사용)
+    World.ts          엔티티 갱신, 이동(moveActor), 전투, 피해
+    PlayerController.ts  입력 → 이동/공격/스킬/구르기, 스킬 연출
+    MonsterAI.ts / BossAI.ts / spawner.ts / Loot.ts / RunState.ts / profile.ts / actors.ts
+  view/          렌더링 — 코드로 그린 도형을 텍스처로 구움 (★ 스프라이트 교체 지점)
+  ui/            DOM 오버레이 UI (HUD, 인벤토리, 툴팁, 도감, 선택창) — 1280×720 기준 좌표
+  scenes/        Boot → Town(거점) → Game(필드/보스) → Result
+  audio/sfx.ts   효과음 자리 (현재 무음 placeholder)
+  data/*.json    ★ 모든 밸런스 수치
+electron/        main.cjs, preload.cjs(window.desktop), steam.cjs
+scripts/         screenshots.mjs, bot-playtest.mjs, electron-dev.mjs
+tests/           drops, stats, inventory, runewords, progression, movement
+docs/screenshots/  Playwright 결과물
+```
+
+### 반드시 지킬 원칙 (명세에서 온 규칙)
+
+1. **수치는 JSON에만 둡니다.** 밸런스 값은 `src/data/*.json`에 두고 코드에 하드코딩하지 않습니다(Unity ScriptableObject 이식 대비).
+2. **효과는 공통 형식을 씁니다.** 모든 효과는 `{ "stat": "<키>", "value": n }` 형식입니다. 새 스탯은 `core/stats.ts`의 키와 `STAT_LABELS`에 추가합니다.
+3. **스탯 계산은 `computeStats` 한 곳에서만 합니다.**
+4. **`core/`는 Phaser를 import하지 않습니다.** 그래야 Vitest로 테스트할 수 있습니다.
+5. **아트는 `view/textures.ts`의 텍스처 키로 교체합니다.** 키 예: `warrior`, `skeleton_warrior`, `floor0`, `wall` …
+6. **UI는 DOM으로 만듭니다** (`ui/`). 좌표는 1280×720 기준이고, 캔버스 크기에 맞춰 스케일됩니다.
+7. **드랍 확률 테스트가 깨지면 안 됩니다.** 드랍 10만 회 시뮬레이션이 ±1% 안에 들어와야 합니다(`tests/drops.test.ts`).
+
+---
+
+## 4. 핵심 조정값 위치
+
+| 무엇 | 어디 |
+|---|---|
+| 플레이어 기본 스탯 (체력 130, 마나 50, 재생, 이동 5.0) | `src/core/stats.ts` `PLAYER_BASE` |
+| 경험치 곡선, 레벨당 성장, 스킬 8종 수치 | `src/data/skills.json` |
+| 몬스터 체력·피해·어그로, 정예, 맵별 스케일, 보스 패턴 | `src/data/monsters.json` |
+| 드랍 등급 확률, 소켓, 룬·체력 구슬 확률 | `src/data/droptables.json` |
+| 기본 공격 콤보 배율·사거리·각도 | `src/game/PlayerController.ts` (`COMBO_MULT`, `CLEAVE_REACH`) ※ JSON 이전 후보 |
+| 구르기 거리·무적·재사용 | `src/game/PlayerController.ts` `dash` |
+| 통로 폭, 방 크기, 맵 크기 | `src/core/mapgen.ts` (`CORRIDOR_WIDTH`, `generateField`) |
+| 플레이어 충돌 반경 0.28 | `src/game/World.ts` |
+| 렌더 해상도·줌·룩어헤드 | `src/config.ts` `VIEW` |
+| 선택창 입력 잠금 0.9초 | `src/ui/Overlays.ts` `ARM_MS` |
+
+---
+
+## 5. 현재 콘텐츠
+
+- **룬:** 24종이 데이터에 있고, 효과가 구현된 것은 9종입니다.
+  - 9종: fehu, uruz, thurisaz, ansuz, raidho, kenaz, gebo, wunjo, isa
+  - 이사(isa)는 중급이며 보스에게서만 나옵니다.
+- **룬워드 4종**
+
+  | 룬워드 | 부위 | 룬 조합 |
+  |---|---|---|
+  | 불씨 | 무기 | 케나즈-라이도 |
+  | 상인의 축복 | 투구 | 페후-게보-운조 |
+  | 가시 왕관 | 방패 | 투리사즈-우루즈-투리사즈 |
+  | 서리 맹세 | 갑옷 | 이사-운조-이사 (원안은 이사-**알기즈**-이사. 알기즈를 구현하면 `originalRunes`로 교체) |
+
+- **아이템:** 5부위 × 베이스 3종, 마법·레어 옵션, 유니크 3종.
+- **스킬(전사 8종):** 강타, 회오리 베기, 도약, 전투 함성, 방패 돌진, 지진 강타, 출혈 베기, 분노(패시브).
+- **몬스터:** 해골 전사, 해골 궁수, 구울, 박쥐 떼, 보물 고블린, 정예 접두어.
+- **보스 무덤 군주:** 내려찍기 장판, 해골 소환, 돌진, 체력 50% 이하에서 격노.
+- **런 흐름:** 거점 → 묘지 1~3 → 보스 → 귀환석(귀환 = 룬 전부 보존 / 계속 = 강화판 +1단계) → 결과. 사망하면 룬 1개만 건집니다.
+
+---
+
+## 6. 지금까지의 설계 결정 (Decision Log)
+
+결정을 뒤집기 전에 이유를 확인하세요. 사용자 피드백으로 정해진 항목이 많습니다.
+
+| 버전 | 결정 | 이유 |
+|---|---|---|
+| 0.1.0 | 서리 맹세를 이사-운조-이사로 대체 | 명세 지시(알기즈 미구현) |
+| 0.1.0 | 아트·사운드는 코드로 그린 도형과 무음 placeholder | 프로토타입 범위. 교체 지점을 `view/`와 `audio/sfx.ts`로 분리 |
+| 0.1.1 | 타격 연출 대폭 강화(히트스톱, 줌 펀치, 스킬 이름 외침) | 사용자: "때리는 느낌이 없고 스킬을 썼는지 모르겠다" |
+| 0.1.2 | **액션 조작(WASD + 조준 공격 + 구르기)을 기본값**으로, 클릭 조작은 '클래식'으로 남김 | 사용자: "클릭해서 때리는 게 맛이 안 산다" |
+| 0.1.2 | 난이도 대폭 완화, 체력 구슬, 레벨업 시 완전 회복 | 사용자: "초반부터 너무 힘들어 레벨업이 거의 불가능" |
+| 0.2.0 | **PC/Steam 전용**, 모바일 고려 안 함, Electron 채택 | 사용자 결정 |
+| 0.2.0 | 원형 충돌 + 넓은 통로 + 묘비는 방 모서리에만 | 사용자: "좁거나 오브젝트에 막히는 경험이 안 좋다" |
+| 0.2.0 | exe 서명·아이콘 편집 끔(`signAndEditExecutable: false`) | Windows 개발자 모드가 꺼져 있어 winCodeSign 압축 해제 실패. 출시 전 인증서로 다시 켤 것 |
+| 0.2.1 | 선택창 0.9초 잠금 + 새로 누른 클릭만 인정 | 사용자: "막 클릭하다가 3지선다를 보지도 못하고 선택해 버린다" |
+
+---
+
+## 7. 알려진 문제 · 제약
+
+- **게임 깊이가 얕습니다.** 사용자 평가는 "전체적인 구성은 좋은데 너무 단순해졌다"입니다. 다음 작업의 최우선 후보입니다.
+- **아트:** 플레이스홀더 도형을 1.5배로 확대해 써서 1080p에서 약간 흐립니다. 실제 스프라이트로 교체하면 해결됩니다.
+- **사운드:** 효과음이 없습니다. `playSfx`는 로그만 남깁니다.
+- **세이브:** localStorage에 저장합니다(Electron에서는 userData 안). Steam Cloud를 쓰려면 파일 저장으로 옮겨야 합니다.
+- **Steam 연동:** 실제 앱 ID로 테스트한 적이 없습니다.
+- **배포 설정**
+  - GitHub Pages 웹 배포 워크플로(`.github/workflows/deploy.yml`)가 아직 남아 있습니다. PC 전용으로 결정했으므로 지울지 사용자 확인이 필요합니다.
+  - 패키지 용량은 약 231MB이고, 대부분 Electron 런타임입니다.
+  - JS 번들이 약 1.6MB라 Vite가 chunk 크기 경고를 냅니다(기능 문제 없음).
+- **룬 효과:** 24종 중 15종은 아직 효과가 없습니다(`inPrototype: false`).
+
+---
+
+## 8. 다음 작업 후보 (Backlog)
+
+사용자에게 제안했지만 아직 우선순위는 정해지지 않았습니다. **시작 전에 사용자에게 순서를 확인하세요.**
+
+1. **전투 다양성:** 몬스터 패턴 추가(돌진, 범위 마법, 사망 폭발), 정예 접두어 조합(예: 빠른 + 불타는).
+2. **빌드 깊이:** 스킬 트리 또는 스킬 변형("회오리 베기가 적을 끌어당김"), 아이템 옵션으로 발동하는 효과 확대.
+3. **런 변주:** 랜덤 이벤트(신단, 저주받은 상자, 함정 방), 시간 제한 미션, 갈림길 선택.
+4. **메타 성장:** 거점 영구 업그레이드(주머니 칸 확장, 새 직업 해금), 새 룬·룬워드 추가.
+5. **출시 준비:** 실제 아트·사운드, 코드 서명, 세이브 파일화, Steam 업적, Pages 워크플로 정리.
+
+---
+
+## 9. 작업 규칙 (버전 관리 절차)
+
+1. 변경을 구현합니다.
+2. `npm test`와 `npm run build`가 둘 다 통과해야 합니다.
+3. 화면이 바뀌었다면 `npm run screenshots` 또는 Playwright 스크립트로 직접 확인합니다.
+   - 일회성 검증 스크립트는 커밋하지 마세요.
+4. 버전을 올립니다.
+   - `package.json`의 `version`
+   - `src/scenes/TownScene.ts`의 버전 표시 문자열(`vX.Y.Z`)
+5. 기록을 갱신합니다.
+   - **[CHANGELOG.md](CHANGELOG.md)** 맨 위에 새 버전 항목(요청 배경 / Added·Changed·Fixed / 검증)을 추가합니다.
+   - README의 "업데이트 노트"에 짧은 요약을 추가합니다.
+   - 설계 결정이 생겼다면 이 문서의 §6에, 문제가 생기거나 해결됐다면 §7에 반영합니다.
+6. 커밋 메시지는 `vX.Y.Z: 한 줄 요약` 형식(한국어)으로 쓰고 `main`에 push합니다.
+7. 사용자는 한국어로 소통합니다. 보고도 한국어로, 무엇을 바꿨는지·어떻게 검증했는지·남은 문제를 적습니다.
