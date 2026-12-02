@@ -90,6 +90,16 @@ export class Hud {
       s.cd = el('div', 'sk-cd', s.box);
     });
   }
+  /** 스킬 사용(성공: 반짝임 / 실패: 흔들림) */
+  pulseSlot(id: string, fail = false) {
+    const i = run.slots.indexOf(id);
+    if (i < 0) return;
+    const box = this.slots[i].box;
+    const cls = fail ? 'sk-fail' : 'sk-cast';
+    box.classList.remove('sk-cast', 'sk-fail');
+    void box.offsetWidth;
+    box.classList.add(cls);
+  }
   /** 스킬 구성이 바뀌면 호출 */
   invalidateSlots() { this.slots.forEach((s) => (s.id = '__dirty__')); }
 

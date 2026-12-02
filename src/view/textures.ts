@@ -99,6 +99,34 @@ export function generateTextures(scene: Phaser.Scene) {
     g.fillStyle(0xf2c537); g.fillEllipse(8, 6, 9, 5); g.fillEllipse(13, 7, 8, 4);
   });
 
+  // ---- 타격/스킬 이펙트 ----
+  // 초승달 베기 궤적 (오른쪽(+x)으로 볼록)
+  bake(scene, 'slash', 128, 128, (g) => {
+    const N = 48;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N; const a = -1.25 + t * 2.5;
+      const thick = Math.sin(t * Math.PI);
+      const r = 46;
+      g.fillStyle(0xffffff, 0.25 + thick * 0.75);
+      g.fillCircle(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 1 + thick * 9);
+    }
+    for (let i = 0; i <= N; i++) {
+      const t = i / N; const a = -1.1 + t * 2.2;
+      g.fillStyle(0xffffff, 1);
+      g.fillCircle(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50, 0.5 + Math.sin(t * Math.PI) * 3);
+    }
+  });
+  bake(scene, 'glow', 64, 64, (g) => {
+    for (let r = 32; r > 0; r -= 2) { g.fillStyle(0xffffff, 0.06); g.fillCircle(32, 32, r); }
+  });
+  bake(scene, 'spike', 20, 40, (g) => {
+    g.fillStyle(0x6a5a44); poly(g, [0, 40, 10, 0, 20, 40]);
+    g.fillStyle(0x8a7a60); poly(g, [10, 0, 20, 40, 12, 40]);
+  });
+  bake(scene, 'streak', 64, 8, (g) => {
+    for (let i = 0; i < 64; i += 2) { g.fillStyle(0xffffff, (i / 64) * 0.9); g.fillRect(i, 2, 2, 4); }
+  });
+
   // ---- 캐릭터 ----
   const C = (key: string, draw: (g: G) => void) => bake(scene, key, CHAR_W, CHAR_H, draw);
   const cx = CHAR_W / 2;

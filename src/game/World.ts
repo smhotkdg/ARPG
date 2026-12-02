@@ -23,6 +23,7 @@ export interface HitOptions {
   procs?: boolean;       // 출혈/폭발/둔화 발동 여부
   color?: string;
   fixed?: number;        // 고정 피해 (배율 무시)
+  strong?: boolean;      // 스킬 등 강한 타격 (큰 리액션)
 }
 
 interface Scheduled { at: number; fn: () => void }
@@ -163,9 +164,19 @@ export class World extends Phaser.Events.EventEmitter {
     this.syncViews(now);
   }
 
+  private aura: Phaser.GameObjects.Image | null = null;
   private syncViews(now: number) {
     const p = this.player;
     p.view.setPosition(p.x, p.y, now);
+    // 전투 함성 지속 오라
+    const cry = p.buffs.some((b) => b.id === 'battle_cry');
+    if (cry && !this.aura) {
+      this.aura = this.scene.add.image(0, 0, 'glow').setTint(0xffb030).setBlendMode(Phaser.BlendModes.ADD).setScale(2.2, 1.1);
+    } else if (!cry && this.aura) { this.aura.destroy(); this.aura = null; }
+    if (this.aura) {
+      const sp = tileToScreen(p.x, p.y);
+      this.aura.setPosition(sp.x, sp.y - 6).setDepth(depthOf(p.x, p.y, 0.5)).setAlpha(0.55 + Math.sin(now / 120) * 0.2);
+    }
     for (const m of this.monsters) {
       m.view.setPosition(m.x, m.y, now);
       m.view.setHp(m.hp / m.maxHp);
@@ -303,8 +314,13 @@ export class World extends Phaser.Events.EventEmitter {
     const crit = rng.chance(s.critChance / 100);
     if (crit) dmg *= 1 + s.critDamage / 100;
     if (crit) playSfx('crit'); else playSfx('hit');
-    const killed = this.damageMonster(m, dmg, { crit, color: opts.color, knockback: opts.knockback ?? 0.35, from: this.player });
-    this.hitstop(opts.hitstop ?? (crit ? 60 : 45));
+    const strong = !!opts.strong || crit;
+    const killed = this.damageMonster(m, dmg, { crit, color: opts.color, knockback: opts.knockback ?? 0.35, from: this.player, strong });
+    this.hitstop(opts.hitstop ?? (crit ? 95 : 65));
+    // 타격마다 불꽃 + 미세한 화면 흔들림
+    this.fx.sparks(m.x, m.y, m.view.height * 0.55, crit ? 0xffe14a : 0xfff0d0, crit ? 14 : 7, crit ? 1.3 : 1);
+    this.fx.shake(crit ? 0.007 : 0.0035, crit ? 110 : 70);
+    if (crit) { this.fx.zoomPunch(0.025, 70); this.fx.screenFlash(0xffffff, 0.08, 90); }
     if (opts.procs !== false && !killed) {
       if (s.bleedChance > 0 && rng.chance(s.bleedChance / 100)) this.applyBleed(m, dmg * 0.25, 3);
       if (s.slowOnHit) m.slowUntil = this.time + 2;
@@ -328,19 +344,20 @@ export class World extends Phaser.Events.EventEmitter {
   }
 
   /** 몬스터에게 피해. 반환값: 사망 여부 */
-  damageMonster(m: Monster, amount: number, o: { crit?: boolean; color?: string; knockback?: number; from?: Vec } = {}) {
+  damageMonster(m: Monster, amount: number, o: { crit?: boolean; color?: string; knockback?: number; from?: Vec; strong?: boolean } = {}) {
     if (m.dead) return false;
     const dmg = Math.max(1, Math.round(amount * m.damageTakenMul));
     m.hp -= dmg;
     m.aggro = true;
     if (m.aggroTime < 0) m.aggroTime = this.time;
     m.view.flash();
+    m.view.hitReact(o.from ? m.x - o.from.x : 0, !!o.strong);
     this.fx.hitSpark(m.x, m.y, m.view.height, o.crit ? 0xffe14a : 0xffffff);
     this.fx.damageNumber(m.x, m.y, m.view.height, dmg, { crit: o.crit, color: o.color });
     if (o.knockback && o.from && !m.isBoss) {
       const dx = m.x - o.from.x, dy = m.y - o.from.y; const d = Math.hypot(dx, dy) || 1;
       const kb = o.knockback * (m.isElite ? 0.5 : 1);
-      m.knockVx = (dx / d) * kb * 8; m.knockVy = (dy / d) * kb * 8; m.knockT = 0.12;
+      m.knockVx = (dx / d) * kb * 10; m.knockVy = (dy / d) * kb * 10; m.knockT = 0.14;
       if (m.windup > 0 && kb > 0.5) m.windup = 0; // 강한 넉백은 공격을 끊는다
     }
     if (m.hp <= 0) { this.killMonster(m); return true; }

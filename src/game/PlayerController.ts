@@ -53,7 +53,8 @@ export class PlayerController {
     this.onArrive = null;
     if (!this.hovered && this.clickInterceptor?.(this.pointerWorld.x, this.pointerWorld.y)) { this.pointerDown = false; return; }
     if (this.hovered) { this.p.pending = { kind: 'basic', target: this.hovered }; this.p.path = []; }
-    else { this.p.pending = null; this.moveTo(this.pointerTile); }
+    else { this.p.pending = null; this.moveTo(this.pointerTile); this.w.fx.groundMarker(this.pointerTile.x, this.pointerTile.y); }
+    if (this.hovered) this.w.fx.groundMarker(this.hovered.x, this.hovered.y, 0xff5050);
   }
 
   moveTo(t: Vec, onArrive?: () => void) {
@@ -69,8 +70,8 @@ export class PlayerController {
     this.updatePointer();
     const def = getSkill(id);
     const p = this.p;
-    if ((p.skillCd[id] ?? 0) > this.w.time) return;
-    if ((def.mana ?? 0) > p.mana) { this.w.fx.floatingText(p.x, p.y, p.view.height, '마나 부족', '#6f8cff', 14); return; }
+    if ((p.skillCd[id] ?? 0) > this.w.time) { this.w.emit('skillFail', id); return; }
+    if ((def.mana ?? 0) > p.mana) { this.w.fx.floatingText(p.x, p.y, p.view.height, '마나 부족', '#6f8cff', 16); this.w.emit('skillFail', id); return; }
     const target = this.hovered;
     const point = target ? { x: target.x, y: target.y } : { ...this.pointerTile };
     if (def.target === 'single') {
@@ -160,6 +161,7 @@ export class PlayerController {
       const def = getSkill(act.skillId);
       p.mana -= def.mana ?? 0;
       if (def.cooldown) p.skillCd[act.skillId] = this.w.time + def.cooldown;
+      this.announce(act.skillId);
     }
     p.swing = { t: 0, total, impactAt: total * 0.45, impacted: false, action: act };
     p.attackCd = 1 / aps;
@@ -169,6 +171,17 @@ export class PlayerController {
     }
     p.view.windup(total * 450);
     playSfx('swing');
+  }
+
+  private swingSide = 1;
+
+  /** 스킬 사용 알림: 머리 위 외침 + HUD 슬롯 반짝임 */
+  private announce(id: string) {
+    const p = this.p; const def = getSkill(id);
+    const color = SKILL_FX_COLOR[id] ?? '#ffffff';
+    this.w.fx.callout(p.x, p.y, p.view.height, `${def.name}!`, color);
+    this.w.emit('skillCast', id);
+    playSfx('skill');
   }
 
   rageBonus() {
@@ -184,10 +197,16 @@ export class PlayerController {
       const t = sw.action.target;
       if (t) {
         const sp = tileToScreen(t.x - p.x, t.y - p.y); const l = Math.hypot(sp.x, sp.y) || 1;
-        p.view.attackLunge(sp.x / l, sp.y / l, 14, 70);
+        p.view.attackLunge(sp.x / l, sp.y / l, 22, 80);
+        if (sw.action.kind === 'basic') {
+          // 기본 공격 궤적: 플레이어 쪽에서 대상 방향으로 휘두름
+          const ang = Math.atan2(sp.y, sp.x);
+          const mx = (p.x + t.x) / 2, my = (p.y + t.y) / 2;
+          this.w.fx.slash(mx, my, 36, ang, 0xffffff, 1.0, 170, this.swingSide *= -1);
+        }
       }
       if (t && !t.dead) {
-        if (sw.action.kind === 'basic') this.w.playerHit(t, 1, { knockback: 0.3 });
+        if (sw.action.kind === 'basic') this.w.playerHit(t, 1, { knockback: 0.45 });
         else this.applySingleSkill(sw.action.skillId, t);
       }
     }
@@ -196,14 +215,30 @@ export class PlayerController {
 
   private applySingleSkill(id: string, t: Monster) {
     const w = this.w; const rank = run.skills[id] ?? 1; const prm = skillParams(id, rank);
+    const p = this.p;
+    const sp = tileToScreen(t.x - p.x, t.y - p.y); const ang = Math.atan2(sp.y, sp.x);
     if (id === 'bash') {
-      w.playerHit(t, prm.damage / 100, { knockback: prm.knockback, hitstop: 70 });
-      w.fx.ring(t.x, t.y, 0.9, 0xffe0a0, 200);
-      w.fx.shake(0.004, 90);
+      // 위에서 내려찍는 큰 궤적 + 충격파
+      w.fx.slash(t.x, t.y, 30, Math.PI / 2, 0xffb040, 1.6, 220, 1);
+      w.playerHit(t, prm.damage / 100, { knockback: prm.knockback * 1.4, hitstop: 110, strong: true });
+      w.fx.ring(t.x, t.y, 1.6, 0xffc060, 320, true);
+      w.fx.ring(t.x, t.y, 2.2, 0xffe0a0, 360);
+      w.fx.sparks(t.x, t.y, 20, 0xffc060, 16, 1.4);
+      w.fx.crack(t.x, t.y);
+      w.fx.dust(t.x, t.y, 6);
+      w.fx.shake(0.009, 140);
+      w.fx.zoomPunch(0.045, 90);
+      w.fx.screenFlash(0xffa040, 0.12, 120);
     } else if (id === 'rend') {
-      const killed = w.playerHit(t, prm.damage / 100, { knockback: 0.2 });
+      // 교차하는 붉은 두 번 베기 + 피 튀김
+      w.fx.slash(t.x, t.y, 34, ang + 0.6, 0xff3030, 1.2, 180, 1);
+      this.scene.time.delayedCall(70, () => w.fx.slash(t.x, t.y, 34, ang - 0.6, 0xff6060, 1.2, 180, -1));
+      const killed = w.playerHit(t, prm.damage / 100, { knockback: 0.3, hitstop: 80, strong: true });
       if (!killed) w.applyBleed(t, w.rollPlayerDamage(prm.bleed / 100), prm.duration);
-      w.fx.ring(t.x, t.y, 0.8, 0xff3030, 220);
+      w.fx.sparks(t.x, t.y, 30, 0xd01010, 18, 1.2);
+      w.fx.ring(t.x, t.y, 1.0, 0xff2020, 260, true);
+      w.fx.shake(0.006, 100);
+      w.fx.zoomPunch(0.03, 80);
     }
   }
 
@@ -216,26 +251,45 @@ export class PlayerController {
     p.mana -= def.mana ?? 0;
     if (def.cooldown) p.skillCd[id] = w.time + def.cooldown;
     p.path = []; p.pending = null;
-    playSfx('skill');
+    this.announce(id);
     const dir = normDir(p, act.point);
-    p.view.setFacing(tileToScreen(dir.x, dir.y).x);
+    const dirSp = tileToScreen(dir.x, dir.y); const dirAng = Math.atan2(dirSp.y, dirSp.x);
+    p.view.setFacing(dirSp.x);
 
     switch (id) {
       case 'whirlwind': {
-        w.fx.ring(p.x, p.y, prm.radius, 0xdfe6ff, 280);
-        w.fx.ring(p.x, p.y, prm.radius * 0.6, 0xffffff, 200);
-        this.scene.tweens.add({ targets: p.view.body, angle: { from: 0, to: 360 }, duration: 260 });
-        for (const m of w.monstersInRadius(p.x, p.y, prm.radius)) w.playerHit(m, prm.damage / 100, { knockback: 0.5, hitstop: 40 });
-        p.swing = { t: 0, total: 0.28, impactAt: 0, impacted: true, action: act };
+        // 몸을 두 바퀴 돌리며 원형 궤적 4개 + 바람 링
+        this.scene.tweens.add({ targets: p.view.body, angle: { from: 0, to: 720 }, duration: 380, ease: 'Cubic.easeOut' });
+        for (let k = 0; k < 4; k++) {
+          this.scene.time.delayedCall(k * 60, () => {
+            const a = (k / 4) * Math.PI * 2;
+            const off = tileToScreen(Math.cos(a) * 0.9, Math.sin(a) * 0.9);
+            const ox = p.x + Math.cos(a) * 0.9, oy = p.y + Math.sin(a) * 0.9;
+            w.fx.slash(ox, oy, 30, Math.atan2(off.y, off.x) + Math.PI / 2, 0xcfe0ff, 1.3, 200, 1);
+          });
+        }
+        w.fx.ring(p.x, p.y, prm.radius, 0xdfe6ff, 320, true);
+        w.fx.ring(p.x, p.y, prm.radius * 1.2, 0xffffff, 380);
+        w.fx.dust(p.x, p.y, 10, 1.6);
+        w.fx.shake(0.006, 160);
+        w.fx.zoomPunch(0.03, 90);
+        for (const m of w.monstersInRadius(p.x, p.y, prm.radius)) w.playerHit(m, prm.damage / 100, { knockback: 0.9, hitstop: 70 });
+        p.swing = { t: 0, total: 0.38, impactAt: 0, impacted: true, action: act };
         break;
       }
       case 'battle_cry': {
         p.buffs = p.buffs.filter((b) => b.id !== 'battle_cry');
         p.buffs.push({ id: 'battle_cry', until: w.time + prm.duration, effects: [{ stat: 'damagePct', value: prm.damagePct }] });
         w.markStatsDirty();
-        w.fx.ring(p.x, p.y, 3, 0xffc040, 450, true);
-        w.fx.floatingText(p.x, p.y, p.view.height + 10, `공격력 +${prm.damagePct}%`, '#ffc040', 16);
-        w.fx.shake(0.003, 120);
+        // 세 겹 황금 파동 + 화면 섬광 + 지속 오라(World에서 표시)
+        for (let k = 0; k < 3; k++) this.scene.time.delayedCall(k * 110, () => w.fx.ring(p.x, p.y, 2.5 + k * 1.2, 0xffc040, 500, k === 0));
+        w.fx.sparks(p.x, p.y, 40, 0xffd060, 20, 1.6);
+        w.fx.floatingText(p.x, p.y, p.view.height + 34, `공격력 +${prm.damagePct}%`, '#ffc040', 18);
+        w.fx.screenFlash(0xffc040, 0.18, 220);
+        w.fx.shake(0.007, 220);
+        w.fx.zoomPunch(0.04, 120);
+        p.view.windup(200);
+        for (const m of w.monstersInRadius(p.x, p.y, 3)) if (!m.isBoss) { m.knockVx = (m.x - p.x) * 3; m.knockVy = (m.y - p.y) * 3; m.knockT = 0.12; m.view.hitReact(m.x - p.x); }
         break;
       }
       case 'leap': {
@@ -244,12 +298,17 @@ export class PlayerController {
         const fromX = p.x, fromY = p.y;
         p.invulnUntil = w.time + 0.4;
         p.motion = {
-          fromX, fromY, toX: to.x, toY: to.y, t: 0, dur: 0.38, arc: 60,
+          fromX, fromY, toX: to.x, toY: to.y, t: 0, dur: 0.4, arc: 90,
+          onStep: () => { if (Math.random() < 0.5) w.fx.afterimage(p.view, 0xd0b080, 220); },
           onEnd: () => {
-            w.fx.ring(p.x, p.y, prm.radius, 0xd0b080, 300, true);
-            w.fx.crack(p.x, p.y);
-            w.fx.shake(0.007, 140);
-            for (const m of w.monstersInRadius(p.x, p.y, prm.radius)) w.playerHit(m, prm.damage / 100, { knockback: 0.8, hitstop: 60 });
+            w.fx.ring(p.x, p.y, prm.radius, 0xd0b080, 340, true);
+            w.fx.ring(p.x, p.y, prm.radius * 1.5, 0xfff0c0, 420);
+            w.fx.crack(p.x, p.y); w.fx.spikes(p.x, p.y, 5);
+            w.fx.dust(p.x, p.y, 12, 2);
+            w.fx.shake(0.012, 200);
+            w.fx.zoomPunch(0.05, 100);
+            w.fx.screenFlash(0xfff0c0, 0.12, 120);
+            for (const m of w.monstersInRadius(p.x, p.y, prm.radius)) w.playerHit(m, prm.damage / 100, { knockback: 1.1, hitstop: 90, strong: true });
           },
         };
         break;
@@ -261,13 +320,18 @@ export class PlayerController {
         p.motion = {
           fromX: p.x, fromY: p.y, toX: to.x, toY: to.y, t: 0, dur: Math.max(0.12, dist(p, to) / 16), arc: 0,
           onStep: (x, y) => {
+            w.fx.afterimage(p.view, 0x80b0ff, 240);
+            if (Math.random() < 0.6) w.fx.streak(x, y, dirAng);
+            if (Math.random() < 0.4) w.fx.dust(x, y, 2, 0.6);
             for (const m of w.monstersInRadius(x, y, 0.9)) {
               if (hit.has(m.id)) continue;
               hit.add(m.id);
-              w.playerHit(m, prm.damage / 100, { knockback: prm.knockback, hitstop: 35 });
-              w.fx.shake(0.004, 60);
+              w.playerHit(m, prm.damage / 100, { knockback: prm.knockback, hitstop: 70, strong: true });
+              w.fx.sparks(m.x, m.y, 30, 0x9fc8ff, 12, 1.3);
+              w.fx.shake(0.008, 90);
             }
           },
+          onEnd: () => { w.fx.dust(p.x, p.y, 6, 1.2); w.fx.ring(p.x, p.y, 1.2, 0x9fc8ff, 250); },
         };
         break;
       }
@@ -275,20 +339,27 @@ export class PlayerController {
         const hit = new Set<number>();
         const steps = Math.ceil(prm.length / 0.7);
         p.swing = { t: 0, total: 0.3, impactAt: 0, impacted: true, action: act };
-        p.view.attackLunge(tileToScreen(dir.x, dir.y).x > 0 ? 1 : -1, 0.5, 10, 120);
+        p.view.attackLunge(dirSp.x > 0 ? 1 : -1, 0.5, 18, 120);
+        w.fx.slash(p.x + dir.x * 0.6, p.y + dir.y * 0.6, 20, Math.PI / 2, 0xffa050, 1.5, 200, 1);
+        w.fx.zoomPunch(0.04, 110);
         for (let i = 1; i <= steps; i++) {
           const x = p.x + dir.x * i * 0.7, y = p.y + dir.y * i * 0.7;
           if (!w.map.walkable(x, y)) break;
           w.schedule(i * 0.045, () => {
             w.fx.crack(x, y);
+            w.fx.spikes(x, y, 3);
+            if (i % 2 === 0) w.fx.dust(x, y, 3, 0.8);
             for (const m of w.monstersInRadius(x, y, prm.width)) {
               if (hit.has(m.id)) continue;
               hit.add(m.id);
-              w.playerHit(m, prm.damage / 100, { knockback: 0.4, hitstop: 30 });
+              w.playerHit(m, prm.damage / 100, { knockback: 0.6, hitstop: 60, strong: true });
+              m.knockVx = 0; m.knockVy = 0; m.knockT = 0;
+              m.view.lift = 0;
+              this.scene.tweens.add({ targets: m.view, lift: 26, duration: 130, yoyo: true, ease: 'Quad.easeOut' });
             }
           });
         }
-        w.fx.shake(0.006, 260);
+        w.fx.shake(0.011, 380);
         break;
       }
     }
@@ -316,6 +387,10 @@ export class PlayerController {
     if (k >= 1) { p.view.lift = 0; p.motion = null; mo.onEnd?.(); }
   }
 }
+
+const SKILL_FX_COLOR: Record<string, string> = {
+  bash: '#ffb040', whirlwind: '#cfe0ff', leap: '#f0d890', battle_cry: '#ffc040', shield_charge: '#9fc8ff', earthquake: '#ffa050', rend: '#ff5050',
+};
 
 function normDir(from: Vec, to: Vec): Vec {
   const dx = to.x - from.x, dy = to.y - from.y; const d = Math.hypot(dx, dy);

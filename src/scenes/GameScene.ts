@@ -41,12 +41,14 @@ export class GameScene extends Phaser.Scene {
   private exitPortal: { x: number; y: number; open: boolean; sprite?: Phaser.GameObjects.Image; label?: Phaser.GameObjects.Text } | null = null;
   private leaving = false;
   private boss: Monster | null = null;
+  private targetRing: Phaser.GameObjects.Image | null = null;
 
   constructor() { super('Game'); }
 
   get isBossMap() { return run.mapIndex === BOSS_MAP; }
 
   create() {
+    this.targetRing = null;
     this.modal = null; this.pendingLevelUps = 0; this.leaving = false; this.boss = null; this.exitPortal = null;
     const map = this.isBossMap ? generateBossArena() : generateField(rng);
     this.world = new World(this, map);
@@ -88,6 +90,8 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.world.on('monsterKilled', (m: Monster) => this.onMonsterKilled(m));
+    this.world.on('skillCast', (id: string) => this.hud.pulseSlot(id));
+    this.world.on('skillFail', (id: string) => this.hud.pulseSlot(id, true));
     this.world.on('goldPicked', (n: number) => { run.gold += n; });
     this.world.on('playerDied', () => this.onPlayerDied());
     const kb = this.input.keyboard!;
@@ -297,11 +301,22 @@ export class GameScene extends Phaser.Scene {
   update(time: number, delta: number) {
     this.maybeShowLevelUp();
     if (!this.modal) this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt));
+    this.updateTargetRing(time);
     this.loot.setHovered(this.ctrl.hovered ? null : this.loot.itemAtScreen(this.ctrl.pointerWorld.x, this.ctrl.pointerWorld.y));
     this.loot.update();
     this.hud.update(this.world, this.ctrl);
     if (this.isBossMap && this.exitPortal?.open && !this.modal && !this.leaving && dist(this.world.player, this.exitPortal) < 0.9) this.openReturnStone();
     else if (!this.isBossMap) this.checkExit();
+  }
+
+  /** 커서 아래 몬스터 발밑 붉은 표적 링 */
+  private updateTargetRing(time: number) {
+    const m = this.ctrl.hovered;
+    if (!this.targetRing || !this.targetRing.active) this.targetRing = this.add.image(0, 0, 'ring').setTint(0xff3a3a).setDepth(-3500);
+    if (!m || m.dead || this.modal) { this.targetRing.setVisible(false); return; }
+    const p = tileToScreen(m.x, m.y);
+    const s = (m.radius * 2.6) * (1 + Math.sin(time / 90) * 0.06);
+    this.targetRing.setVisible(true).setPosition(p.x, p.y).setScale(s * 0.75, s * 0.75).setAlpha(0.9);
   }
 
   // ---------------- 디버그 (스크린샷/테스트용) ----------------
@@ -367,6 +382,12 @@ export class GameScene extends Phaser.Scene {
         if (b) w.damageMonster(b, 1e6, {});
         self.time.delayedCall(1300, () => { const ex = self.exitPortal; if (ex) { w.player.x = ex.x - 0.3; w.player.y = ex.y; } });
       },
+      giveSkill(id: string) {
+        if (!run.skills[id]) applySkillChoice(run.skills, run.slots, id);
+        if (!run.slots.includes(id)) run.slots[3] = id;
+        self.hud.invalidateSlots();
+      },
+      slotOf(id: string) { return run.slots.indexOf(id); },
       chooseReturn() { (document.querySelector('.overlay.return-stone .choice') as HTMLElement | null)?.click(); },
       killPlayer() {
         run.inventory.add(createRune('fehu')); run.inventory.add(createRune('kenaz')); run.inventory.add(createRune('gebo'));

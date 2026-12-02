@@ -1,6 +1,7 @@
 // 손맛 연출: 피해 숫자, 파편, 광역 링, 빛기둥, 텔레그래프 등.
 import Phaser from 'phaser';
 import { depthOf, TILE_H, TILE_W, tileToScreen } from '../core/iso';
+import type { ActorView } from './ActorView';
 
 const ISO_RX = (TILE_W / 2) * Math.SQRT2; // 타일 반경 1 → 화면 가로 반지름
 const ISO_RY = (TILE_H / 2) * Math.SQRT2;
@@ -14,13 +15,11 @@ export class Fx {
     const crit = !!opts.crit;
     const color = opts.color ?? (opts.player ? '#ff4040' : crit ? '#ffe14a' : '#ffffff');
     const t = this.scene.add.text(p.x + Phaser.Math.Between(-10, 10), p.y - height - 6, `${Math.round(amount)}${crit ? '!' : ''}`, {
-      fontFamily: 'Impact, "Arial Black", sans-serif', fontSize: crit ? '30px' : '18px', color,
+      fontFamily: 'Impact, "Arial Black", sans-serif', fontSize: crit ? '36px' : '22px', color,
       stroke: '#000000', strokeThickness: crit ? 5 : 3,
     }).setOrigin(0.5).setDepth(FX_DEPTH + 10);
-    if (crit) {
-      t.setScale(0.4);
-      this.scene.tweens.add({ targets: t, scale: 1.25, duration: 110, ease: 'Back.easeOut', yoyo: false });
-    }
+    t.setScale(crit ? 0.4 : 0.6);
+    this.scene.tweens.add({ targets: t, scale: crit ? 1.3 : 1.05, duration: crit ? 120 : 90, ease: 'Back.easeOut' });
     this.scene.tweens.add({
       targets: t, y: t.y - (crit ? 52 : 38), x: t.x + Phaser.Math.Between(-14, 14), alpha: { from: 1, to: 0 },
       duration: crit ? 900 : 700, ease: 'Cubic.easeOut', delay: crit ? 120 : 0, onComplete: () => t.destroy(),
@@ -118,4 +117,104 @@ export class Fx {
   }
 
   shake(intensity = 0.004, ms = 90) { this.scene.cameras.main.shake(ms, intensity); }
+
+  // ================= 타격감 / 스킬 강화 이펙트 =================
+
+  /** 무기 휘두르기 궤적. angle: 화면 기준 방향(rad) */
+  slash(tx: number, ty: number, height: number, angle: number, color = 0xffffff, scale = 1, ms = 170, sweep = 1) {
+    const p = tileToScreen(tx, ty);
+    const img = this.scene.add.image(p.x, p.y - height, 'slash').setRotation(angle - 0.5 * sweep).setTint(color)
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 1).setScale(scale * 0.55).setAlpha(1);
+    this.scene.tweens.add({ targets: img, rotation: angle + 0.5 * sweep, scale: scale * 0.9, duration: ms * 0.6, ease: 'Cubic.easeOut' });
+    this.scene.tweens.add({ targets: img, alpha: 0, duration: ms, delay: ms * 0.35, onComplete: () => img.destroy() });
+    return img;
+  }
+
+  /** 사방으로 튀는 불꽃 파티클 */
+  sparks(tx: number, ty: number, height: number, color = 0xffe0a0, count = 8, power = 1) {
+    const p = tileToScreen(tx, ty);
+    for (let i = 0; i < count; i++) {
+      const s = this.scene.add.image(p.x, p.y - height, 'spark').setTint(color).setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(FX_DEPTH).setScale(Phaser.Math.FloatBetween(0.25, 0.6));
+      const a = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const d = Phaser.Math.Between(20, 55) * power;
+      this.scene.tweens.add({
+        targets: s, x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d * 0.6 + 10, scale: 0, alpha: 0,
+        duration: Phaser.Math.Between(220, 380), ease: 'Cubic.easeOut', onComplete: () => s.destroy(),
+      });
+    }
+  }
+
+  /** 화면 전체 섬광 */
+  screenFlash(color = 0xffffff, alpha = 0.15, ms = 120) {
+    const cam = this.scene.cameras.main;
+    const r = this.scene.add.rectangle(0, 0, cam.width * 2, cam.height * 2, color, alpha).setOrigin(0).setScrollFactor(0)
+      .setDepth(FX_DEPTH + 100).setBlendMode(Phaser.BlendModes.ADD);
+    this.scene.tweens.add({ targets: r, alpha: 0, duration: ms, onComplete: () => r.destroy() });
+  }
+
+  /** 카메라 줌 펀치 */
+  zoomPunch(amount = 0.03, ms = 80) {
+    const cam = this.scene.cameras.main;
+    this.scene.tweens.killTweensOf(cam);
+    cam.setZoom(1);
+    this.scene.tweens.add({ targets: cam, zoom: 1 + amount, duration: ms, yoyo: true, ease: 'Quad.easeOut', onComplete: () => cam.setZoom(1) });
+  }
+
+  /** 잔상 */
+  afterimage(view: ActorView, color = 0x80b0ff, ms = 260) {
+    const b = view.body;
+    const img = this.scene.add.image(view.root.x + b.x, view.root.y + b.y, b.texture.key).setOrigin(b.originX, b.originY)
+      .setScale(b.scaleX, b.scaleY).setFlipX(b.flipX).setTintFill(color).setAlpha(0.55).setDepth(view.root.depth - 0.5)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.scene.tweens.add({ targets: img, alpha: 0, duration: ms, onComplete: () => img.destroy() });
+  }
+
+  /** 스킬 이름 외침 */
+  callout(tx: number, ty: number, height: number, text: string, color = '#ffffff') {
+    const p = tileToScreen(tx, ty);
+    const t = this.scene.add.text(p.x, p.y - height - 28, text, {
+      fontFamily: '"Malgun Gothic", sans-serif', fontSize: '22px', color, stroke: '#000', strokeThickness: 5, fontStyle: 'bold',
+    }).setOrigin(0.5).setDepth(FX_DEPTH + 12).setScale(0.5);
+    this.scene.tweens.add({ targets: t, scale: 1.1, duration: 120, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: t, y: t.y - 26, alpha: 0, delay: 380, duration: 450, onComplete: () => t.destroy() });
+  }
+
+  /** 클릭 지점 표시 */
+  groundMarker(tx: number, ty: number, color = 0x9fd0ff) {
+    const p = tileToScreen(tx, ty);
+    const img = this.scene.add.image(p.x, p.y, 'ring').setTint(color).setDepth(-4000).setScale(0.45, 0.45).setAlpha(0.9);
+    this.scene.tweens.add({ targets: img, scaleX: 0.1, scaleY: 0.1, alpha: 0, duration: 320, ease: 'Cubic.easeIn', onComplete: () => img.destroy() });
+  }
+
+  /** 먼지 */
+  dust(tx: number, ty: number, count = 6, spread = 1) {
+    const p = tileToScreen(tx, ty);
+    for (let i = 0; i < count; i++) {
+      const d = this.scene.add.image(p.x, p.y, 'glow').setTint(0x8a7a66).setAlpha(0.55).setScale(0.4).setDepth(depthOf(tx, ty, 2));
+      const a = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const r = Phaser.Math.Between(16, 40) * spread;
+      this.scene.tweens.add({ targets: d, x: d.x + Math.cos(a) * r, y: d.y + Math.sin(a) * r * 0.5 - 8, scale: 1.1, alpha: 0,
+        duration: Phaser.Math.Between(350, 550), ease: 'Cubic.easeOut', onComplete: () => d.destroy() });
+    }
+  }
+
+  /** 땅에서 솟는 바위 가시 */
+  spikes(tx: number, ty: number, count = 3) {
+    const p = tileToScreen(tx, ty);
+    for (let i = 0; i < count; i++) {
+      const s = this.scene.add.image(p.x + Phaser.Math.Between(-16, 16), p.y + Phaser.Math.Between(-6, 6), 'spike').setOrigin(0.5, 1)
+        .setDepth(depthOf(tx, ty, 1.5)).setScale(Phaser.Math.FloatBetween(0.7, 1.3), 0).setAngle(Phaser.Math.Between(-15, 15));
+      this.scene.tweens.add({ targets: s, scaleY: Phaser.Math.FloatBetween(0.9, 1.5), duration: 90, ease: 'Back.easeOut' });
+      this.scene.tweens.add({ targets: s, scaleY: 0, alpha: 0, delay: 450, duration: 250, onComplete: () => s.destroy() });
+    }
+  }
+
+  /** 돌진 궤적 줄기 */
+  streak(tx: number, ty: number, angle: number, color = 0x9fc8ff) {
+    const p = tileToScreen(tx, ty);
+    const s = this.scene.add.image(p.x, p.y - 30, 'streak').setRotation(angle + Math.PI).setOrigin(0, 0.5).setTint(color)
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 2).setScale(1.6, 2);
+    this.scene.tweens.add({ targets: s, alpha: 0, scaleY: 0.3, duration: 260, onComplete: () => s.destroy() });
+  }
 }

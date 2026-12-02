@@ -24,6 +24,7 @@ export class ActorView {
   private statusTint: number | null = null;
   /** 도약 등 공중 높이(px) */
   lift = 0;
+  private baseScale = 1;
 
   constructor(private scene: Phaser.Scene, opts: ActorViewOptions) {
     const s = opts.scale ?? 1;
@@ -33,6 +34,7 @@ export class ActorView {
     this.shadow = scene.add.image(0, 0, 'shadow').setScale(s * (opts.texture === 'grave_lord' ? 2 : 1));
     this.body = scene.add.image(0, 0, opts.texture).setOrigin(0.5, footY / texH).setScale(s);
     this.height = footY * s;
+    this.baseScale = s;
     this.baseTint = opts.tint;
     if (opts.tint !== undefined) this.body.setTint(opts.tint);
     const children: Phaser.GameObjects.GameObject[] = [this.shadow, this.body];
@@ -67,10 +69,22 @@ export class ActorView {
     this.hpFill.width = 38 * Math.max(0, ratio);
   }
   /** 피격 시 흰색 번쩍임 */
-  flash(ms = 80) {
+  flash(ms = 110) {
     this.body.setTintFill(0xffffff);
     this.flashTimer?.remove();
     this.flashTimer = this.scene.time.delayedCall(ms, () => this.restoreTint());
+  }
+  /** 피격 리액션: 찌그러짐 + 뒤로 젖힘 */
+  hitReact(dirX: number, strong = false) {
+    const sx = this.body.scaleX < 0 ? -1 : 1;
+    const base = Math.abs(this.baseScale);
+    this.scene.tweens.killTweensOf(this.body);
+    this.body.setScale(base * sx, base).setAngle(0);
+    this.scene.tweens.add({
+      targets: this.body, scaleX: base * (strong ? 1.28 : 1.16) * sx, scaleY: base * (strong ? 0.78 : 0.86),
+      angle: (dirX >= 0 ? 1 : -1) * (strong ? 16 : 9), duration: strong ? 70 : 50, yoyo: true, ease: 'Quad.easeOut',
+      onComplete: () => { this.body.setScale(base * sx, base); this.body.setAngle(0); },
+    });
   }
   setStatusTint(t: number | null) {
     if (this.statusTint === t) return;

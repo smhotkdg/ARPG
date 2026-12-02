@@ -196,3 +196,14 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .town-title { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); text-align: center; font-size: 34px; letter-spacing: 10px;
   color: var(--gold); text-shadow: 0 0 16px rgba(212,175,55,.45), 0 2px 0 #000; font-family: Georgia, 'Times New Roman', serif; }
 .town-title small { display: block; font-size: 12px; letter-spacing: 3px; color: var(--muted); font-family: 'Malgun Gothic', sans-serif; }
+
+/* 스킬 사용 피드백 */
+.skill-slot.sk-cast { animation: skCast .35s ease-out; }
+.skill-slot.sk-fail { animation: skFail .3s linear; }
+@keyframes skCast {
+  0% { box-shadow: 0 0 0 0 rgba(255,220,120,1), inset 0 0 30px rgba(255,240,180,1); border-color: #fff0b0; transform: scale(1.15); }
+  100% { box-shadow: 0 0 18px 8px rgba(255,200,80,0), inset 0 0 0 rgba(255,240,180,0); transform: scale(1); }
+}
+@keyframes skFail {
+  0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); border-color: #ff4040; } 75% { transform: translateX(4px); border-color: #ff4040; }
+}
