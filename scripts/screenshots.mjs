@@ -95,6 +95,9 @@ try {
     await shot('m3-runeword-complete');
     await page.keyboard.press('i'); await sleep(200);
     await ev(() => window.__debug.addFragments(4));
+    await sleep(1200);
+    await shot('m3-fragment-toast');
+    await sleep(3500);
     await page.keyboard.press('k'); await sleep(300);
     await shot('m3-codex');
   }
