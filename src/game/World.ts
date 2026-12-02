@@ -1,7 +1,8 @@
 // 월드: 맵 + 엔티티 + 전투 처리. 한 맵(필드/보스방)마다 새로 만든다.
 import Phaser from 'phaser';
 import { depthOf, dist, tileToScreen, type Vec } from '../core/iso';
-import type { GameMap } from '../core/mapgen';
+import { decorationSpots, type GameMap } from '../core/mapgen';
+import { sweepCircle } from '../core/collision';
 import { findPath, lineWalkable } from '../core/pathfinding';
 import { computeStats } from '../core/stats';
 import { ELITE, ELITE_PREFIXES, getMonster, SCALING } from '../core/data';
@@ -59,14 +60,13 @@ export class World extends Phaser.Events.EventEmitter {
         this.walls.set(y * m.width + x, img);
       }
     }
-    // 장식 묘비 (방 가장자리 바닥 일부)
+    // 장식 묘비: 방 모서리(통로와 닿지 않는 칸)에만 둬서 동선을 막지 않는다
     for (const r of m.rooms) {
-      for (let k = 0; k < 2; k++) {
-        const x = r.x + (k ? r.w - 1 : 0), y = r.y + rng.int(1, Math.max(1, r.h - 2));
-        if (!m.isFloor(x, y)) continue;
-        const p = tileToScreen(x, y);
-        this.scene.add.image(p.x, p.y, 'floor_grave').setOrigin(0.5, (22 + 16) / 54).setDepth(depthOf(x, y, 0.3));
-        m.set(x, y, 0); // 묘비는 막힌 칸
+      for (const c of decorationSpots(m, r)) {
+        if (!rng.chance(0.6)) continue;
+        const p = tileToScreen(c.x, c.y);
+        this.scene.add.image(p.x, p.y, 'floor_grave').setOrigin(0.5, (22 + 16) / 54).setDepth(depthOf(c.x, c.y, 0.3));
+        m.set(c.x, c.y, 0);
       }
     }
   }
@@ -79,7 +79,7 @@ export class World extends Phaser.Events.EventEmitter {
   spawnPlayer(at: Vec) {
     const view = new ActorView(this.scene, { texture: 'warrior' });
     const p = new Player(view);
-    p.x = at.x; p.y = at.y; p.radius = 0.3;
+    p.x = at.x; p.y = at.y; p.radius = 0.28;
     this.player = p;
     this.refreshStats();
     p.hp = run.hp < 0 ? p.maxHp : Math.min(run.hp, p.maxHp);
@@ -190,7 +190,8 @@ export class World extends Phaser.Events.EventEmitter {
     for (const w of this.fadedWalls) w.setAlpha(1);
     this.fadedWalls.length = 0;
     const px = Math.round(this.player.x), py = Math.round(this.player.y);
-    for (let dy = 0; dy <= 3; dy++) for (let dx = 0; dx <= 3; dx++) {
+    for (let dy = -1; dy <= 4; dy++) for (let dx = -1; dx <= 4; dx++) {
+      if (dx + dy < 1) continue;
       if (dx + dy === 0) continue;
       const w = this.walls.get((py + dy) * this.map.width + (px + dx));
       if (w) { w.setAlpha(0.35); this.fadedWalls.push(w); }
@@ -198,14 +199,24 @@ export class World extends Phaser.Events.EventEmitter {
   }
 
   // ---------------- 이동 ----------------
-  /** 벽 충돌을 고려한 이동. 막히면 축별로 미끄러진다. */
-  moveActor(a: Actor, dx: number, dy: number) {
-    const r = a.radius * 0.8;
-    if (this.map.walkableR(a.x + dx, a.y + dy, r)) { a.x += dx; a.y += dy; return true; }
-    let moved = false;
-    if (dx && this.map.walkableR(a.x + dx, a.y, r)) { a.x += dx; moved = true; }
-    if (dy && this.map.walkableR(a.x, a.y + dy, r)) { a.y += dy; moved = true; }
-    return moved;
+  /**
+   * 벽 충돌을 고려한 이동. 벽에 비스듬히 부딪히면 벽을 따라 미끄러진다.
+   * keepSpeed: 미끄러질 때 속도를 유지 (플레이어 조작감용)
+   * 반환값: 의도한 거리의 일부라도 이동했는지
+   */
+  moveActor(a: Actor, dx: number, dy: number, keepSpeed = false) {
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) return true;
+    const r = a.radius * 0.85;
+    let { x, y } = sweepCircle(this.map, a.x, a.y, dx, dy, r);
+    let mx = x - a.x, my = y - a.y; const moved = Math.hypot(mx, my);
+    if (keepSpeed && moved > len * 0.15 && moved < len * 0.97) {
+      // 벽을 따라 미끄러지는 방향으로 원래 속도만큼 다시 이동
+      const res = sweepCircle(this.map, a.x, a.y, (mx / moved) * len, (my / moved) * len, r);
+      x = res.x; y = res.y; mx = x - a.x; my = y - a.y;
+    }
+    a.x = x; a.y = y;
+    return Math.hypot(mx, my) > len * 0.1;
   }
 
   /** target 방향으로 speed*dt 만큼 이동 (직선 불가 시 A* 경로) */

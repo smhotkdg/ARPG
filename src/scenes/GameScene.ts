@@ -25,6 +25,7 @@ import type { Monster } from '../game/actors';
 import { persist, profile } from '../game/profile';
 import { playSfx } from '../audio/sfx';
 import type { RunResult } from './ResultScene';
+import { VIEW } from '../config';
 
 const MAP_NAMES = ['묘지 1', '묘지 2', '묘지 3', '무덤 군주의 방'];
 const BOSS_MAP = 3;
@@ -42,6 +43,7 @@ export class GameScene extends Phaser.Scene {
   private leaving = false;
   private boss: Monster | null = null;
   private targetRing: Phaser.GameObjects.Image | null = null;
+  private look = { x: 0, y: 0 };
 
   constructor() { super('Game'); }
 
@@ -78,7 +80,9 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const sp = tileToScreen(p.x, p.y);
     cam.centerOn(sp.x, sp.y);
-    cam.startFollow(p.view.root, true, 0.12, 0.12);
+    cam.setZoom(VIEW.zoom);
+    cam.startFollow(p.view.root, true, 0.14, 0.14);
+    this.look = { x: 0, y: 0 };
     cam.fadeIn(300);
 
     this.ctrl.clickInterceptor = (wx, wy) => {
@@ -304,11 +308,25 @@ export class GameScene extends Phaser.Scene {
     this.maybeShowLevelUp();
     if (!this.modal) this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt));
     this.updateTargetRing(time);
+    this.updateLookAhead(delta / 1000);
     this.loot.setHovered(this.ctrl.hovered ? null : this.loot.itemAtScreen(this.ctrl.pointerWorld.x, this.ctrl.pointerWorld.y));
     this.loot.update();
     this.hud.update(this.world, this.ctrl);
     if (this.isBossMap && this.exitPortal?.open && !this.modal && !this.leaving && dist(this.world.player, this.exitPortal) < 0.9) this.openReturnStone();
     else if (!this.isBossMap) this.checkExit();
+  }
+
+  /** 커서 방향으로 카메라를 살짝 앞당겨 시야 확보 (PC 마우스 조준용) */
+  private updateLookAhead(dt: number) {
+    const cam = this.cameras.main; const ptr = this.input.activePointer;
+    const L = VIEW.lookAhead;
+    const nx = Phaser.Math.Clamp((ptr.x - cam.width / 2) / (cam.width / 2), -1, 1);
+    const ny = Phaser.Math.Clamp((ptr.y - cam.height / 2) / (cam.height / 2), -1, 1);
+    const tx = this.modal || this.inv.isOpen || this.codex.isOpen ? 0 : nx * L.x;
+    const ty = this.modal || this.inv.isOpen || this.codex.isOpen ? 0 : ny * L.y;
+    const k = Math.min(1, dt * L.lerp);
+    this.look.x += (tx - this.look.x) * k; this.look.y += (ty - this.look.y) * k;
+    cam.setFollowOffset(-this.look.x, -this.look.y);
   }
 
   /** 커서 아래 몬스터 발밑 붉은 표적 링 */

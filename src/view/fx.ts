@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import { depthOf, TILE_H, TILE_W, tileToScreen } from '../core/iso';
 import type { ActorView } from './ActorView';
+import { VIEW } from '../config';
 
 const ISO_RX = (TILE_W / 2) * Math.SQRT2; // 타일 반경 1 → 화면 가로 반지름
 const ISO_RY = (TILE_H / 2) * Math.SQRT2;
@@ -157,8 +158,8 @@ export class Fx {
   zoomPunch(amount = 0.03, ms = 80) {
     const cam = this.scene.cameras.main;
     this.scene.tweens.killTweensOf(cam);
-    cam.setZoom(1);
-    this.scene.tweens.add({ targets: cam, zoom: 1 + amount, duration: ms, yoyo: true, ease: 'Quad.easeOut', onComplete: () => cam.setZoom(1) });
+    cam.setZoom(VIEW.zoom);
+    this.scene.tweens.add({ targets: cam, zoom: VIEW.zoom * (1 + amount), duration: ms, yoyo: true, ease: 'Quad.easeOut', onComplete: () => cam.setZoom(VIEW.zoom) });
   }
 
   /** 잔상 */

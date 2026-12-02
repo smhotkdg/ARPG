@@ -5,22 +5,25 @@
 
 ![거점](docs/screenshots/m4-town-runes.png)
 
-## 실행 방법
+## 실행 방법 (PC)
+
+타깃 플랫폼은 **PC(Windows, Steam)** 입니다. Electron으로 데스크톱 앱을 만들고, 화면은 1920×1080으로 렌더링합니다 (게임·UI 좌표는 1280×720 기준, 16:9 비율 유지).
 
 ```bash
 npm install
-npm run dev          # 개발 서버 (http://localhost:5173)
-npm run build        # 타입 체크 + 프로덕션 빌드 (dist/)
-npm run preview      # 빌드 결과 미리보기
+npm run app          # 빌드 후 데스크톱 앱(Electron)으로 실행
+npm run app:dev      # 개발: Vite 핫 리로드 + Electron 창
+npm run dev          # 브라우저로 빠르게 확인 (http://localhost:5173)
 npm test             # Vitest 단위 테스트
-npx playwright install chromium   # (최초 1회) 스크린샷용 브라우저
-npm run build && npm run screenshots   # 마일스톤 화면을 docs/screenshots/ 에 저장
+npm run dist:steam   # Steam 업로드용 폴더 → release/win-unpacked/
+npm run dist:win     # Windows 설치 파일(NSIS) → release/
 ```
 
-### 배포 (GitHub Pages)
-`.github/workflows/deploy.yml`이 `main` 브랜치 push 때 테스트 → 빌드 → Pages 배포를 합니다.
-빌드 시 `BASE_PATH=/<저장소 이름>/`을 넘겨 Vite `base`를 맞춥니다. 저장소 Settings → Pages → Source를 **GitHub Actions**로 설정하세요.
-(로컬 빌드는 상대 경로 `./`라서 어떤 하위 경로에서도 열립니다.)
+- 첫 실행은 **전체 화면**입니다. `F11` 또는 `Alt+Enter`로 창 모드 전환 (설정 저장). 거점 우측 상단에 전체 화면 / 게임 종료 버튼.
+- 데스크톱 빌드에서는 새로고침·확대 단축키(F5, Ctrl+R, Ctrl+휠)가 막혀 실수로 진행이 날아가지 않습니다.
+- **Steam 연동**: `steam/README.md` 참고 — `npm i steamworks.js` + `steam/steam_appid.txt` 를 두면 `electron/steam.cjs`가 오버레이·업적을 초기화합니다. 없으면 Steam 없이 그냥 실행됩니다.
+- 실행 파일 서명/아이콘 편집은 꺼져 있습니다(`signAndEditExecutable: false`). 출시 전 코드 서명 인증서를 준비하면 켜세요.
+- 스크린샷: `npx playwright install chromium` 후 `npm run build && npm run screenshots`. 난이도 점검: `node scripts/bot-playtest.mjs`.
 
 ## 조작법
 
@@ -100,6 +103,16 @@ scripts/       Playwright 스크린샷
 스프라이트로 바꿀 때는 `src/view/textures.ts`가 만드는 텍스처 키(`warrior`, `skeleton_warrior`, `floor0`, `wall` …)와 같은 키로 이미지를 로드하면 됩니다.
 
 ## 업데이트 노트
+
+### v0.2.0 — PC(Steam) 타깃 · 이동감 개선
+- **PC 데스크톱 앱**: Electron 래퍼(단일 인스턴스, 전체 화면 기본, F11/Alt+Enter, 창 비율 16:9 고정, 새로고침·확대 방지), Steam 연동 자리(steamworks.js 선택), `dist:steam` / `dist:win` 패키징.
+- **1080p 렌더링**: 내부 해상도 1280×720 → 1920×1080 (카메라 1.5배 줌), 월드 텍스트 고해상도 렌더. 커서 방향으로 카메라가 살짝 앞서 보이는 룩어헤드.
+- **이동 막힘 해결**:
+  - 충돌을 '정사각형 네 모서리 검사' → **원 vs 벽 타일 밀어내기**로 교체. 벽 모서리에서 걸리지 않고 둥글게 돌아 나가며, 벽을 스치며 이동할 때 속도가 줄지 않음.
+  - 통로 폭 2 → **3칸**, 방 크기 7~12 → **10~15칸**, 방 간격 확대, 보스방 입구 5칸.
+  - 묘비 장식은 통로와 닿지 않는 **방 모서리에만** 배치 (기존: 방 가장자리 아무 곳 → 통로 입구를 막는 경우가 있었음).
+  - 이동 속도 4.4 → 5.0, 경로가 막히면 자동 재탐색.
+- 테스트 추가: 200개 시드 맵 연결성, 통로 폭 3칸 이상, 벽 통과 방지·미끄러짐·모서리 통과.
 
 ### v0.1.2 — 난이도 완화 · 액션 조작
 - **액션 조작 모드(기본)**: WASD 이동, 좌클릭 유지로 커서 방향 연속 공격, 조준 보정, Space 회피 구르기(무적 0.3초, 재사용 1.1초). 기존 클릭 조작은 '클래식'으로 전환 가능.

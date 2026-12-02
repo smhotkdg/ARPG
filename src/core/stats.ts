@@ -4,7 +4,7 @@ import type { Effect, EquipItem, Equipment, Slot, StatKey } from './types';
 import { SLOTS } from './types';
 
 export const PLAYER_BASE = {
-  maxHp: 130, maxMana: 50, hpRegen: 1.4, manaRegen: 2.5, critChance: 5, critDamage: 50, moveSpeed: 4.4,
+  maxHp: 130, maxMana: 50, hpRegen: 1.4, manaRegen: 2.5, critChance: 5, critDamage: 50, moveSpeed: 5.0,
   unarmed: { minDamage: 1, maxDamage: 3, attackSpeed: 1.3 },
 };
 export const RES_CAP = 75;

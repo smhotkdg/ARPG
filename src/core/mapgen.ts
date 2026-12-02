@@ -34,19 +34,22 @@ export class GameMap {
 function carveRoom(m: GameMap, r: Room) {
   for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) m.set(x, y, 1);
 }
+/** 통로 폭 (타일). 답답하지 않도록 3칸 */
+export const CORRIDOR_WIDTH = 3;
 function carveCorridor(m: GameMap, a: Vec, b: Vec, rng: Rng) {
-  const w = 2;
+  const w = CORRIDOR_WIDTH;
+  const o = -Math.floor(w / 2);
   const horizFirst = rng.chance(0.5);
   const hLine = (y: number, x0: number, x1: number) => {
-    for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let k = 0; k < w; k++) m.set(x, y + k, 1);
+    for (let x = Math.min(x0, x1) + o; x <= Math.max(x0, x1) - o; x++) for (let k = 0; k < w; k++) m.set(x, y + o + k, 1);
   };
   const vLine = (x: number, y0: number, y1: number) => {
-    for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let k = 0; k < w; k++) m.set(x + k, y, 1);
+    for (let y = Math.min(y0, y1) + o; y <= Math.max(y0, y1) - o; y++) for (let k = 0; k < w; k++) m.set(x + o + k, y, 1);
   };
   if (horizFirst) { hLine(a.y, a.x, b.x); vLine(b.x, a.y, b.y); }
   else { vLine(a.x, a.y, b.y); hLine(b.y, a.x, b.x); }
 }
-const overlaps = (a: Room, b: Room, pad = 2) =>
+const overlaps = (a: Room, b: Room, pad = 3) =>
   a.x - pad < b.x + b.w && a.x + a.w + pad > b.x && a.y - pad < b.y + b.h && a.y + a.h + pad > b.y;
 
 /** BFS 거리 (출구를 가장 먼 방에 두기 위해) */
@@ -67,12 +70,12 @@ export function bfsDistances(m: GameMap, from: Vec): Int32Array {
   return d;
 }
 
-export function generateField(rng: Rng, width = 56, height = 56, roomCount = 9): GameMap {
+export function generateField(rng: Rng, width = 66, height = 66, roomCount = 9): GameMap {
   const m = new GameMap(width, height);
   const rooms: Room[] = [];
   let attempts = 0;
   while (rooms.length < roomCount && attempts++ < 500) {
-    const w = rng.int(7, 12), h = rng.int(7, 12);
+    const w = rng.int(10, 15), h = rng.int(10, 15);
     const r: Room = { x: rng.int(2, width - w - 3), y: rng.int(2, height - h - 3), w, h };
     if (rooms.some((o) => overlaps(o, r))) continue;
     rooms.push(r);
@@ -105,11 +108,29 @@ export function generateBossArena(): GameMap {
   const entry: Room = { x: 4, y: 17, w: 7, h: 7 };
   const arena: Room = { x: 15, y: 10, w: 21, h: 21 };
   carveRoom(m, entry); carveRoom(m, arena);
-  for (let x = entry.x + entry.w; x <= arena.x; x++) for (let k = 0; k < 3; k++) m.set(x, 19 + k, 1);
+  for (let x = entry.x + entry.w; x <= arena.x; x++) for (let k = 0; k < 5; k++) m.set(x, 18 + k, 1);
   // 아레나 기둥
   for (const [px, py] of [[19, 14], [31, 14], [19, 26], [31, 26]]) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) m.set(px + dx, py + dy, 0);
   m.rooms = [entry, arena];
   m.start = m.roomCenter(entry);
   m.exit = m.roomCenter(arena);
   return m;
+}
+
+/**
+ * 장식(묘비)을 놓을 수 있는 칸: 방의 네 모서리 중 통로와 닿지 않은 곳만.
+ * 이동 동선을 막지 않도록 모서리(벽 두 면에 붙은 칸)에만 둔다.
+ */
+export function decorationSpots(m: GameMap, r: Room): Vec[] {
+  const corners = [
+    { x: r.x, y: r.y, ox: -1, oy: -1 }, { x: r.x + r.w - 1, y: r.y, ox: 1, oy: -1 },
+    { x: r.x, y: r.y + r.h - 1, ox: -1, oy: 1 }, { x: r.x + r.w - 1, y: r.y + r.h - 1, ox: 1, oy: 1 },
+  ];
+  return corners.filter((c) =>
+    m.isFloor(c.x, c.y) &&
+    !m.isFloor(c.x + c.ox, c.y) && !m.isFloor(c.x, c.y + c.oy) &&
+    !m.isFloor(c.x + c.ox, c.y - c.oy) && !m.isFloor(c.x - c.ox, c.y + c.oy) &&
+    // 모서리 옆 칸도 통로 입구가 아니어야 한다
+    !m.isFloor(c.x + c.ox, c.y - 2 * c.oy) && !m.isFloor(c.x - 2 * c.ox, c.y + c.oy),
+  ).map(({ x, y }) => ({ x, y }));
 }

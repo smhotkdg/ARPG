@@ -1,23 +1,69 @@
 {
   "name": "rune-arpg",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "screenshots": "node scripts/screenshots.mjs"
-  },
-  "dependencies": {
-    "phaser": "^3.90.0"
+    "screenshots": "node scripts/screenshots.mjs",
+    "app": "npm run build && electron .",
+    "app:dev": "node scripts/electron-dev.mjs",
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "dist:steam": "npm run build && electron-builder --win --x64 --dir"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
     "playwright": "^1.55.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
-    "vitest": "^3.2.4"
-  }
+    "vitest": "^3.2.4",
+    "phaser": "^3.90.0"
+  },
+  "main": "electron/main.cjs",
+  "productName": "Rune ARPG",
+  "description": "룬 파밍 핵앤슬래시 ARPG (PC)",
+  "build": {
+    "appId": "com.runearpg.game",
+    "productName": "Rune ARPG",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        "nsis",
+        "dir"
+      ],
+      "artifactName": "RuneARPG-${version}-setup.${ext}",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "extraFiles": [
+      {
+        "from": "steam",
+        "to": ".",
+        "filter": [
+          "steam_appid.txt"
+        ]
+      }
+    ],
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ]
+  },
+  "author": "Rune ARPG"
 }

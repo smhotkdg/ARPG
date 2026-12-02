@@ -210,3 +210,6 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 
 .skill-slot.dash { width: 44px; background: radial-gradient(circle at 50% 35%, #4a6a9a, #1a1418 85%); }
 .skill-slot.dash .sk-key { left: 0; right: 0; top: auto; bottom: 2px; text-align: center; font-size: 9px; color: var(--text); }
+
+.town-sys { position: absolute; right: 16px; top: 16px; display: flex; gap: 8px; pointer-events: auto; }
+.btn.small { padding: 5px 12px; font-size: 12px; }

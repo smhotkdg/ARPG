@@ -191,7 +191,7 @@ export class PlayerController {
         p.path = []; this.onArrive = null;
         if (p.pending?.kind === 'skill') p.pending = null;
         const step = p.stats.moveSpeed * dt;
-        this.w.moveActor(p, mv.x * step, mv.y * step);
+        this.w.moveActor(p, mv.x * step, mv.y * step, true);
         p.view.setFacing(tileToScreen(mv.x, mv.y).x);
         return;
       }
@@ -238,7 +238,11 @@ export class PlayerController {
     const step = p.stats.moveSpeed * dt;
     if (d <= step) { p.x = goal.x; p.y = goal.y; p.path.shift(); return; }
     const dx = ((goal.x - p.x) / d) * step, dy = ((goal.y - p.y) / d) * step;
-    if (!this.w.moveActor(p, dx, dy)) p.path = [];
+    if (!this.w.moveActor(p, dx, dy, true)) {
+      // 막혔으면 경로를 다시 계산 (한 번만)
+      const last = p.path[p.path.length - 1];
+      p.path = last ? findPath(this.w.map, p, last) ?? [] : [];
+    }
     p.view.setFacing(tileToScreen(dx, dy).x);
   }
 
