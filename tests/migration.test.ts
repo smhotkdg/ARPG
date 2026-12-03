@@ -15,10 +15,10 @@ describe('v0.8.0 id 매핑 표', () => {
       for (const v of Object.values(map)) expect(() => exists(v), v).not.toThrow();
     };
     check(TABLET_IDS, RUNES.length, getRune);
-    check(INCANTATION_IDS, RUNEWORDS.length, getRuneword);
+    check(INCANTATION_IDS, RUNEWORDS.length - 3, getRuneword);   // v0.12.0 새 주문 3종은 옛 id 없음
     check(RESONANCE_IDS, RESONANCES.length, (id) => { if (!RESONANCES.some((r) => r.id === id)) throw new Error(id); });
-    check(BASE_IDS, BASES.length - 1, getBase);           // 광부 랜턴은 새 베이스 (기존 대응 없음)
-    check(UNIQUE_IDS, UNIQUES.length, getUnique);
+    check(BASE_IDS, 27 - 1, getBase);           // v0.8.0 시점 베이스(광부 랜턴 제외). v0.12.0에 늘어난 베이스는 옛 id 없음
+    check(UNIQUE_IDS, 4, getUnique);   // v0.8.0 시점 유니크 4종
     check(MONSTER_IDS, MONSTERS.length, getMonster);
     check(WEAPON_TYPE_IDS, Object.keys(WEAPON_TYPES).length, (id) => { if (!(id in WEAPON_TYPES)) throw new Error(id); });
   });

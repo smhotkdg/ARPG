@@ -122,17 +122,30 @@ export class PlayerController {
     const p = this.p; const w = this.w;
     if (p.dead || p.motion || w.time < p.channelUntil || w.time < p.dashCd) { if (w.time < p.dashCd) w.emit('skillFail', '__dash', 'cd'); return; }
     const dir = this.keyMoveDir() ?? this.aimDir();
-    const to = this.lastWalkableOnLine(p, { x: p.x + dir.x * DASH.distance, y: p.y + dir.y * DASH.distance });
+    // v0.12.0 신발: 거리·재사용·강타·충격파, 유니크 '순간이동'
+    const s = p.stats; const dist0 = DASH.distance * (1 + (s.dashDistancePct ?? 0) / 100);
+    const teleport = (p.equipCards['__dash_teleport'] ?? 0) > 0;
+    const to = this.lastWalkableOnLine(p, { x: p.x + dir.x * dist0, y: p.y + dir.y * dist0 });
     p.swing = null; p.pending = null; p.path = []; this.onArrive = null; this.buffer = null;
-    p.dashCd = w.time + DASH.cooldown;
+    p.dashCd = w.time + DASH.cooldown * (1 - (s.dashCdPct ?? 0) / 100);
     p.invulnUntil = Math.max(p.invulnUntil, w.time + DASH.invuln);
     const sp = tileToScreen(dir.x, dir.y); p.view.setFacing(sp.x);
     w.fx.dust(p.x, p.y, 4, 0.8);
     w.emit('skillCast', '__dash');
+    if (teleport) { w.fx.afterimage(p.view, 0xc8a0ff, 320); w.fx.ring(p.x, p.y, 0.8, 0xc8a0ff, 260, true); }
     p.motion = {
-      fromX: p.x, fromY: p.y, toX: to.x, toY: to.y, t: 0, dur: DASH.duration, arc: 10,
-      onStep: () => w.fx.afterimage(p.view, 0xa0c0ff, 200),
-      onEnd: () => w.fx.dust(p.x, p.y, 3, 0.6),
+      fromX: p.x, fromY: p.y, toX: to.x, toY: to.y, t: 0, dur: teleport ? 0.03 : DASH.duration, arc: teleport ? 0 : 10,
+      onStep: () => { if (!teleport) w.fx.afterimage(p.view, 0xa0c0ff, 200); },
+      onEnd: () => {
+        w.fx.dust(p.x, p.y, 3, 0.6);
+        if (teleport) w.fx.ring(p.x, p.y, 0.8, 0xc8a0ff, 260, true);
+        if (s.dashEmpowerPct > 0) { p.empowerUntil = w.time + 1; p.empowerPct = s.dashEmpowerPct; }
+        if (s.dashShockwave > 0) {
+          w.fx.ring(p.x, p.y, 1.7, 0xd8b070, 300, true); w.fx.shake(0.006, 100);
+          for (const m of w.monstersInRadius(p.x, p.y, 1.7)) w.playerHit(m, s.dashShockwave / 100, { skill: true, fromProc: true, knockback: 0.8, color: '#d8b070' });
+        }
+        w.emit('playerDashed');
+      },
     };
   }
 

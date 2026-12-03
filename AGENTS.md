@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.11.0**
+> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.12.0**
 
 ---
 
@@ -39,7 +39,7 @@ npm install
 npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
 npm run app          # 빌드 후 Electron 데스크톱 앱
 npm run app:dev      # Vite 핫 리로드 + Electron
-npm test             # Vitest (현재 159개)
+npm test             # Vitest (현재 175개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
@@ -87,6 +87,7 @@ src/
     idmap.ts        v0.8.0 기존 id → 새 id 매핑 + v2→v3 세이브 변환
     keybinds.ts     v0.9.0 키 설정 (기본값·사용자 값 합치기, 맞바꿈, 예약 키, KeyboardEvent.code → 키 이름)
     controls.ts     v0.9.0 빠른 줍기 대상·자동 줍기 대상·주변 목록 정렬
+    itemSkills.ts   v0.12.0 장비의 발동·변환·변형 부여·벨트 칸 모으기(equipSpecials), 아이템→연결 스킬, 빌드 연결 판정
     salvage.ts      v0.11.0 판매·분해(재료)·잠금, 일괄 정리 대상·제외, 고물상 수레, 처분형 요청, 재료로 작업대 비용, 임시 보관함
     breakables.ts   v0.10.0 파괴 오브젝트 배치(방 가장자리)·등급·위험 오브젝트·드랍 굴림
     mapgen.ts       방+통로 생성, 보스 아레나, decorationSpots
@@ -98,6 +99,7 @@ src/
     SkillRunner.ts       주력 스킬 모양 엔진 + 액티브 18종 + 변형 mod 공통 처리 + 충전·비용
     passives.ts          패시브 (보유 + 태그 사용 가능일 때만)
     Traps.ts             함정 동작 (경고 → 발동, 플레이어·몬스터 모두 피해)
+    Procs.ts             v0.12.0 장비 발동 스킬 (적중·피격·처치·구르기·구급 상자 → 발동 전용 6종 + 기존 액티브)
     Breakables.ts        파괴 오브젝트 동작 (몬스터 목록에 Monster.breakable로 들어감 · 드문 빛 · 위험 단서 · 저주·독가스)
     MonsterAI.ts / BossAI.ts / spawner.ts / Loot.ts / RunState.ts / profile.ts / actors.ts
   view/          렌더링 — 코드로 그린 도형을 텍스처로 구움 (★ 스프라이트 교체 지점)
@@ -107,6 +109,8 @@ src/
     cursors.ts      v0.9.0 상황별 CSS 커서 (기본·검·손·문)
     ContextMenu.ts  v0.11.0 우클릭 메뉴·확인 창
     BulkCleanup.ts  v0.11.0 일괄 정리 창
+    SkillInfo.ts    v0.12.0 스킬 정보 창 (기본→카드→장비→최종)
+    skillIcon.ts    v0.12.0 스킬 아이콘·보유 스킬 판정
     Tutorial.ts     v0.11.0 튜토리얼(스포트라이트·? 버튼·대기열). 자동화는 주소에 ?notut
     Minimap.ts      v0.10.0 미니맵(오른쪽 위)·큰 지도(M) — 마름모 투영, 안개는 RunState.revealed
   scenes/        Boot → Town(거점) → Game(필드/보스) → Result
@@ -165,6 +169,10 @@ docs/screenshots/  Playwright 결과물
 | 파괴 오브젝트 종류·내구·방당 개수·등급·위험 비율·드랍 | `src/data/breakables.json` |
 | 미니맵 밝히는 반경·크기·확대 단계 | `src/data/minimap.json` |
 | 분해 재료·재료 비용·고물상 수레·처분형 요청 | `src/data/salvage.json` |
+| 장신구 베이스·벨트 구급 상자 칸 | `src/data/items.json` (`slot`: amulet/ring/belt/boots, `potionSlots`) |
+| 발동·변환·구르기·구급 상자 옵션 | `src/data/affixes.json` (`proc`, `convert` 메타) |
+| 유니크 스킬 변화 (`grantVariant` → 변형 카드 id, `__` 전용 효과) | `src/data/uniques.json` |
+| 발동 전용 스킬 6종 (`kind: proc`) | `src/data/skills.json` |
 | 튜토리얼 27종 문구·스포트라이트 대상 | `src/data/tutorials.json` |
 | 카메라 흔들림 단계·기본 세기 35%·쿨다운·상한·줌 | `src/data/fx.json` |
 | 키 설정 기본값 (조작 모드별)·예약 키 | `src/data/keybinds.json` |
@@ -252,6 +260,10 @@ docs/screenshots/  Playwright 결과물
 | 0.11.0 | 창고가 가득 차면 자동 판매 대신 임시 보관함 + 출발 불가 | 명세 |
 | 0.11.0 | 흔들림은 일반 타격 없음·기본 35%·0.12초 쿨다운·합산 상한. 히트스톱 등 나머지 타격감 유지 | 어지러움 (사용자 피드백) |
 | 0.11.0 | 자동화 스크립트는 `?notut`으로 튜토리얼을 끈다 | 튜토리얼이 게임을 멈추므로 |
+| 0.12.0 | 발동·변환·변형 부여는 Effect `{stat, value}` + 메타(`proc`·`convert`·`grant`) | 공통 형식·computeStats 한 곳 유지 |
+| 0.12.0 | 유니크의 스킬 동작 변화 = 기존 변형 카드를 장비로 부여 (`SkillRunner.mod`가 장비 카드도 본다) | 검증된 변형 코드 재사용 |
+| 0.12.0 | 반지 베이스 1종 → 장비 칸 ring1/ring2 (`equipSlotFor`·`fitsSlot`) | 반지 2개 착용 |
+| 0.12.0 | 다음 버전은 사용자 최우선 요청(바닥 라벨·각인 홈)으로, 전투 재미·스킬 확장은 v0.14·v0.15 | 사용자 지시 |
 
 ---
 

@@ -170,7 +170,11 @@
       "helm": 500,
       "armor": 560,
       "shield": 500,
-      "gloves": 480
+      "gloves": 480,
+      "amulet": 520,
+      "ring": 480,
+      "belt": 420,
+      "boots": 460
     },
     "depthMul": 0.25,
     "outcomes": [

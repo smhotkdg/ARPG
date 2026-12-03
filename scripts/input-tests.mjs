@@ -334,11 +334,12 @@ try {
   // 아이콘 방향: 화면에서 오른쪽에 있는 드문 오브젝트는 미니맵에서도 오른쪽
   const pp9 = await dbg('playerPos');
   await ev(() => { const s = window.__game.scene.getScene('Game'); s.traps?.destroy(); s.traps = null; });   // 바위가 오브젝트를 깨지 않게
-  const placedId = await dbg('placeBreakable', 'gilded_jar', 1.5, -1.5, 'rare');   // 타일 (+1.5,-1.5) = 화면 오른쪽 (이미 밝혀진 곳)
+  const off = await ev(() => { const s = window.__game.scene.getScene('Game'); const p = s.world.player; for (const k of [1.5, 1, 2, 2.5]) if (s.world.map.isFloor(Math.round(p.x + k), Math.round(p.y - k))) return k; return 1; });
+  const placedId = await dbg('placeBreakable', 'gilded_jar', off, -off, 'rare');   // 타일 (+1.5,-1.5) = 화면 오른쪽 (이미 밝혀진 곳)
   await sleep(150);
   const mm2 = await dbg('minimapIcons');
   const rareIc = mm2.drawn.find((i) => i.kind === 'rare');
-  check('미니맵 아이콘 위치가 실제 방향과 일치 (화면 오른쪽 → 미니맵 오른쪽)', !!rareIc && rareIc.px - mm2.proj.x > 10 && Math.abs(rareIc.py - mm2.proj.y) < 4, rareIc ? `dx=${(rareIc.px - mm2.proj.x).toFixed(1)} dy=${(rareIc.py - mm2.proj.y).toFixed(1)}` : `아이콘 없음 ${JSON.stringify(mm2.icons.map((i) => i.kind))} placed=${placedId} obj=${JSON.stringify(await ev((id) => { const m = window.__game.scene.getScene('Game').world.monsters.find((x) => x.id === id); const s = window.__game.scene.getScene('Game'); return m ? { dead: m.dead, x: m.x, y: m.y, lit: s.minimap.isRevealed(m.x, m.y), inObj: s.breakables?.objects.includes(m), p: s.world.player.x + ',' + s.world.player.y } : 'gone'; }, placedId))} st=${JSON.stringify(await dbg('breakableStats'))} lit=${mm2.revealed}`);
+  check('미니맵 아이콘 위치가 실제 방향과 일치 (화면 오른쪽 → 미니맵 오른쪽)', !!rareIc && rareIc.px - mm2.proj.x > 4 && Math.abs(rareIc.py - mm2.proj.y) < 3, rareIc ? `dx=${(rareIc.px - mm2.proj.x).toFixed(1)} dy=${(rareIc.py - mm2.proj.y).toFixed(1)}` : `아이콘 없음 ${JSON.stringify(mm2.icons.map((i) => i.kind))} placed=${placedId} obj=${JSON.stringify(await ev((id) => { const m = window.__game.scene.getScene('Game').world.monsters.find((x) => x.id === id); const s = window.__game.scene.getScene('Game'); return m ? { dead: m.dead, x: m.x, y: m.y, lit: s.minimap.isRevealed(m.x, m.y), inObj: s.breakables?.objects.includes(m), p: s.world.player.x + ',' + s.world.player.y } : 'gone'; }, placedId))} st=${JSON.stringify(await dbg('breakableStats'))} lit=${mm2.revealed}`);
   void pp9;
   // 큰 지도 M: 열린 채 이동·전투 가능, M/ESC로 닫힘
   await page.keyboard.press('m'); await sleep(200);
@@ -485,6 +486,71 @@ try {
     await sleep(60);
   }
   check('기본 공격 일반 타격(치명타 아님)은 흔들림 없음', !shook);
+
+  // ---- 14. v0.12.0 장신구 · 아이템↔스킬 연결 (실제 키·마우스) ----
+  {
+  await page.goto(`http://localhost:${PORT}/?notut`); await ev(() => localStorage.clear()); await page.reload();
+  await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town'), null, { timeout: 15000 }); await sleep(300);
+  await ev(() => window.__debug.depart());
+  await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').world?.player, null, { timeout: 15000 });
+  await sleep(1500);
+  await fresh();
+  await ev(() => { window.__debug.giveSkill('explosive_arrow'); window.__debug.equipShowcase(); }); await sleep(200);
+  await page.keyboard.press('i'); await sleep(250);
+  const slots10 = await page.locator('.inv-panel .equip-slot').count();
+  const filled = await page.locator('.inv-panel .equip-slot[data-slot="ring1"] .inv-item, .inv-panel .equip-slot[data-slot="ring2"] .inv-item, .inv-panel .equip-slot[data-slot="amulet"] .inv-item, .inv-panel .equip-slot[data-slot="belt"] .inv-item, .inv-panel .equip-slot[data-slot="boots"] .inv-item').count();
+  check('새 장비창: 10칸(목걸이·반지 2·벨트·신발), 장신구 장착 표시', slots10 === 10 && filled === 5, `${slots10}칸, 장신구 ${filled}`);
+  const amu = await page.locator('.inv-panel .equip-slot[data-slot="amulet"] .inv-item').boundingBox();
+  await page.mouse.move(amu.x + 10, amu.y + 10); await sleep(250);
+  const tipIcons = await page.locator('.tooltip .sk-ic').count();
+  const tipLinks = await page.locator('.tooltip .tt-links').count();
+  const tipNoOwn = await page.locator('.tooltip .tt-noown').count();
+  check('툴팁: 스킬 옵션 줄에 스킬 아이콘 · 미보유 표시 · "강화하는 스킬" 요약', tipIcons >= 2 && tipLinks === 1 && tipNoOwn >= 1, `아이콘 ${tipIcons}`);
+  // 반지 → 가방의 빈 칸으로 끌었다가 다시 반지 칸으로 (실제 드래그)
+  const ringEl = page.locator('.inv-panel .equip-slot[data-slot="ring2"] .inv-item');
+  const rb = await ringEl.boundingBox(); const bag = await page.locator('.inv-panel .inv-grid[data-grid="bag"]').boundingBox();
+  await page.mouse.move(rb.x + 10, rb.y + 10); await page.mouse.down(); await page.mouse.move(bag.x + bag.width - 20, bag.y + bag.height - 20, { steps: 6 }); await page.mouse.up(); await sleep(150);
+  const ring2Empty = (await page.locator('.inv-panel .equip-slot[data-slot="ring2"] .inv-item').count()) === 0;
+  const ringInBag = page.locator('.inv-panel .inv-grid[data-grid="bag"] .inv-item').last();
+  const rb2 = await ringInBag.boundingBox(); const slotR2 = await page.locator('.inv-panel .equip-slot[data-slot="ring2"]').boundingBox();
+  await page.mouse.move(rb2.x + 10, rb2.y + 10); await page.mouse.down(); await page.mouse.move(slotR2.x + 18, slotR2.y + 18, { steps: 6 }); await page.mouse.up(); await sleep(150);
+  check('반지: 칸에서 빼고 두 번째 반지 칸에 다시 끼우기 (드래그)', ring2Empty && (await page.locator('.inv-panel .equip-slot[data-slot="ring2"] .inv-item').count()) === 1);
+  await page.keyboard.press('i'); await sleep(150);
+  // 벨트 구급 상자: 숫자 1로 사용
+  await ev(() => { const p = window.__game.scene.getScene('Game').world.player; p.hp = p.maxHp * 0.4; });
+  const pot0 = await dbg('potions'); const hp0 = await ev(() => window.__game.scene.getScene('Game').world.player.hp);
+  await page.keyboard.press('1'); await sleep(200);
+  const pot1 = await dbg('potions'); const hp1 = await ev(() => window.__game.scene.getScene('Game').world.player.hp);
+  check('벨트 구급 상자: 숫자 1로 사용 → 회복, 칸 감소 (HUD 표시)', pot1.n === pot0.n - 1 && hp1 > hp0 && (await page.locator('.potion-belt .pt.full').count()) === pot1.n, `${pot0.n}→${pot1.n}, 체력 ${Math.round(hp0)}→${Math.round(hp1)}`);
+  // 구급 상자 줍기 → 벨트에 보관 (즉시 회복 아님)
+  await ev(() => { const s = window.__game.scene.getScene('Game'); const p = s.world.player; s.loot.spawn({ type: 'globe' }, { x: p.x + 0.3, y: p.y }); });
+  await sleep(900);
+  const pot2 = await dbg('potions');
+  check('구급 상자를 밟으면 벨트에 보관', pot2.n === pot1.n + 1, `${pot1.n}→${pot2.n}`);
+  // 스킬 정보 창 (액션 모드 기본 C)
+  await page.keyboard.press('c'); await sleep(250);
+  const siCards = await page.locator('.skill-info .si-card').count();
+  const siSrc = await page.locator('.skill-info .si-src').count();
+  if (siSrc) { await page.locator('.skill-info .si-src').first().click(); await sleep(300); }
+  const flashed = await page.locator('.inv-panel .inv-item.flash').count();
+  check('스킬 정보 창(C): 스킬별 기본→카드→장비→최종, 장비 줄 클릭 → 가방·장비창에서 반짝', siCards >= 2 && siSrc >= 1 && flashed === 1, `카드 ${siCards}, 장비 줄 ${siSrc}`);
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(200);
+  // HUD 배지 · 강화 출처
+  await dbg('equipLinkedRing'); await sleep(250);
+  const badge = await page.locator('.skill-row .skill-slot.lmb .sk-eqb').count();
+  const title = await page.locator('.skill-row .skill-slot.lmb').getAttribute('title');
+  check('HUD 스킬 슬롯: 장비 강화 배지 + 강화 출처(카드·장비)', badge >= 1 && /강화 출처/.test(title ?? '') && /장비/.test(title ?? ''), (title ?? '').split('\n').slice(-2).join(' / '));
+  // 빌드 연결 아이템: 바닥 라벨 ★ + 줍기 알림
+  const lid = await dbg('dropLinkedRing'); await sleep(900);
+  const ltext = await dbg('labelText', lid);
+  check('빌드(주력)와 연결된 장비: 바닥 라벨 앞에 ★ + 스킬 글리프', /^★/.test(ltext ?? ''), ltext);
+  // 레벨업: 장비가 강화하는 스킬 카드에만 '장비 시너지'
+  const syn = await dbg('synergySet');
+  await dbg('levelUp'); await sleep(1100);
+  const marks = await ev(() => [...document.querySelectorAll('.overlay.levelup .choice')].map((c) => ({ skill: c.dataset.skill, badge: !!c.querySelector('.synergy-badge') })));
+  await dbg('pickFirstChoice'); await sleep(200);
+  check('레벨업: 장비가 강화하는 스킬의 선택지에만 "장비 시너지" 배지', marks.length === 3 && marks.every((m) => m.badge === syn.includes(m.skill)), JSON.stringify(marks));
+  }
 } catch (e) {
   console.error(e);
   check('스크립트 오류 없음', false, String(e));

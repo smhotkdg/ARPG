@@ -25,7 +25,8 @@ export class SkillRunner {
   private get p() { return this.w.player; }
 
   params(id: string): Prm { return skillParams(id, run.cards, this.p.equipCards); }
-  mod(id: string, m: string) { return getMod(id, run.cards, m); }
+  /** 변형 효과: 레벨업 카드 + 장비가 부여한 카드 (v0.12.0 유니크 변형 부여) */
+  mod(id: string, m: string) { return getMod(id, { ...run.cards, ...this.p.equipCards }, m); }
   mainId() { return mainSkillOf(run.equipment); }
 
   // ================= 비용 · 충전 =================
@@ -73,7 +74,7 @@ export class SkillRunner {
     const pb = this.mod(id, 'pointBlank');
     if (pb && dist(this.p, m) <= pb.range) { bonus += pb.bonus; knockback = Math.max(knockback ?? 0, pb.knockback); }
     const hadBleed = m.bleeds.length > 0;
-    const killed = this.w.playerHit(m, pct / 100, { ...o, main, skill: !main, ranged: o.ranged ?? def.tag === 'ranged', bonusPct: bonus, critBonus, knockback });
+    const killed = this.w.playerHit(m, pct / 100, { ...o, skillId: id, main, skill: !main, ranged: o.ranged ?? def.tag === 'ranged', bonusPct: bonus, critBonus, knockback });
     this.applyMods(id, m, killed, hadBleed);
     return killed;
   }

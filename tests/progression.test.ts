@@ -27,14 +27,14 @@ describe('스킬 데이터 무결성', () => {
     for (const s of SKILLS) {
       for (const m of s.description.matchAll(/\{(\w+)\}/g)) expect(s.params, `${s.id}:{${m[1]}}`).toHaveProperty(m[1]);
       expect(['melee', 'ranged', 'common']).toContain(s.tag);
-      expect(['main', 'active', 'passive']).toContain(s.kind);
+      expect(['main', 'active', 'passive', 'proc']).toContain(s.kind);
       if (s.kind === 'main') expect(s.shape, s.id).toBeTruthy();
       if (s.kind === 'active') { expect(s.mana, s.id).toBeGreaterThan(0); expect(s.cooldown, s.id).toBeGreaterThan(0); expect(s.target, s.id).toBeTruthy(); }
     }
   });
   it('주력 카드 6장 이상, 3지선다 스킬 4장 이상, 스킬마다 변형 그룹(2장 이상) 1개 이상', () => {
     for (const s of SKILLS) {
-      if (s.hidden) continue;
+      if (s.hidden || s.kind === 'proc') continue;   // 발동 전용(v0.12.0)은 카드 없음
       const cs = cardsOfSkill(s.id);
       expect(cs.length, s.id).toBeGreaterThanOrEqual(s.kind === 'main' ? 6 : 4);
       const groups = new Map<string, number>();
@@ -54,7 +54,7 @@ describe('스킬 데이터 무결성', () => {
   it('무기 종류 5개 × 베이스 2~3종, 주력 후보는 주력 스킬이고 태그가 맞다', () => {
     for (const [t, def] of Object.entries(WEAPON_TYPES)) {
       const bases = BASES.filter((b) => b.weaponType === t);
-      expect(bases.length, t).toBeGreaterThanOrEqual(2); expect(bases.length, t).toBeLessThanOrEqual(3);
+      expect(bases.length, t).toBeGreaterThanOrEqual(2); expect(bases.length, t).toBeLessThanOrEqual(4);   // v0.12.0 종류마다 +1
       for (const id of Object.keys(def.mains)) { expect(getSkill(id).kind).toBe('main'); expect(getSkill(id).tag).toBe(def.tag); }
     }
     for (const b of BASES.filter((x) => x.slot === 'weapon')) expect(b.weaponType, b.id).toBeTruthy();

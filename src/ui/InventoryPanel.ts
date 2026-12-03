@@ -147,6 +147,13 @@ export class InventoryPanel {
     ].join('');
   }
 
+  /** v0.12.0 스킬 정보 창 → 장비 위치 반짝 */
+  flash(uid: number) {
+    const e = this.root.querySelector(`.inv-item[data-uid="${uid}"]`) as HTMLElement | null;
+    if (!e) return;
+    e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash');
+  }
+
   /** 보드 (GameScene이 장착 규칙을 재사용) */
   get itemBoard() { return this.board; }
 

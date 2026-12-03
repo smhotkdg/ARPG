@@ -4,7 +4,7 @@ import { getBase } from '../core/data';
 import type { Inventory } from '../core/inventory';
 import { itemColorKey, itemSize } from '../core/items';
 import type { Equipment, EquipItem, Item, Slot } from '../core/types';
-import { SLOT_NAMES, SLOTS } from '../core/types';
+import { SLOT_NAMES, SLOTS, equipSlotFor, fitsSlot } from '../core/types';
 import { CELL, iconUrlCached } from '../view/icons';
 import { RARITY_CSS } from '../view/textures';
 import { clear, el, toUi, uiRoot } from './dom';
@@ -13,12 +13,18 @@ import { isTwoHanded } from '../core/weapons';
 import { toast } from './Notify';
 
 /** 장비 슬롯 배치 (equip-box 내부 px) */
+/** 장비 슬롯 배치 (equip-box 내부 px) — v0.12.0 디아블로식: 가운데 축 대칭, 장신구 5칸 */
 export const SLOT_LAYOUT: Record<Slot, { x: number; y: number; w: number; h: number }> = {
-  helm: { x: 104, y: 0, w: 2, h: 2 },
-  weapon: { x: 8, y: 84, w: 2, h: 3 },
-  armor: { x: 104, y: 84, w: 2, h: 3 },
-  shield: { x: 200, y: 84, w: 2, h: 3 },
-  gloves: { x: 8, y: 204, w: 2, h: 2 },
+  helm: { x: 114, y: 0, w: 2, h: 2 },
+  amulet: { x: 194, y: 17, w: 1, h: 1 },
+  weapon: { x: 6, y: 82, w: 2, h: 3 },
+  armor: { x: 114, y: 82, w: 2, h: 3 },
+  shield: { x: 222, y: 82, w: 2, h: 3 },
+  gloves: { x: 6, y: 196, w: 2, h: 2 },
+  belt: { x: 114, y: 196, w: 2, h: 1 },
+  boots: { x: 222, y: 196, w: 2, h: 2 },
+  ring1: { x: 112, y: 238, w: 1, h: 1 },
+  ring2: { x: 150, y: 238, w: 1, h: 1 },
 };
 
 export interface BoardGrid {
@@ -128,6 +134,7 @@ export class ItemBoard {
     const d = el('div', `inv-item ${itemColorKey(it)}${it.uid === this.selectedUid ? ' selected' : ''}`, parent);
     Object.assign(d.style, { width: `${s.w * CELL}px`, height: `${s.h * CELL}px` });
     d.style.setProperty('--rc', RARITY_CSS[itemColorKey(it)]);
+    d.dataset.uid = String(it.uid);
     const img = el('img', '', d);
     img.src = iconUrlCached(it); img.draggable = false;
     if (it.locked) el('div', 'lock-badge', d, '🔒');
@@ -148,9 +155,9 @@ export class ItemBoard {
 
   // ---------------- 장착 규칙 ----------------
   /** 그리드 아이템 장착 (기존 장비는 같은 그리드로) */
-  equipFrom(g: BoardGrid, item: EquipItem): boolean {
+  equipFrom(g: BoardGrid, item: EquipItem, toSlot?: Slot): boolean {
     const eq = this.hooks.equipment();
-    const slot = getBase(item.baseId).slot;
+    const slot = toSlot && fitsSlot(getBase(item.baseId).slot, toSlot) ? toSlot : equipSlotFor(getBase(item.baseId).slot, eq);
     const entry = g.inv.get(item.uid);
     if (!entry) return false;
     // 양손 무기 ↔ 보조구
@@ -270,8 +277,8 @@ export class ItemBoard {
       if (this.hooks.onSocket(src.item, sockTarget)) { removeFromSrc(); changed = true; }
     } else if (slotEl && this.equipBox?.contains(slotEl) && src.item.kind === 'equip') {
       const slot = slotEl.dataset.slot as Slot;
-      if (getBase(src.item.baseId).slot === slot && src.from === 'grid') changed = this.equipFrom(src.grid, src.item);
-      else if (getBase(src.item.baseId).slot === slot && src.from === 'ext') changed = src.equip();
+      if (fitsSlot(getBase(src.item.baseId).slot, slot) && src.from === 'grid') changed = this.equipFrom(src.grid, src.item, slot);
+      else if (fitsSlot(getBase(src.item.baseId).slot, slot) && src.from === 'ext') changed = src.equip();
     } else if (g) {
       const c = this.cellAt(e, g, src.item);
       if (g.accept && !g.accept(src.item)) changed = false;

@@ -14,13 +14,42 @@ export type StatKey =
   // v0.6.0 무기 빌드
   | 'mainSkillDamagePct'
   // v0.8.0 랜턴 (보조구)
-  | 'lanternSlow';
+  | 'lanternSlow'
+  // v0.12.0 장신구·스킬 연결: 발동(procChance)·변환(convertPct)·변형 부여(grantVariant)는 Effect의 메타(proc/convert/grant)와 함께 쓴다
+  | 'procChance' | 'convertPct' | 'grantVariant'
+  | 'dashDistancePct' | 'dashCdPct' | 'dashEmpowerPct' | 'dashShockwave'
+  | 'potionHealPct' | 'potionHastePct' | 'potionManaPct'
+  | 'meleeSkillDamagePct' | 'rangedSkillDamagePct';
 
-export interface Effect { stat: StatKey; value: number }
+/** 발동 조건: 적중 / 피격 / 처치 / 구르기 / 구급 상자 사용 */
+export type ProcTrigger = 'hit' | 'struck' | 'kill' | 'dash' | 'potion';
+export interface ProcMeta { trigger: ProcTrigger; skill: string }
+/** 피해 변환: skill = 스킬 id | 'all' | 'melee' | 'ranged' */
+export interface ConvertMeta { skill: string; to: 'fire' | 'cold' }
+/** 효과: {stat, value} 공통 형식 + (v0.12.0) 발동·변환·변형 부여 메타 */
+export interface Effect { stat: StatKey; value: number; proc?: ProcMeta; convert?: ConvertMeta; grant?: string }
 
-export type Slot = 'weapon' | 'helm' | 'armor' | 'shield' | 'gloves';
-export const SLOTS: Slot[] = ['weapon', 'helm', 'armor', 'shield', 'gloves'];
-export const SLOT_NAMES: Record<Slot, string> = { weapon: '무기', helm: '모자', armor: '작업복', shield: '보조구', gloves: '장갑' };
+/** 장비 칸 (v0.12.0: 목걸이·반지 2·벨트·신발 추가) */
+export type Slot = 'weapon' | 'helm' | 'armor' | 'shield' | 'gloves' | 'amulet' | 'ring1' | 'ring2' | 'belt' | 'boots';
+export const SLOTS: Slot[] = ['weapon', 'helm', 'armor', 'shield', 'gloves', 'amulet', 'ring1', 'ring2', 'belt', 'boots'];
+/** 베이스 부위 (반지는 한 종류 → 반지 칸 2개 중 하나) */
+export type BaseSlot = 'weapon' | 'helm' | 'armor' | 'shield' | 'gloves' | 'amulet' | 'ring' | 'belt' | 'boots';
+export const BASE_SLOTS: BaseSlot[] = ['weapon', 'helm', 'armor', 'shield', 'gloves', 'amulet', 'ring', 'belt', 'boots'];
+export const SLOT_NAMES: Record<Slot | BaseSlot, string> = {
+  weapon: '무기', helm: '모자', armor: '작업복', shield: '보조구', gloves: '장갑',
+  amulet: '목걸이', ring: '반지', ring1: '반지', ring2: '반지', belt: '벨트', boots: '신발',
+};
+/** 베이스 부위가 장비 칸에 들어가는가 */
+export const fitsSlot = (b: BaseSlot, s: Slot) => (b === 'ring' ? s === 'ring1' || s === 'ring2' : b === s);
+/** 베이스 부위 → 장착할 칸 (반지는 빈 칸 우선, 둘 다 차 있으면 첫 번째) */
+export function equipSlotFor(b: BaseSlot, eq?: Partial<Record<Slot, unknown>>): Slot {
+  if (b !== 'ring') return b;
+  if (!eq || !eq.ring1) return 'ring1';
+  if (!eq.ring2) return 'ring2';
+  return 'ring1';
+}
+/** 장비 칸 → 베이스 부위 */
+export const baseSlotOf = (s: Slot): BaseSlot => (s === 'ring1' || s === 'ring2' ? 'ring' : s);
 
 export type Rarity = 'normal' | 'magic' | 'rare' | 'unique';
 export type RuneTier = 'lesser' | 'middle' | 'greater';
@@ -31,17 +60,19 @@ export interface RuneDef {
 }
 export interface RunewordEffect { stat: StatKey; value: [number, number] }
 export interface RunewordDef {
-  id: string; name: string; slot: Slot; sockets: number; runes: string[]; effects: RunewordEffect[];
+  id: string; name: string; slot: BaseSlot; sockets: number; runes: string[]; effects: RunewordEffect[];
   description: string; legacyRunes?: string[];
 }
 export type Quality = 'crude' | 'normal' | 'superior' | 'elite';
 export interface QualityDef { id: Quality; name: string; chance: number; statMul: number; socketBonus: number; rwFloor: number }
 export interface BaseItemDef {
-  id: string; name: string; slot: Slot; icon: string; w: number; h: number; maxSockets: number; stats: Effect[];
+  id: string; name: string; slot: BaseSlot; icon: string; w: number; h: number; maxSockets: number; stats: Effect[];
   weaponType?: WeaponType;
+  potionSlots?: number;   // v0.12.0 벨트: 구급 상자 칸
 }
 export interface AffixDef {
-  id: string; type: 'prefix' | 'suffix'; name: string; stat: StatKey; min: number; max: number; slots?: Slot[];
+  id: string; type: 'prefix' | 'suffix'; name: string; stat: StatKey; min: number; max: number; slots?: BaseSlot[];
+  proc?: ProcMeta; convert?: ConvertMeta;
 }
 export interface UniqueDef { id: string; name: string; base: string; effects: Effect[]; flavor: string; minDepth?: number }
 
@@ -66,7 +97,7 @@ export interface ElitePrefixDef {
   effects: { speedMul?: number; attackCooldownMul?: number; damageTakenMul?: number; fireDamage?: [number, number]; deathExplosion?: number };
 }
 
-export type SkillKind = 'main' | 'active' | 'passive';
+export type SkillKind = 'main' | 'active' | 'passive' | 'proc';
 export type SkillTag = 'melee' | 'ranged' | 'common';
 export type MainShape = 'cone' | 'circle' | 'line' | 'single' | 'projectile';
 export interface SkillDef {
@@ -102,6 +133,7 @@ export interface EquipItem {
   mainSkill?: string;     // 무기 주력 스킬 (좌클릭)
   mainRerolls?: number;   // 대장간 주력 재굴림 횟수
   skillMod?: { card: string; stacks: number };   // 스킬 전용 옵션 (레어 이상, 최대 1줄)
+  skillMod2?: { card: string; stacks: number };  // v0.12.0 반지만 2줄째
   unid?: boolean;         // 미감정 (레어): 감정 전엔 기본 스탯만
   locked?: boolean;       // v0.11.0 잠금: 판매·분해·버리기·일괄 정리 대상에서 제외
   seed?: number;          // 감정 결과를 정하는 시드 (결정적)

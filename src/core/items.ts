@@ -127,10 +127,15 @@ export function rollAffixes(rng: Rng, it: EquipItem, rarity: 'magic' | 'rare', m
   const n = rng.int(Math.min(hi, Math.max(lo, minLines)), hi);
   const affs = pickAffixes(rng, base.id, n, rarity === 'magic' ? 1 : 3);
   it.affixes = affs.map((a) => ({ affixId: a.id, stat: a.stat, value: rng.int(a.min, a.max) }));
-  it.skillMod = undefined;
+  it.skillMod = undefined; it.skillMod2 = undefined;
   if (SKILL_MOD.rarities.includes(rarity) && rng.chance(Math.min(1, SKILL_MOD.chance + skillModBonus))) {
     const sm = rollSkillMod(rng, it.hintSkills);
     it.skillMod = { card: sm.card, stacks: sm.stacks };
+    // v0.12.0 반지의 정체성: 스킬 전용 옵션 2줄까지 (같은 확률로 한 번 더)
+    if (base.slot === 'ring' && (SKILL_MOD as { ringLines?: number }).ringLines === 2 && rng.chance(Math.min(1, SKILL_MOD.chance + skillModBonus))) {
+      const s2 = rollSkillMod(rng, it.hintSkills);
+      if (s2.card !== sm.card) it.skillMod2 = { card: s2.card, stacks: s2.stacks };
+    }
   }
   if (rarity === 'magic') {
     const pre = affs.find((a) => a.type === 'prefix'); const suf = affs.find((a) => a.type === 'suffix');
@@ -275,6 +280,7 @@ export function itemValue(item: Item): number {
   for (const r of item.socketed) total += runeValue(r);
   if (item.runeword) total += v.runewordBonus;
   if (item.skillMod) total += 25 * item.skillMod.stacks;
+  if (item.skillMod2) total += 25 * item.skillMod2.stacks;
   return Math.round(total);
 }
 

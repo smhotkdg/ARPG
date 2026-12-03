@@ -15,7 +15,7 @@ import { banner, toast } from '../ui/Notify';
 import { tooltip } from '../ui/Tooltip';
 import { showExtractChoice, showLevelUp } from '../ui/Overlays';
 import { xpToNext } from '../core/stats';
-import { SKILL_CONFIG, getDepth, getRune, getRuneword } from '../core/data';
+import { CARDS, DROPTABLES, SKILL_CONFIG, UNIQUES, getDepth, getRune, getRuneword } from '../core/data';
 import { createRune, generateItem, itemColorKey, itemDisplayName, itemValue, rollDrops, type Drop } from '../core/items';
 import { socketRune } from '../core/runewords';
 import { addFragment, discoverRuneword } from '../core/save';
@@ -34,6 +34,7 @@ import { mainSkillOf, swapPreview, weaponTypeOf } from '../core/weapons';
 import { getSkill as getSkillDef } from '../core/data';
 import { escapeHtml } from '../ui/dom';
 import type { EquipItem, Item } from '../core/types';
+import { equipSlotFor, SLOT_NAMES } from '../core/types';
 import type { Monster } from '../game/actors';
 import { persist, profile } from '../game/profile';
 import { playSfx } from '../audio/sfx';
@@ -54,6 +55,9 @@ import { getBase } from '../core/data';
 import { itemSize } from '../core/items';
 import { BreakableSystem } from '../game/Breakables';
 import { maybeJunkCart } from '../core/salvage';
+import { ProcSystem } from '../game/Procs';
+import { buildLinks, equipSourcesFor, equipSpecials, itemSkillLinks } from '../core/itemSkills';
+import { SkillInfoPanel } from '../ui/SkillInfo';
 import { Minimap, MINIMAP, type MinimapIcon } from '../ui/Minimap';
 
 const MAP_NAMES = ['유적 1구역', '유적 2구역', '유적 3구역', '대제사장의 방'];
@@ -81,6 +85,8 @@ export class GameScene extends Phaser.Scene {
   /** 봇 비교용: 다음 맵 생성 직전에 RNG 시드 고정 (한 번만) */
   static nextSeed: number | null = null;
   breakables: BreakableSystem | null = null;
+  procs!: ProcSystem;
+  skillInfo!: SkillInfoPanel;
   minimap!: Minimap;
   private mmT = 0;
   private facing = { x: 1, y: 1 };
@@ -132,6 +138,8 @@ export class GameScene extends Phaser.Scene {
       pickAll: (skip) => this.pickAllNearby(skip),
     });
     this.codex = new CodexPanel();
+    this.procs = new ProcSystem(this.world, this.ctrl.runner);
+    this.skillInfo = new SkillInfoPanel(() => this.world.player, (it: Item) => this.flashItem(it));
 
     if (this.isBossMap) {
       const c = map.exit;
@@ -182,6 +190,11 @@ export class GameScene extends Phaser.Scene {
     this.world.on('crystalPicked', (n: number) => { run.crystals += n; });
     this.world.on('playerDied', () => this.onPlayerDied());
     this.world.on('breakableBroken', (m: Monster) => this.onBreakableBroken(m));
+    // v0.12.0 장비 발동
+    this.world.on('playerHitMonster', (m: Monster) => this.procs.trigger('hit', m));
+    this.world.on('playerDamaged', () => this.procs.trigger('struck'));
+    this.world.on('playerDashed', () => this.procs.trigger('dash'));
+    this.loot.onGlobe = () => this.storeGlobe();
     this.world.on('playerDamaged', () => { if (this.channel) this.cancelChannel('피격 — 탈출 취소'); });
     const kb = this.input.keyboard!;
     kb.addCapture('TAB');
@@ -202,13 +215,50 @@ export class GameScene extends Phaser.Scene {
   /** 장비의 스킬 전용 옵션 → 카드 중첩으로 */
   private syncEquipCards() {
     const ec: Record<string, number> = {};
-    for (const it of Object.values(run.equipment)) if (it?.skillMod) ec[it.skillMod.card] = (ec[it.skillMod.card] ?? 0) + it.skillMod.stacks;
+    for (const it of Object.values(run.equipment)) for (const sm of [it?.skillMod, it?.skillMod2]) if (sm) ec[sm.card] = (ec[sm.card] ?? 0) + sm.stacks;
+    // v0.12.0 유니크 변형 부여 (변형 카드는 1장으로 취급, 전용 효과 __ 포함)
+    const sp = equipSpecials(run.equipment);
+    for (const g of sp.grants) ec[g.card] = Math.max(ec[g.card] ?? 0, 1);
     this.world.player.equipCards = ec;
+    this.world.specials = sp;
+    run.potions = Math.min(run.potions, sp.potionSlots);
+  }
+  /** 구급 상자: 벨트에 빈 칸이 있으면 보관 (없으면 지금처럼 즉시 회복) */
+  private storeGlobe(): boolean {
+    const cap = this.world.specials?.potionSlots ?? 0;
+    if (cap <= 0 || run.potions >= cap) return false;
+    run.potions++;
+    const p = this.world.player;
+    this.world.fx.floatingText(p.x, p.y, p.view.height + 6, `구급 상자 ${run.potions}/${cap}`, '#ff8080', 14);
+    return true;
+  }
+  /** 구급 상자 사용 (키 설정: 기본 1) */
+  usePotion() {
+    const p = this.world.player; const s = p.stats;
+    if (p.dead || this.modal || this.pause) return;
+    if (run.potions <= 0) { this.world.fx.floatingText(p.x, p.y, p.view.height, (this.world.specials?.potionSlots ?? 0) > 0 ? '구급 상자 없음' : '벨트가 없다', '#aaaaaa', 13); playSfx('fail'); return; }
+    run.potions--;
+    const heal = Math.round(p.maxHp * DROPTABLES.healthGlobe.healPct / 100 * (1 + (s.potionHealPct ?? 0) / 100));
+    this.world.healPlayer(heal);
+    this.world.fx.floatingText(p.x, p.y, p.view.height, `+${heal}`, '#60ff60', 16);
+    this.world.fx.ring(p.x, p.y, 1, 0xff4040, 300, true);
+    if (s.potionHastePct > 0) { p.buffs.push({ id: 'potion_haste', until: this.world.time + 3, effects: [{ stat: 'attackSpeedPct', value: s.potionHastePct }] }); this.world.markStatsDirty(); }
+    if (s.potionManaPct > 0) p.mana = Math.min(s.maxMana, p.mana + s.maxMana * s.potionManaPct / 100);
+    if ((p.equipCards['__potion_poison'] ?? 0) > 0) this.procs.cast('proc_venom', null);
+    this.procs.trigger('potion');
+    playSfx('pickup');
+  }
+  /** 스킬 정보 창에서 장비 줄을 누르면 그 장비를 가방/장비창에서 반짝 */
+  flashItem(it: Item) {
+    if (!this.inv.isOpen) this.inv.toggle(true);
+    setTimeout(() => this.inv.flash(it.uid), 50);
   }
   private lastMain = '';
   onEquipmentChanged() {
     this.syncEquipCards();
     this.world.refreshStats(); this.hud.invalidateSlots(); this.checkResonances();
+    this.hud.setEquipBoosts((id) => equipSourcesFor(run.equipment, id).map((s) => `${s.item.name}: ${s.text}`));
+    this.skillInfo?.render();
     const main = mainSkillOf(run.equipment);
     if (this.lastMain && main !== this.lastMain) {
       const p = this.world.player;
@@ -279,6 +329,8 @@ export class GameScene extends Phaser.Scene {
       case 'inventory': case 'nearby': this.inv.toggle(); break;
       case 'codex': this.codex.toggle(); break;
       case 'map': this.toggleBigMap(); break;
+      case 'potion': this.usePotion(); break;
+      case 'skillInfo': this.skillInfo.toggle(); break;
     }
   }
   private onKeyUp(e: KeyboardEvent) {
@@ -441,7 +493,7 @@ export class GameScene extends Phaser.Scene {
       run.inventory.remove(it.uid);
       return false;
     }
-    const slot = getBase(it.baseId).slot;
+    const slot = equipSlotFor(getBase(it.baseId).slot, run.equipment);
     const prev = run.equipment[slot];
     if (isTwoHandedItem(it) && run.equipment.shield) { this.dropItemToGround(run.equipment.shield); run.equipment.shield = null; }
     if (slot === 'shield' && isTwoHandedItem(run.equipment.weapon)) { toast('양손 무기를 든 상태에서는 보조구를 장착할 수 없습니다'); return false; }
@@ -461,6 +513,7 @@ export class GameScene extends Phaser.Scene {
     const d = gi.drop;
     if (d.type === 'item' && d.item.rarity === 'normal' && d.item.sockets > 0) showTutorial('socket');
     if (d.type === 'item' && d.item.unid) showTutorial('unid');
+    if (d.type === 'item') { const bl = buildLinks(d.item, { main: mainSkillOf(run.equipment), skills: run.skills }); if (bl.length) toast(`★ ${[...new Set(bl.map((l) => getSkillDef(l.skill).name))].join(' · ')} 강화 장비`, 2400); }
     if (d.type === 'rune') { run.runesFound.push(d.item.runeId); toast(`${getRune(d.item.runeId).glyph} ${getRune(d.item.runeId).name} 석판 획득`); }
     playSfx('pickup');
     this.loot.remove(gi);
@@ -485,6 +538,7 @@ export class GameScene extends Phaser.Scene {
     uiStack.clear();
     this.minimap?.destroy(); this.breakables?.destroy();
     this.traps?.destroy();
+    this.skillInfo?.destroy();
     this.hud.destroy(); this.inv.destroy(); this.codex.destroy(); this.loot.destroy(); this.world.destroy();
     this.modal?.remove(); this.modal = null;
     tooltip.hide();
@@ -566,6 +620,7 @@ export class GameScene extends Phaser.Scene {
 
   // ---------------- 전투 결과 ----------------
   onMonsterKilled(m: Monster) {
+    this.procs.trigger('kill', m);
     this.gainXp(m.xp);
     const cat = m.isBoss ? 'boss' : m.isElite ? 'elite' : m.def.drop;
     const s = this.world.player.stats;
@@ -681,7 +736,7 @@ export class GameScene extends Phaser.Scene {
         toast(`📜 해독 노트 — 미지의 주문 공명 힌트 (${r.level}/2) · ${what}  [K: 도감]`, 3500);
       } else if (r?.runewordId) {
         const rw = getRuneword(r.runewordId);
-        const slotName = ({ weapon: '무기', helm: '모자', armor: '작업복', shield: '보조구', gloves: '장갑' } as const)[rw.slot];
+        const slotName = SLOT_NAMES[rw.slot];
         const what = ['', `베이스: ${slotName}`, `석판 ${rw.sockets}개`, `석판 순서: ${rw.runes.map((x) => getRune(x).name).join('-')}`][r.level];
         toast(`📜 해독 노트 — 미지의 고대 주문 힌트 (${r.level}/3) · ${what}  [K: 도감]`, 3500);
       } else toast('📜 해독 노트 — 모든 고대 주문과 공명을 이미 알고 있다');
@@ -768,6 +823,7 @@ export class GameScene extends Phaser.Scene {
     if (!choices.length) return;   // 모든 강화를 다 얻음
     this.modal = showLevelUp(level, choices, {
       cards: run.cards, slots: run.slots, refreshesLeft: run.refreshesLeft,
+      synergy: new Set(Object.values(run.equipment).flatMap((it) => (it ? itemSkillLinks(it).filter((l) => l.kind !== 'main').map((l) => l.skill) : []))),
       onRefresh: () => { if (run.refreshesLeft <= 0) return null; run.refreshesLeft--; return rollChoices(rng, buildState()); },
       onPick: (c, slot) => {
         const st = buildState();
@@ -959,6 +1015,31 @@ export class GameScene extends Phaser.Scene {
       startChannel() { self.startChannel(); return !!self.channel; },
       depth() { return run.depth; },
       putInSafe(n = 1) { for (let i = 0; i < n; i++) run.safePouch.add(createRune('flame')); self.inv.render(); },
+      // ---- v0.12.0 장신구 ----
+      equipShowcase() {
+        const mk = (id: string) => { const u = UNIQUES.find((x) => x.id === id)!; const it = createItem(u.base, 'unique'); it.uniqueId = u.id; it.name = u.name; return it; };
+        run.equipment.amulet = mk('priest_eye_charm'); run.equipment.ring1 = mk('surveyor_signet'); run.equipment.ring2 = mk('robber_wedding_ring');
+        run.equipment.belt = mk('medic_bandolier'); run.equipment.boots = mk('scout_boots');
+        run.inventory.add(mk('hunter_last_shotgun')); run.inventory.add(generateItem(rng, { rarity: 'rare', baseId: 'turquoise_ring' }));
+        run.potions = 2;
+        self.onEquipmentChanged(); self.inv.render();
+        return Object.keys(run.equipment).filter((k) => (run.equipment as unknown as Record<string, unknown>)[k]);
+      },
+      potions() { return { n: run.potions, cap: self.world.specials?.potionSlots ?? 0 }; },
+      /** 지금 주력 스킬의 수치형 카드가 붙은 반지를 바닥에 (빌드 연결 ★ 라벨 확인용) */
+      dropLinkedRing(dx = 1.2, dy = 0.4) {
+        const main = mainSkillOf(run.equipment); const card = CARDS.find((c) => c.skill === main && c.kind === 'num')!;
+        const it = generateItem(rng, { rarity: 'rare', baseId: 'signet_ring' }); it.unid = false; it.skillMod = { card: card.id, stacks: 1 };
+        const p = self.world.player; return self.loot.spawn({ type: 'item', item: it }, { x: p.x + dx, y: p.y + dy }).id;
+      },
+      equipLinkedRing() {
+        const main = mainSkillOf(run.equipment); const card = CARDS.find((c) => c.skill === main && c.kind === 'num')!;
+        const it = generateItem(rng, { rarity: 'rare', baseId: 'signet_ring' }); it.unid = false; it.skillMod = { card: card.id, stacks: 2 };
+        run.equipment.ring1 = it; self.onEquipmentChanged(); return card.id;
+      },
+      labelText(gid: number) { return self.loot.byId(gid)?.label.text ?? null; },
+      synergySet() { return [...new Set(Object.values(run.equipment).flatMap((it) => (it ? itemSkillLinks(it).filter((l) => l.kind !== 'main').map((l) => l.skill) : [])))]; },
+      procFired() { return { ...self.procs.fired }; },
       // ---- v0.10.0 파괴 오브젝트 · 미니맵 ----
       setBreakablesDisabled(v: boolean) { GameScene.breakablesDisabled = v; },
       reseed(n: number) { GameScene.nextSeed = n; },

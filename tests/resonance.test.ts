@@ -1,3 +1,4 @@
+import { equipSlotFor } from '../src/core/types';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { getRuneword, getBase, RUNEWORDS, BASES } from '../src/core/data';
@@ -20,7 +21,7 @@ const make = (rwId: string) => {
 };
 const wear = (...ids: string[]): Equipment => {
   const eq = emptyEquipment();
-  for (const id of ids) { const it = make(id); eq[getBase(it.baseId).slot] = it; }
+  for (const id of ids) { const it = make(id); eq[equipSlotFor(getBase(it.baseId).slot, eq)] = it; }
   return eq;
 };
 
@@ -65,7 +66,7 @@ describe('도감 마일스톤', () => {
     const p = defaultProfile();
     discoverRuneword(p, 'sun_ember'); discoverResonance(p, 'sun_moon_clash');
     expect(codexCount(p)).toBe(2);
-    expect(codexTotal()).toBe(14);
+    expect(codexTotal()).toBe(17);   // v0.12.0 고대 주문 11 + 공명 6
     expect(MILESTONES.map((m) => m.count)).toEqual([2, 4, 6, 9, 12]);
   });
   it('단계별 해금: 안전 주머니·룬 주머니·창고·칭호', () => {

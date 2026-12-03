@@ -220,6 +220,57 @@ function drawEquip(c: Ctx, icon: string, W: number, H: number) {
       c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(cx - W * 0.3, H * 0.74, W * 0.54, H * 0.12);
       break;
     }
+    // ---------- v0.12.0 장신구 · 새 베이스 ----------
+    case 'keffiyeh': {
+      c.fillStyle = '#e8dcb8'; c.beginPath(); c.ellipse(cx, H * 0.45, W * 0.36, H * 0.3, 0, Math.PI, 0); c.fill();
+      c.fillRect(cx - W * 0.36, H * 0.45, W * 0.72, H * 0.12);
+      c.fillStyle = '#b04a3a'; for (let i = 0; i < 4; i++) c.fillRect(cx - W * 0.3 + i * W * 0.16, H * 0.3, W * 0.06, H * 0.27);
+      c.fillStyle = '#e8dcb8'; c.beginPath(); c.moveTo(cx + W * 0.2, H * 0.55); c.lineTo(cx + W * 0.36, H * 0.88); c.lineTo(cx + W * 0.08, H * 0.6); c.fill();
+      c.fillStyle = '#2a1a10'; c.fillRect(cx - W * 0.36, H * 0.43, W * 0.72, 3);
+      break;
+    }
+    case 'pendant': case 'charm': case 'scarab_amulet': case 'locket': case 'idol': {
+      c.strokeStyle = '#c9a227'; c.lineWidth = 1.6; c.beginPath(); c.arc(cx, H * 0.18, W * 0.3, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+      const col = icon === 'pendant' ? '#dfe6ee' : icon === 'charm' ? '#c04a3a' : icon === 'scarab_amulet' ? '#3aa8a0' : icon === 'locket' ? '#b8963a' : '#8a5ac0';
+      c.fillStyle = col; c.beginPath();
+      if (icon === 'idol') { c.roundRect(cx - 5, H * 0.45, 10, H * 0.42, 3); }
+      else if (icon === 'scarab_amulet') { c.ellipse(cx, H * 0.66, W * 0.2, H * 0.22, 0, 0, Math.PI * 2); }
+      else c.arc(cx, H * 0.64, W * 0.2, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(cx - 3, H * 0.58, 2, 0, Math.PI * 2); c.fill();
+      if (icon === 'locket') { c.strokeStyle = '#3a2a1a'; c.beginPath(); c.moveTo(cx, H * 0.52); c.lineTo(cx + 3, H * 0.68); c.stroke(); }
+      break;
+    }
+    case 'signet': case 'ring_brass': case 'ring_bone': case 'ring_gem': case 'ring_gold': {
+      const band = icon === 'ring_bone' ? '#e8dcb8' : icon === 'ring_brass' ? '#b8963a' : icon === 'ring_gold' ? '#ffd860' : '#c9a227';
+      c.strokeStyle = band; c.lineWidth = 4; c.beginPath(); c.arc(cx, H * 0.6, W * 0.26, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, H * 0.6, W * 0.2, 0, Math.PI * 2); c.stroke();
+      if (icon === 'signet') { c.fillStyle = '#c9a227'; c.fillRect(cx - 6, H * 0.18, 12, 10); c.fillStyle = '#5a3a10'; c.fillRect(cx - 2, H * 0.21, 4, 4); }
+      if (icon === 'ring_gem') { c.fillStyle = '#40c8c0'; c.beginPath(); c.arc(cx, H * 0.3, 5, 0, Math.PI * 2); c.fill(); }
+      break;
+    }
+    case 'belt_rope': case 'belt': case 'bandolier': case 'belt_medic': {
+      const col = icon === 'belt_rope' ? '#b8a070' : icon === 'belt_medic' ? '#d8d0c0' : '#6a4a2a';
+      c.fillStyle = col; c.fillRect(2, H * 0.36, W - 4, H * 0.3);
+      c.fillStyle = '#c9a227'; c.fillRect(cx - 6, H * 0.3, 12, H * 0.42); c.fillStyle = col; c.fillRect(cx - 3, H * 0.4, 6, H * 0.22);
+      if (icon === 'bandolier') { c.fillStyle = '#b8963a'; for (let i = 0; i < 6; i++) c.fillRect(6 + i * (W - 12) / 6, H * 0.18, 4, H * 0.24); }
+      if (icon === 'belt_medic') { c.fillStyle = '#c03030'; c.fillRect(W * 0.18, H * 0.42, 8, 3); c.fillRect(W * 0.18 + 2.5, H * 0.36, 3, 15); }
+      if (icon === 'belt_rope') { c.strokeStyle = '#8a6a40'; c.lineWidth = 1; for (let x = 6; x < W - 4; x += 6) { c.beginPath(); c.moveTo(x, H * 0.36); c.lineTo(x + 4, H * 0.66); c.stroke(); } }
+      break;
+    }
+    case 'boots': case 'boots_heavy': case 'boots_tall': case 'boots_wade': case 'boots_climb': {
+      const col = icon === 'boots_wade' ? '#4a5a4a' : icon === 'boots_tall' ? '#3a2416' : icon === 'boots_climb' ? '#8a6a40' : icon === 'boots_heavy' ? '#4a3a2a' : '#b08a5a';
+      const top = icon === 'boots_tall' || icon === 'boots_wade' ? H * 0.1 : H * 0.3;
+      for (const ox of [-W * 0.22, W * 0.1]) {
+        c.fillStyle = col; c.beginPath(); c.roundRect(cx + ox - 2, top, W * 0.18, H * 0.8 - top, 3); c.fill();
+        c.beginPath(); c.roundRect(cx + ox - 2, H * 0.66, W * 0.3, H * 0.16, 4); c.fill();
+        c.fillStyle = '#1e140c'; c.fillRect(cx + ox - 2, H * 0.8, W * 0.3, 3);
+        if (icon === 'boots_heavy') { c.fillStyle = '#c0c8d0'; for (let i = 0; i < 3; i++) c.fillRect(cx + ox + i * 5, H * 0.83, 2, 2); }
+        if (icon === 'boots_climb') { c.strokeStyle = '#e8dcb8'; c.lineWidth = 1; for (let y = top + 4; y < H * 0.62; y += 5) { c.beginPath(); c.moveTo(cx + ox, y); c.lineTo(cx + ox + W * 0.14, y + 2); c.stroke(); } }
+      }
+      break;
+    }
     default:
       c.fillStyle = '#888'; c.fillRect(4, 4, W - 8, H - 8);
   }

@@ -55,6 +55,7 @@ export class Player extends Actor {
   hasteUntil = 0;       // 처치 가속
   channelUntil = 0;     // 연사 채널링 (이동 불가)
   bannerEffects: Effect[] = [];   // 전쟁 깃발 범위 안 버프
+  empowerUntil = 0; empowerPct = 0;   // v0.12.0 구르기 후 강타
 }
 
 export class Monster extends Actor {

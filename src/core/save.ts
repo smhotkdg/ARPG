@@ -89,7 +89,7 @@ export interface Settings {
 }
 export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 1, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm', tutorialsSeen: [], zoomFx: true, shakeV11: true });
 
-export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null });
+export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null, amulet: null, ring1: null, ring2: null, belt: null, boots: null });
 
 export function defaultProfile(): Profile {
   return {

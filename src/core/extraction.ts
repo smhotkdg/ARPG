@@ -7,7 +7,7 @@ import { createItem, itemValue } from './items';
 import type { Inventory } from './inventory';
 import { emptyEquipment, storeItem, type Profile } from './save';
 import type { Equipment, Item } from './types';
-import { SLOTS } from './types';
+import { SLOTS, equipSlotFor } from './types';
 
 /** 한 판 동안 들고 다닌 것 */
 export interface RunHaul { equipment: Equipment; bag: Inventory; safe: Inventory; gold: number; crystals?: number }
@@ -27,7 +27,7 @@ export interface Settlement {
 export function grantBasicKit(p: Profile): number {
   let n = 0;
   for (const baseId of ECONOMY.basicKit) {
-    const slot = getBase(baseId).slot;
+    const slot = equipSlotFor(getBase(baseId).slot, p.loadout);
     const it = createItem(baseId, 'normal');
     if (!p.loadout[slot]) { p.loadout[slot] = it; n++; }
     else if (p.stash.add(it)) n++;
@@ -56,7 +56,7 @@ export function departLoadout(p: Profile): { equipment: Equipment; autoKit: bool
 function bankItems(p: Profile, items: Item[], s: Settlement, equipToLoadout: boolean) {
   for (const it of items) {
     if (equipToLoadout && it.kind === 'equip') {
-      const slot = getBase(it.baseId).slot;
+      const slot = equipSlotFor(getBase(it.baseId).slot, p.loadout);
       if (!p.loadout[slot]) { p.loadout[slot] = it; s.kept.push(it); continue; }
     }
     if (storeItem(p, it)) s.kept.push(it);

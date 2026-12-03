@@ -3,7 +3,7 @@ import data from '../data/salvage.json';
 import type { Rng } from './rng';
 import type { Profile } from './save';
 import type { EquipItem, Item, Quality, Slot } from './types';
-import { SLOTS } from './types';
+import { BASE_SLOTS, type BaseSlot } from './types';
 import { getBase } from './data';
 import { addRunes } from './save';
 import { dismantleRecoverCount } from './blacksmith';
@@ -101,9 +101,9 @@ export function bulkApply(p: Profile, items: EquipItem[], mode: 'sell' | 'salvag
 }
 
 // ---------- 처분형 수집가 요청 ----------
-export type BulkRequest = { type: 'bulk'; slot: Slot; rarity: 'magic' | 'rare'; count: number };
+export type BulkRequest = { type: 'bulk'; slot: BaseSlot; rarity: 'magic' | 'rare'; count: number };
 export function makeBulkRequest(rng: Rng): BulkRequest {
-  return { type: 'bulk', slot: rng.pick(SLOTS), rarity: rng.pick(data.bulk.rarities) as 'magic' | 'rare', count: rng.int(data.bulk.count[0], data.bulk.count[1]) };
+  return { type: 'bulk', slot: rng.pick(BASE_SLOTS), rarity: rng.pick(data.bulk.rarities) as 'magic' | 'rare', count: rng.int(data.bulk.count[0], data.bulk.count[1]) };
 }
 export function bulkMatches(r: BulkRequest, it: EquipItem) {
   return getBase(it.baseId).slot === r.slot && it.rarity === r.rarity && !it.runeword && !it.locked;
@@ -114,12 +114,12 @@ export function bulkCandidates(p: Profile, r: BulkRequest): EquipItem[] {
 }
 
 // ---------- 고물상 수레 ----------
-export interface JunkOffer { slot: Slot; rarity: 'normal' | 'magic' | 'rare'; left: number }
+export interface JunkOffer { slot: BaseSlot; rarity: 'normal' | 'magic' | 'rare'; left: number }
 /** 탈출 N회마다 방문. 반환: 이번에 왔는가 */
 export function maybeJunkCart(p: Profile, rng: Rng): boolean {
   if (p.stats.extracts <= 0 || p.stats.extracts % data.junkCart.everyExtracts !== 0) return false;
   const offers: JunkOffer[] = [];
-  for (let i = 0; i < data.junkCart.offers; i++) offers.push({ slot: rng.pick(SLOTS), rarity: rng.pick(['normal', 'magic', 'rare'] as const), left: data.junkCart.buysPerOffer });
+  for (let i = 0; i < data.junkCart.offers; i++) offers.push({ slot: rng.pick(BASE_SLOTS), rarity: rng.pick(['normal', 'magic', 'rare'] as const), left: data.junkCart.buysPerOffer });
   p.junkCart = { offers, arrivedAt: p.stats.extracts };
   return true;
 }

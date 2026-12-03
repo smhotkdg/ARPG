@@ -1,4 +1,5 @@
 // 아이템 툴팁 + 장착 비교(초록/빨강)
+import { equipSlotFor } from '../core/types';
 import { getBase, getQuality, getRune, getRuneword, getSkill, getUnique, WEAPON_TYPES } from '../core/data';
 import { describeCard, describeSkill } from '../core/skills';
 import { itemColorKey, itemDisplayName, maxSocketsFor, RARITY_NAMES } from '../core/items';
@@ -11,7 +12,34 @@ import { el, escapeHtml, uiRoot } from './dom';
 import { run } from '../game/RunState';
 import { profile } from '../game/profile';
 import { resonancesOf } from '../core/resonance';
+import { itemSkillLinks, SPECIAL_GRANTS } from '../core/itemSkills';
+import { CARDS } from '../core/data';
+import { ownedSkills, skillIconHtml } from './skillIcon';
+import { keyOf as keyLabelOf } from '../game/keys';
+import type { Effect } from '../core/types';
 
+const TRIG = { hit: '적중', struck: '피격', kill: '처치', dash: '구르기', potion: '구급 상자 사용' } as const;
+/** v0.12.0 스킬과 연결된 옵션 한 줄: 스킬 아이콘 + 보유 여부 (발동 스킬은 설명을 한 줄 덧붙임) */
+function linkedLine(e: Effect, owned: Set<string>, cls: string): string | null {
+  const tag = (id: string) => owned.has(id) ? '<span class="tt-own">보유 중</span>' : '<span class="tt-noown">미보유 — 3지선다에서 얻으면 적용</span>';
+  if (e.stat === 'procChance' && e.proc) {
+    const sk = getSkill(e.proc.skill);
+    return `<div class="tt-mod ${cls} link">${skillIconHtml(sk.id)} ${TRIG[e.proc.trigger]} 시 ${e.value}% 확률로 <b>${sk.name}</b> 발동</div><div class="tt-proc-desc">${describeSkill(sk.id)}</div>`;
+  }
+  if (e.stat === 'convertPct' && e.convert) {
+    const who = e.convert.skill === 'all' ? '모든' : e.convert.skill === 'melee' ? '근접' : e.convert.skill === 'ranged' ? '원거리·총기' : getSkill(e.convert.skill).name;
+    return `<div class="tt-mod ${cls}">${who} 피해의 ${e.value}%를 <b style="color:${e.convert.to === 'fire' ? '#ff9a50' : '#9fd8ff'}">${e.convert.to === 'fire' ? '화염' : '냉기'}</b>으로 변환 <span class="tt-range">(석판·주문의 속성 효과와 연동)</span></div>`;
+  }
+  if (e.stat === 'grantVariant' && e.grant) {
+    if (SPECIAL_GRANTS[e.grant]) return `<div class="tt-mod ${cls} link">✦ ${SPECIAL_GRANTS[e.grant]}</div>`;
+    const c = CARDS.find((x) => x.id === e.grant); if (!c) return null;
+    return `<div class="tt-mod ${cls} link ${owned.has(c.skill) ? '' : 'off'}">${skillIconHtml(c.skill, 'sm', !owned.has(c.skill))} <b>${getSkill(c.skill).name}</b> 변형: ${c.name} — ${c.text} ${tag(c.skill)}</div>`;
+  }
+  return null;
+}
+
+import { AFFIXES } from '../core/data';
+const AFFIX_META = new Map(AFFIXES.map((a) => [a.id, { ...(a.proc ? { proc: a.proc } : {}), ...(a.convert ? { convert: a.convert } : {}) }]));
 const TIER_NAMES = { lesser: '하급', middle: '중급', greater: '상급' } as const;
 
 export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: string; equipment?: Equipment; level?: number } = {}): string {
@@ -45,9 +73,10 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   const q = getQuality(item.quality);
   const wt = b.weaponType ? WEAPON_TYPES[b.weaponType] : null;
   h.push(`<div class="tt-sub">${b.name} · ${wt ? `${wt.name}${wt.twoHanded ? ' (양손)' : ''}` : SLOT_NAMES[b.slot]} · ${rarityName}</div>`);
+  const owned = ownedSkills(opts.equipment);
   if (item.mainSkill) {
     const ms = getSkill(item.mainSkill);
-    h.push(`<div class="tt-main">주력: <b>${ms.name}</b>${item.mainRerolls ? ` <span class="tt-range">(재굴림 ${item.mainRerolls})</span>` : ''}</div>`);
+    h.push(`<div class="tt-main">${skillIconHtml(ms.id, 'lg')} 주력: <b>${ms.name}</b>${item.mainRerolls ? ` <span class="tt-range">(재굴림 ${item.mainRerolls})</span>` : ''}</div>`);
     h.push(`<div class="tt-main-desc">${describeSkill(item.mainSkill)}</div>`);
   }
   h.push(`<div class="tt-quality q-${q.id}">품질: ${q.name || '일반'}${q.statMul !== 1 ? ` (기본 스탯 ×${q.statMul})` : ''}${q.socketBonus ? ` · 최대 각인 홈 +${q.socketBonus}` : ''}</div>`);
@@ -56,16 +85,25 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   if (b.slot === 'weapon') {
     h.push(`<div class="tt-base">피해: ${bs.minDamage} - ${bs.maxDamage}</div>`);
     h.push(`<div class="tt-base">초당 공격: ${bs.attackSpeed}</div>`);
-  } else h.push(`<div class="tt-base">방어도: ${bs.armor}</div>`);
+  } else if (bs.armor !== undefined) h.push(`<div class="tt-base">방어도: ${bs.armor}</div>`);
+  if (b.potionSlots) h.push(`<div class="tt-base">구급 상자 칸 ${b.potionSlots} <span class="tt-range">(주운 구급 상자를 보관 → ${keyLabelOf('potion')}로 사용)</span></div>`);
   for (const s of baseStats(item)) if (!['minDamage', 'maxDamage', 'attackSpeed', 'armor'].includes(s.stat)) h.push(`<div class="tt-base">${describeEffect(s)}</div>`);
   if (item.rarity === 'normal' && !item.runeword) h.push(`<div class="tt-base dim">최대 각인 홈 ${maxSocketsFor(item)}</div>`);
   if (item.unid) h.push(`<div class="tt-unid">미감정 — 옵션 숨김 (감정 전엔 기본 스탯만 적용)<br>탈출 후 감정되거나, 현장 감정 키트로 바로 감정</div>`);
   if (item.corrupted) h.push(`<div class="tt-corrupt">저주받음 — 대장간·재각인 불가</div>`);
-  for (const a of item.affixes) h.push(`<div class="tt-mod">${describeEffect(a)}</div>`);
-  if (item.skillMod) h.push(`<div class="tt-mod skillmod">✦ ${describeCard(item.skillMod.card, item.skillMod.stacks)}</div>`);
+  for (const a of item.affixes) {
+    const meta = AFFIX_META.get(a.affixId ?? '');
+    h.push(linkedLine({ stat: a.stat, value: a.value, ...(meta ?? {}) }, owned, '') ?? `<div class="tt-mod">${describeEffect(a)}</div>`);
+  }
+  for (const sm of [item.skillMod, item.skillMod2]) {
+    if (!sm) continue;
+    const c = CARDS.find((x) => x.id === sm.card);
+    const own = c ? owned.has(c.skill) : false;
+    h.push(`<div class="tt-mod skillmod link ${own ? '' : 'off'}">${c ? skillIconHtml(c.skill, 'sm', !own) : '✦'} ${describeCard(sm.card, sm.stacks)} ${c ? (own ? '<span class="tt-own">보유 중</span>' : '<span class="tt-noown">미보유 — 3지선다에서 얻으면 적용</span>') : ''}</div>`);
+  }
   if (item.uniqueId) {
     const u = getUnique(item.uniqueId);
-    for (const e of u.effects) h.push(`<div class="tt-mod unique">${describeEffect(e)}</div>`);
+    for (const e of u.effects) h.push(linkedLine(e, owned, 'unique') ?? `<div class="tt-mod unique">${describeEffect(e)}</div>`);
     h.push(`<div class="tt-flavor">"${escapeHtml(u.flavor)}"</div>`);
   }
   if (item.sockets > 0) {
@@ -102,13 +140,20 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
       else if (hint > 0) h.push(`<div class="tt-res">◇ 미지의 공명이 있다…</div>`);
     }
   }
+  // v0.12.0 요약: 이 장비가 강화·발동하는 스킬
+  const links = itemSkillLinks(item).filter((l) => l.kind !== 'main');
+  if (links.length) {
+    const ids = [...new Set(links.map((l) => l.skill))];
+    h.push(`<div class="tt-links">이 장비가 강화하는 스킬: ${ids.map((id) => `<span class="tt-link ${owned.has(id) || getSkill(id).kind === 'proc' ? 'on' : ''}">${skillIconHtml(id, 'sm', !owned.has(id) && getSkill(id).kind !== 'proc')} ${getSkill(id).name}</span>`).join(' ')}</div>`);
+  }
   if (opts.compare) {
     const eq = opts.equipment ?? run.equipment;
     const level = opts.level ?? run.level;
-    const cur = eq[b.slot];
+    const es = equipSlotFor(b.slot, eq);
+    const cur = eq[es];
     if (cur?.uid !== item.uid) {
       const before = computeStats({ level, equipment: eq });
-      const after = computeStats({ level, equipment: { ...eq, [b.slot]: item } });
+      const after = computeStats({ level, equipment: { ...eq, [es]: item } });
       const diff = diffStats(before, after);
       h.push(`<div class="tt-cmp-title">${cur ? `장착 중인 '${escapeHtml(cur.name)}' 대비` : '장착 시 (빈 슬롯)'}</div>`);
       if (!diff.length) h.push(`<div class="tt-cmp">변화 없음</div>`);

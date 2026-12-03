@@ -20,6 +20,7 @@ import { passiveEffects, passiveMod, passiveOn, passiveParams } from './passives
 import { run } from './RunState';
 import { updateMonster } from './MonsterAI';
 import { getResonance } from '../core/resonance';
+import { convertFor, type EquipSpecials } from '../core/itemSkills';
 
 export interface HitOptions {
   knockback?: number;
@@ -34,6 +35,8 @@ export interface HitOptions {
   ranged?: boolean;      // 원거리 타격 (명사수, 화염 폭발 미발동)
   critBonus?: number;    // 이 타격의 치명타 확률 추가
   bonusPct?: number;     // 이 타격의 피해 % 추가 (처형·근거리 사격 등)
+  skillId?: string;      // v0.12.0 변환 판정용 스킬 id
+  fromProc?: boolean;    // v0.12.0 장비 발동 스킬의 타격 (다시 발동하지 않음)
 }
 
 /** 바닥 장판 (갈라진 땅 등): 점들 주변 반경 r 안의 적에게 주기적 피해 */
@@ -58,6 +61,8 @@ export class World extends Phaser.Events.EventEmitter {
   private walls = new Map<number, Phaser.GameObjects.Image>();
   private fadedWalls: Phaser.GameObjects.Image[] = [];
   private statsDirty = true;
+  /** v0.12.0 장착 장비의 발동·변환·변형 부여 (GameScene이 장비가 바뀔 때 갱신) */
+  specials: EquipSpecials | null = null;
 
   constructor(readonly scene: Phaser.Scene, readonly map: GameMap) {
     super();
@@ -394,7 +399,9 @@ export class World extends Phaser.Events.EventEmitter {
     if (elemental) dmg += s.fireDamage + s.coldDamage;
     // 조건부 피해 증가 (석판 효과)
     let bonus = opts.bonusPct ?? 0;
-    if (opts.skill) bonus += s.skillDamagePct;
+    if (opts.skill) bonus += s.skillDamagePct + (opts.ranged ? s.rangedSkillDamagePct : s.meleeSkillDamagePct);
+    // v0.12.0 구르기 후 강타: 다음 주력 공격 1회
+    if (opts.main && this.player.empowerUntil > this.time) { bonus += this.player.empowerPct; this.player.empowerUntil = 0; this.fx.callout(m.x, m.y, m.view.height, '기습!', '#ffd860'); }
     if (opts.main) bonus += s.mainSkillDamagePct;
     // 패시브: 광전사(잃은 체력 비례), 명사수(거리 비례), 분노 '피의 분노'
     const pl = this.player;
@@ -420,7 +427,10 @@ export class World extends Phaser.Events.EventEmitter {
     if (crit) playSfx('crit'); else playSfx('hit');
     const strong = !!opts.strong || crit;
     const hpBefore = m.hp;
-    const killed = this.damageMonster(m, dmg, { crit, color: opts.color, knockback: opts.knockback ?? 0.35, from: this.player, strong });
+    // v0.12.0 피해 변환: 변환된 몫은 그 속성 피해로 (색·표식·화염 폭발·둔화와 연동)
+    const conv = this.specials ? convertFor(this.specials, opts.skillId ?? null, opts.ranged ? 'ranged' : 'melee') : { fire: 0, cold: 0 };
+    const convColor = conv.fire >= conv.cold && conv.fire > 0 ? '#ff9a50' : conv.cold > 0 ? '#9fd8ff' : undefined;
+    const killed = this.damageMonster(m, dmg, { crit, color: opts.color ?? convColor, knockback: opts.knockback ?? 0.35, from: this.player, strong });
     // 흡혈
     if (passiveOn('lifesteal')) {
       const dealt = Math.max(0, hpBefore - Math.max(0, m.hp));
@@ -435,7 +445,10 @@ export class World extends Phaser.Events.EventEmitter {
     this.fx.sparks(m.x, m.y, m.view.height * 0.55, crit ? 0xffe14a : 0xfff0d0, crit ? 14 : 7, crit ? 1.3 : 1);
     if (crit) this.fx.shake(0.007, 110);
     if (crit) { this.fx.zoomPunch(0.025, 70); this.fx.screenFlash(0xffffff, 0.08, 90); }
-    if (!killed && elemental) { if (s.fireDamage > 0) this.markElement(m, 'fire'); if (s.coldDamage > 0) this.markElement(m, 'cold'); }
+    if (!killed && elemental) { if (s.fireDamage > 0 || conv.fire > 0) this.markElement(m, 'fire'); if (s.coldDamage > 0 || conv.cold > 0) this.markElement(m, 'cold'); }
+    if (!killed && conv.cold > 0) m.slowUntil = Math.max(m.slowUntil, this.time + 1.2);
+    if (conv.fire > 0 && !opts.fromProc && s.fireExplodeChance <= 0 && rng.chance(conv.fire / 100 * 0.08)) this.fireExplosion(m.x, m.y);   // 변환 화염도 작게 폭발
+    if (!opts.fromProc) this.emit('playerHitMonster', m, killed);
     if (opts.procs !== false && !killed) {
       if (s.bleedChance > 0 && rng.chance(s.bleedChance / 100)) this.applyBleed(m, dmg * 0.25, 3);
       if (s.slowOnHit) m.slowUntil = this.time + 2;

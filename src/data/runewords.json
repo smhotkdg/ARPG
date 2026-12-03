@@ -311,6 +311,87 @@
         }
       ],
       "description": "가장 깊은 곳의 왕이 남긴 말. 해독한 자는 돌아오지 않았다"
+    },
+    {
+      "id": "hourglass",
+      "name": "모래시계",
+      "slot": "ring",
+      "sockets": 2,
+      "runes": [
+        "scarab",
+        "moon"
+      ],
+      "effects": [
+        {
+          "stat": "cooldownReduction",
+          "value": [
+            6,
+            10
+          ]
+        },
+        {
+          "stat": "manaRegen",
+          "value": [
+            1,
+            2
+          ]
+        }
+      ],
+      "description": "시간이 조금 느리게 흐른다"
+    },
+    {
+      "id": "kings_seal",
+      "name": "왕의 인장",
+      "slot": "amulet",
+      "sockets": 2,
+      "runes": [
+        "ankh",
+        "sun_disc"
+      ],
+      "effects": [
+        {
+          "stat": "skillDamagePct",
+          "value": [
+            10,
+            16
+          ]
+        },
+        {
+          "stat": "allRes",
+          "value": [
+            8,
+            12
+          ]
+        }
+      ],
+      "description": "잊힌 왕의 권위가 스킬에 실린다"
+    },
+    {
+      "id": "nomad_stride",
+      "name": "유랑자의 걸음",
+      "slot": "boots",
+      "sockets": 2,
+      "runes": [
+        "falcon",
+        "wing"
+      ],
+      "effects": [
+        {
+          "stat": "moveSpeedPct",
+          "value": [
+            8,
+            12
+          ]
+        },
+        {
+          "stat": "dashCdPct",
+          "value": [
+            10,
+            20
+          ]
+        }
+      ],
+      "description": "모래 위를 걷는 자는 발자국을 남기지 않는다"
     }
   ]
 }

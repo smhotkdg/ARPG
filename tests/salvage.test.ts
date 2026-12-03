@@ -1,3 +1,4 @@
+import { BASES } from '../src/core/data';
 import { mainSkillOf } from '../src/core/weapons';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
@@ -69,7 +70,7 @@ describe('v0.11.0 고물상 수레 · 처분형 요청 · 재료 비용', () => 
     p.stats.extracts = 2; expect(maybeJunkCart(p, r)).toBe(false);
     p.stats.extracts = 3; expect(maybeJunkCart(p, r)).toBe(true);
     const o = p.junkCart!.offers[0];
-    const it = generateItem(r, { rarity: o.rarity, baseId: { weapon: 'rusty_machete', helm: 'pith_helmet', armor: 'khaki_coveralls', shield: 'leather_shield', gloves: 'leather_gloves' }[o.slot] });
+    const it = generateItem(r, { rarity: o.rarity, baseId: BASES.find((b) => b.slot === o.slot)!.id });
     p.stash.add(it);
     expect(sellToCart(p, 0, it)).toBe(junkPrice(it));
     expect(junkPrice(it)).toBeGreaterThan(sellPrice(it));

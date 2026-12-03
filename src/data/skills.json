@@ -1,5 +1,5 @@
 {
-  "_comment": "스킬 (v0.8.0 원정대 이름, 효과 그대로). kind: main(주력, 좌클릭 — 무기가 정함) / active(Q E R F) / passive. tag: melee(근접 무기) / ranged(총기) / common. damage는 무기 피해 배율(%). 강화는 skillCards.json.",
+  "_comment": "스킬 (v0.8.0 원정대 이름, 효과 그대로). kind: main(주력, 좌클릭 — 무기가 정함) / active(Q E R F) / passive. tag: melee(근접 무기) / ranged(총기) / common. damage는 무기 피해 배율(%). 강화는 skillCards.json. v0.12.0: kind 'proc' = 발동 전용 스킬(3지선다에 안 나옴, 장비 발동 옵션으로만).",
   "skills": [
     {
       "id": "gs_whirl",
@@ -716,6 +716,90 @@
       },
       "description": "먼 적일수록 피해 증가 ({near}타일 0% → {far}타일 이상 +{maxBonus}%).",
       "color": "#80e0ff"
+    },
+    {
+      "id": "proc_scarabs",
+      "name": "스카라베 떼",
+      "kind": "proc",
+      "tag": "common",
+      "icon": "scarab",
+      "params": {
+        "damage": 60,
+        "count": 4,
+        "range": 6
+      },
+      "description": "스카라베 {count}마리가 가까운 적에게 날아가 각각 {damage}% 피해.",
+      "color": "#c8a040"
+    },
+    {
+      "id": "proc_curse_chain",
+      "name": "저주의 사슬",
+      "kind": "proc",
+      "tag": "common",
+      "icon": "chain",
+      "params": {
+        "damage": 70,
+        "jumps": 4,
+        "slow": 2
+      },
+      "description": "사슬이 적 {jumps}명을 이어 {damage}% 피해, {slow}초 둔화.",
+      "color": "#a070e0"
+    },
+    {
+      "id": "proc_sandstorm",
+      "name": "모래 폭풍",
+      "kind": "proc",
+      "tag": "common",
+      "icon": "storm",
+      "params": {
+        "damage": 30,
+        "radius": 2.2,
+        "duration": 3
+      },
+      "description": "{duration}초간 주변 {radius}타일에 0.5초마다 {damage}% 피해 + 둔화.",
+      "color": "#d8b070"
+    },
+    {
+      "id": "proc_sun_flare",
+      "name": "태양 섬광",
+      "kind": "proc",
+      "tag": "common",
+      "icon": "sun",
+      "params": {
+        "damage": 80,
+        "radius": 3,
+        "stun": 0.8
+      },
+      "description": "주변 {radius}타일에 {damage}% 피해, {stun}초 기절.",
+      "color": "#ffd860"
+    },
+    {
+      "id": "proc_frost_nova",
+      "name": "서리 폭발",
+      "kind": "proc",
+      "tag": "common",
+      "icon": "frost",
+      "params": {
+        "damage": 50,
+        "radius": 2.5,
+        "freeze": 1.2
+      },
+      "description": "주변 {radius}타일에 {damage}% 냉기 피해, {freeze}초 빙결.",
+      "color": "#9fd8ff"
+    },
+    {
+      "id": "proc_venom",
+      "name": "독 분출",
+      "kind": "proc",
+      "tag": "common",
+      "icon": "venom",
+      "params": {
+        "damage": 25,
+        "radius": 1.6,
+        "duration": 4
+      },
+      "description": "대상 주변 {radius}타일에 {duration}초간 0.5초마다 {damage}% 독 피해.",
+      "color": "#90e070"
     }
   ],
   "activeSlots": 4,

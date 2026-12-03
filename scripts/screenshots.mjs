@@ -432,6 +432,32 @@ try {
     await page.locator('.tutorial .btn.go').click(); await sleep(350);
     await shot('v011-tutorial-run');
   }
+  if (which === 'v012' || which === 'all') {
+    await boot();
+    await enterGame();
+    await ev(() => { window.__debug.clearMonsters(); window.__debug.invuln(); window.__debug.gotoOpen(4); window.__debug.giveSkill('explosive_arrow'); window.__debug.equipShowcase(); });
+    await sleep(500);
+    await page.keyboard.press('i'); await sleep(300);
+    await shot('v012-equipment');
+    const ring = await page.locator('.inv-panel .equip-slot[data-slot="ring1"] .inv-item').boundingBox();
+    await page.mouse.move(ring.x + 10, ring.y + 10); await sleep(300);
+    await shot('v012-tooltip-ring');
+    const amu = await page.locator('.inv-panel .equip-slot[data-slot="amulet"] .inv-item').boundingBox();
+    await page.mouse.move(amu.x + 10, amu.y + 10); await sleep(300);
+    await shot('v012-tooltip-amulet');
+    await page.keyboard.press('Escape'); await sleep(150);
+    await ev(() => { window.__debug.dropAt(1.4, 0, 'unique'); window.__debug.dropAt(-1, 0.6, 'rare'); });
+    await ev(() => { const d = window.__debug; const s = window.__game.scene.getScene('Game'); const r = s.loot; const it = s.world.player; void it; void r; d.dropAt(0.6, 1.4, 'rare', 'double_shotgun'); });
+    await sleep(1000);
+    await page.keyboard.down('Alt'); await sleep(150);
+    await shot('v012-labels');
+    await page.keyboard.up('Alt');
+    await page.keyboard.press('c'); await sleep(300);
+    await shot('v012-skill-info');
+    await page.keyboard.press('Escape'); await sleep(150);
+    await ev(() => window.__debug.levelUp()); await sleep(1200);
+    await shot('v012-levelup-synergy');
+  }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }
   await browser.close();

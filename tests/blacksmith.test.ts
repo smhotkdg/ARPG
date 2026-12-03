@@ -35,7 +35,7 @@ describe('룬 24종 · 데이터 무결성', () => {
     expect(v('feathered_serpent', 'moveSpeedPct')).toBeGreaterThan(RUNES.find((r) => r.id === 'falcon')!.armor.find((e) => e.stat === 'moveSpeedPct')!.value);
   });
   it('룬워드 8종: 룬 개수 = 소켓 수, 효과는 [최소, 최대], 그 부위에 소켓 수만큼 가능한 베이스가 있다', () => {
-    expect(RUNEWORDS.length).toBe(8);
+    expect(RUNEWORDS.length).toBe(11);   // v0.12.0 장신구 주문 3종 추가
     for (const rw of RUNEWORDS) {
       expect(rw.runes.length).toBe(rw.sockets);
       for (const e of rw.effects) { expect(e.value[0]).toBeLessThanOrEqual(e.value[1]); expect(STAT_LABELS[e.stat]).toBeTypeOf('function'); }

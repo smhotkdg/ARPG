@@ -1,5 +1,5 @@
 {
-  "_comment": "부위별 베이스 (v0.8.0 원정대 장비). shield 슬롯은 표시 이름 \"보조구\": 보조구류는 방어, 랜턴류는 방어가 낮은 대신 lanternSlow(반경 타일 안 몬스터 둔화). w/h=인벤토리 칸. qualities: 베이스 품질 4단계. weaponTypes: 무기 종류(벌목도·발굴 곡괭이·쇠지렛대/작살·마체테·리볼버/엽총) — twoHanded, tag, mains(주력 후보 가중치).",
+  "_comment": "부위별 베이스 (v0.8.0 원정대 장비). shield 슬롯은 표시 이름 \"보조구\": 보조구류는 방어, 랜턴류는 방어가 낮은 대신 lanternSlow(반경 타일 안 몬스터 둔화). w/h=인벤토리 칸. qualities: 베이스 품질 4단계. weaponTypes: 무기 종류(벌목도·발굴 곡괭이·쇠지렛대/작살·마체테·리볼버/엽총) — twoHanded, tag, mains(주력 후보 가중치). v0.12.0: 장신구 4부위(목걸이·반지·벨트·신발) 추가. potionSlots = 벨트의 구급 상자 칸.",
   "bases": [
     {
       "id": "rusty_machete",
@@ -545,6 +545,503 @@
         {
           "stat": "attackSpeedPct",
           "value": -3
+        }
+      ]
+    },
+    {
+      "id": "kukri",
+      "name": "쿠크리",
+      "slot": "weapon",
+      "weaponType": "machete",
+      "icon": "machete",
+      "w": 1,
+      "h": 3,
+      "maxSockets": 3,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 7
+        },
+        {
+          "stat": "maxDamage",
+          "value": 13
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.45
+        }
+      ]
+    },
+    {
+      "id": "expedition_cleaver",
+      "name": "탐험대 벌채도",
+      "slot": "weapon",
+      "weaponType": "cleaver",
+      "icon": "cleaver",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 5,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 12
+        },
+        {
+          "stat": "maxDamage",
+          "value": 22
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 0.95
+        }
+      ]
+    },
+    {
+      "id": "mining_pick",
+      "name": "광산용 곡괭이",
+      "slot": "weapon",
+      "weaponType": "pickaxe",
+      "icon": "pickaxe",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 4,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 11
+        },
+        {
+          "stat": "maxDamage",
+          "value": 21
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 0.95
+        }
+      ]
+    },
+    {
+      "id": "boat_hook",
+      "name": "갈고리 장대",
+      "slot": "weapon",
+      "weaponType": "harpoon",
+      "icon": "harpoon",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 4,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 9
+        },
+        {
+          "stat": "maxDamage",
+          "value": 17
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "flare_pistol",
+      "name": "신호탄 권총",
+      "slot": "weapon",
+      "weaponType": "firearm",
+      "icon": "revolver",
+      "w": 1,
+      "h": 3,
+      "maxSockets": 3,
+      "stats": [
+        {
+          "stat": "minDamage",
+          "value": 5
+        },
+        {
+          "stat": "maxDamage",
+          "value": 11
+        },
+        {
+          "stat": "attackSpeed",
+          "value": 1.45
+        },
+        {
+          "stat": "fireDamage",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "desert_keffiyeh",
+      "name": "사막 두건",
+      "slot": "helm",
+      "icon": "keffiyeh",
+      "w": 2,
+      "h": 2,
+      "maxSockets": 2,
+      "stats": [
+        {
+          "stat": "armor",
+          "value": 6
+        },
+        {
+          "stat": "fireRes",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "oilskin_coat",
+      "name": "방수 기름 외투",
+      "slot": "armor",
+      "icon": "duster",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 4,
+      "stats": [
+        {
+          "stat": "armor",
+          "value": 20
+        },
+        {
+          "stat": "coldRes",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "oil_lantern",
+      "name": "석유 랜턴",
+      "slot": "shield",
+      "icon": "lantern",
+      "w": 2,
+      "h": 3,
+      "maxSockets": 3,
+      "stats": [
+        {
+          "stat": "armor",
+          "value": 5
+        },
+        {
+          "stat": "lanternSlow",
+          "value": 2.2
+        }
+      ]
+    },
+    {
+      "id": "climbing_gloves",
+      "name": "등반 장갑",
+      "slot": "gloves",
+      "icon": "workgloves",
+      "w": 2,
+      "h": 2,
+      "maxSockets": 2,
+      "stats": [
+        {
+          "stat": "armor",
+          "value": 3
+        },
+        {
+          "stat": "attackSpeedPct",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "silver_pendant",
+      "name": "은 펜던트",
+      "slot": "amulet",
+      "icon": "pendant",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 2,
+      "stats": [
+        {
+          "stat": "maxMana",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "charm_necklace",
+      "name": "부적 목걸이",
+      "slot": "amulet",
+      "icon": "charm",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "allRes",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "scarab_amulet",
+      "name": "스카라베 부적",
+      "slot": "amulet",
+      "icon": "scarab_amulet",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "hpRegen",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "compass_locket",
+      "name": "나침반 로켓",
+      "slot": "amulet",
+      "icon": "locket",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "moveSpeedPct",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "idol_necklace",
+      "name": "우상 목걸이",
+      "slot": "amulet",
+      "icon": "idol",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 2,
+      "stats": [
+        {
+          "stat": "skillDamagePct",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "signet_ring",
+      "name": "인장 반지",
+      "slot": "ring",
+      "icon": "signet",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "damagePct",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "brass_ring",
+      "name": "놋쇠 반지",
+      "slot": "ring",
+      "icon": "ring_brass",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "armor",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "bone_ring",
+      "name": "뼈 반지",
+      "slot": "ring",
+      "icon": "ring_bone",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "lifeOnKill",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "turquoise_ring",
+      "name": "터키석 반지",
+      "slot": "ring",
+      "icon": "ring_gem",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 2,
+      "stats": [
+        {
+          "stat": "maxMana",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "gold_band",
+      "name": "금 가락지",
+      "slot": "ring",
+      "icon": "ring_gold",
+      "w": 1,
+      "h": 1,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "goldFind",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "rope_belt",
+      "name": "밧줄 허리띠",
+      "slot": "belt",
+      "icon": "belt_rope",
+      "w": 2,
+      "h": 1,
+      "maxSockets": 0,
+      "potionSlots": 1,
+      "stats": [
+        {
+          "stat": "maxHp",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "leather_belt",
+      "name": "가죽 벨트",
+      "slot": "belt",
+      "icon": "belt",
+      "w": 2,
+      "h": 1,
+      "maxSockets": 0,
+      "potionSlots": 2,
+      "stats": [
+        {
+          "stat": "maxHp",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "bandolier",
+      "name": "탄띠",
+      "slot": "belt",
+      "icon": "bandolier",
+      "w": 2,
+      "h": 1,
+      "maxSockets": 0,
+      "potionSlots": 3,
+      "stats": [
+        {
+          "stat": "armor",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "id": "medic_belt",
+      "name": "위생병 벨트",
+      "slot": "belt",
+      "icon": "belt_medic",
+      "w": 2,
+      "h": 1,
+      "maxSockets": 0,
+      "potionSlots": 4,
+      "stats": [
+        {
+          "stat": "potionHealPct",
+          "value": 10
+        }
+      ]
+    },
+    {
+      "id": "desert_boots",
+      "name": "사막 장화",
+      "slot": "boots",
+      "icon": "boots",
+      "w": 2,
+      "h": 2,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "moveSpeedPct",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "hobnail_boots",
+      "name": "징 박은 군화",
+      "slot": "boots",
+      "icon": "boots_heavy",
+      "w": 2,
+      "h": 2,
+      "maxSockets": 2,
+      "stats": [
+        {
+          "stat": "armor",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "id": "riding_boots",
+      "name": "승마 장화",
+      "slot": "boots",
+      "icon": "boots_tall",
+      "w": 2,
+      "h": 2,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "moveSpeedPct",
+          "value": 4
+        },
+        {
+          "stat": "dashCdPct",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "wading_boots",
+      "name": "방수 장화",
+      "slot": "boots",
+      "icon": "boots_wade",
+      "w": 2,
+      "h": 2,
+      "maxSockets": 1,
+      "stats": [
+        {
+          "stat": "coldRes",
+          "value": 10
+        },
+        {
+          "stat": "armor",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "climbing_boots",
+      "name": "등반화",
+      "slot": "boots",
+      "icon": "boots_climb",
+      "w": 2,
+      "h": 2,
+      "maxSockets": 2,
+      "stats": [
+        {
+          "stat": "dashDistancePct",
+          "value": 10
         }
       ]
     }

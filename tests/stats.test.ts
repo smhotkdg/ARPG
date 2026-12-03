@@ -1,9 +1,10 @@
+import { emptyEquipment } from '../src/core/save';
 import { describe, expect, it } from 'vitest';
 import { computeStats, diffStats, itemEffects, PLAYER_BASE, RES_CAP } from '../src/core/stats';
 import { createItem } from '../src/core/items';
 import type { Equipment } from '../src/core/types';
 
-const empty = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null });
+const empty = (): Equipment => emptyEquipment();
 
 describe('스탯 계산', () => {
   it('맨손 기본값', () => {

@@ -7,7 +7,7 @@ import { addRunes, takeRune, type Profile } from './save';
 import { museumEffect } from './relic';
 import type { Rng } from './rng';
 import type { EquipItem, Item, Slot, WeaponType } from './types';
-import { SLOTS } from './types';
+import { BASE_SLOTS, SLOT_NAMES, type BaseSlot } from './types';
 
 // ---------- 시설 ----------
 export type FacilityId = 'stash' | 'blacksmith' | 'appraiser' | 'altar';
@@ -80,11 +80,11 @@ export function buyStock(p: Profile, index: number): { ok: true; item: Item } | 
 // ---------- 수집가 ----------
 export type CollectorRequest =
   | { type: 'mainSkill'; skill: string; weaponType: WeaponType }
-  | { type: 'eliteQuality'; slot: Slot }
+  | { type: 'eliteQuality'; slot: BaseSlot }
   | { type: 'runes'; rune: string; count: number }
-  | { type: 'rareSlot'; slot: Slot }
+  | { type: 'rareSlot'; slot: BaseSlot }
   | BulkRequest;   // v0.11.0 처분형: 아무 등급·부위 N개 납품
-const SLOT_KO: Record<Slot, string> = { weapon: '무기', helm: '모자', armor: '작업복', shield: '보조구', gloves: '장갑' };
+const SLOT_KO = SLOT_NAMES;
 export function describeRequest(r: CollectorRequest) {
   switch (r.type) {
     case 'mainSkill': return `주력이 '${getSkill(r.skill).name}'인 ${WEAPON_TYPES[r.weaponType].name}`;
@@ -110,10 +110,10 @@ export function makeRequest(rng: Rng): CollectorRequest {
     const wt = rng.pick(Object.keys(WEAPON_TYPES) as WeaponType[]);
     return { type: 'mainSkill', weaponType: wt, skill: rng.pick(Object.keys(WEAPON_TYPES[wt].mains)) };
   }
-  if (t.type === 'eliteQuality') return { type: 'eliteQuality', slot: rng.pick(SLOTS) };
+  if (t.type === 'eliteQuality') return { type: 'eliteQuality', slot: rng.pick(BASE_SLOTS) };
   if (t.type === 'bulk') return makeBulkRequest(rng);
   if (t.type === 'runes') return { type: 'runes', rune: rng.pick(RUNES.filter((x) => x.tier === 'lesser')).id, count: t.count ?? 3 };
-  return { type: 'rareSlot', slot: rng.pick(SLOTS) };
+  return { type: 'rareSlot', slot: rng.pick(BASE_SLOTS) };
 }
 /** 귀환할 때마다 요청을 2건으로 채운다 */
 export function fillRequests(p: Profile, rng: Rng) {

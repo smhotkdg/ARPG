@@ -51,6 +51,8 @@ npm run dist:win     # Windows 설치 파일(NSIS) → release/
 | G | 빠른 줍기 (가까운 것 중 등급 높은 것, 누르고 있으면 연속) |
 | Tab | 주변 아이템 패널 (클릭: 가방 · Shift: 안전 주머니 · Ctrl: 장착 · 드래그: 원하는 칸) |
 | I / K / M | 가방 / 해독 도감 / 큰 지도 |
+| C (클래식 S) | 스킬 정보 창 — 기본 → 카드 → 장비 → 최종 수치 |
+| 1 | 벨트 구급 상자 사용 |
 | Alt (누르고 있기) | 바닥 물건 이름 전부 표시 (설정에서 항상 표시 가능) |
 | Esc | 맨 위 창 하나 닫기 → 없으면 일시정지 메뉴 (설정·키 설정·원정 포기) |
 | 밟기 | 골드·구급 상자·심연 파편, 석판·해독 노트(자동 줍기 설정) |
@@ -88,7 +90,7 @@ npm run dist:win     # Windows 설치 파일(NSIS) → release/
 | `runes.json` | 고대 석판 24종 (id, 이름, 등급, 순번, 무기·방어구 효과, 설명) |
 | `runewords.json` | 고대 주문 8종 (부위, 각인 홈 수, 석판 순서, 효과 범위) |
 | `resonance.json` · `milestones.json` | 주문 공명 6종, 해독 도감 마일스톤 |
-| `items.json` | 무기 종류 5개 · 베이스 27종 · 품질 4단계 |
+| `items.json` | 무기 종류 5개 · 베이스 55종(장신구 포함) · 품질 4단계 |
 | `affixes.json` · `uniques.json` | 마법·희귀 옵션, 스킬 전용 옵션, 유품(유니크) |
 | `monsters.json` | 몬스터 6종 · 정예 접두어 · 대제사장 패턴 |
 | `skills.json` · `skillCards.json` | 스킬 42종, 강화 카드 194장, 레벨업 가중치 |
@@ -127,6 +129,12 @@ scripts/       Playwright 스크린샷
 스프라이트로 바꿀 때는 `src/view/textures.ts`가 만드는 텍스처 키(`warrior`, `mummy_laborer`, `floor_b0_0`, `wall_b0`, `decor_sarcophagus` …)와 같은 키로 이미지를 로드하면 됩니다.
 
 ## 업데이트 노트
+
+### v0.12.0 — 장신구 · 아이템↔스킬 연결
+- **새 장비 칸:** 목걸이·반지 2·벨트·신발을 추가했습니다. 베이스 55종, 옵션 44종, 유니크 20종(모두 스킬 동작을 바꾸는 효과)입니다.
+- **새 옵션:** 발동(적중·피격·처치·구르기 시 스킬), 피해 변환(화염/냉기), 구르기 강화(신발), 구급 상자 칸(벨트, 숫자 1로 사용).
+- **연결 표시:** 툴팁 스킬 아이콘·보유 여부, 바닥 라벨 ★, HUD ⚙ 배지·강화 출처, 레벨업 "장비 시너지".
+  - 스킬 정보 창(액션 C / 클래식 S)에서 기본→카드→장비→최종 수치를 봅니다.
 
 ### v0.11.0 — 장비 정리 · 튜토리얼 · 카메라 흔들림 완화
 - **장비 정리:** 아이템 우클릭으로 판매·분해·버리기·잠금을 합니다. 분해하면 재료(고철·정제 부품·고대 정수)가 나오고, 정비 작업대에서 골드 대신 씁니다.
@@ -244,3 +252,4 @@ scripts/       Playwright 스크린샷
 | ![미니맵](docs/screenshots/v0100-minimap.png) | ![큰 지도](docs/screenshots/v0100-bigmap.png) |
 | ![드문 오브젝트](docs/screenshots/v0100-breakable-rare.png) | ![독가스 단지](docs/screenshots/v0100-hazard-gas.png) |
 | ![우클릭 메뉴](docs/screenshots/v011-context-menu.png) | ![튜토리얼](docs/screenshots/v011-tutorial-camp.png) |
+| ![장신구 장비창](docs/screenshots/v012-equipment.png) | ![스킬 정보 창](docs/screenshots/v012-skill-info.png) |

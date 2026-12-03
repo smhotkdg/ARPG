@@ -228,6 +228,7 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .stash-body { display: flex; gap: 16px; align-items: flex-start; }
 .stash-eq { width: 300px; }
 .stash-eq .equip-box { height: 280px; }
+.equip-box { height: 280px; }
 .btn.kit { margin-top: 8px; width: 100%; }
 .town-panel .rune-store { max-height: 238px; overflow-y: auto; }
 .town-panel .rune-cell { width: 74px; }
@@ -489,3 +490,35 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .tut-check { font-size: 12px; color: var(--muted); margin-right: auto; cursor: pointer; }
 .tut-help { display: inline-block; width: 18px; height: 18px; line-height: 18px; margin-left: 8px; border-radius: 50%; border: 1px solid #8a6e46; color: #e8c86a; font-size: 12px; text-align: center; cursor: pointer; vertical-align: middle; letter-spacing: 0; }
 .tut-help:hover { background: rgba(212,175,55,.2); }
+
+/* ================= v0.12.0 장신구 · 아이템↔스킬 연결 ================= */
+.sk-ic { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #6a5636; color: #fff; font-size: 11px; vertical-align: middle; text-shadow: 0 0 2px #000; flex: none; }
+.sk-ic.lg { width: 28px; height: 28px; font-size: 16px; }
+.sk-ic.dim { filter: grayscale(1) brightness(.6); }
+.tt-mod.link.off { color: #9a9a9a; }
+.tt-own { font-size: 10px; color: #9fe39f; border: 1px solid #3a6a3a; padding: 0 3px; margin-left: 4px; }
+.tt-noown { font-size: 10px; color: #a0a0a0; margin-left: 4px; }
+.tt-proc-desc { font-size: 11px; color: #a89878; margin: -1px 0 3px 24px; }
+.tt-links { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #4a3d2a; font-size: 12px; color: #d8c8a0; line-height: 1.8; }
+.tt-link { white-space: nowrap; margin-right: 6px; }
+.tt-link:not(.on) { color: #8a8a8a; }
+.tt-main { display: flex; align-items: center; gap: 6px; }
+.sk-eqb { position: absolute; right: 2px; top: 1px; font-size: 10px; font-weight: bold; color: #9fd0ff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.synergy-badge { position: absolute; top: -10px; right: -6px; background: #2a4a6a; color: #cfe8ff; border: 1px solid #6fa0d0; font-size: 11px; padding: 1px 6px; border-radius: 3px; box-shadow: 0 0 8px rgba(100,160,255,.6); }
+.choice { position: relative; }
+.potion-belt { position: absolute; left: 330px; bottom: 112px; display: flex; gap: 3px; align-items: center; pointer-events: none; }
+.potion-belt .pt { width: 12px; height: 16px; border: 1px solid #6a3030; background: rgba(40,10,10,.7); border-radius: 2px; }
+.potion-belt .pt.full { background: radial-gradient(circle at 50% 40%, #ff6060, #801818); border-color: #ff9090; }
+.potion-belt .pt-key { font-size: 11px; color: #f0d890; margin-left: 4px; text-shadow: 0 0 3px #000; }
+.skill-info { top: 40px; width: 720px; max-height: 620px; overflow-y: auto; }
+.si-card { border: 1px solid #3a2e22; padding: 6px 10px; margin: 6px 0; background: rgba(0,0,0,.25); }
+.si-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.si-table { display: grid; grid-template-columns: 1fr; font-size: 12px; }
+.si-row { display: grid; grid-template-columns: 110px 70px 70px 70px 70px; gap: 6px; padding: 1px 0; border-bottom: 1px solid #241c14; }
+.si-th { color: var(--muted); }
+.si-eq { color: #9fd0ff; }
+.si-mods { font-size: 12px; color: #e0c890; margin-top: 4px; }
+.si-src { font-size: 12px; color: #cfe8ff; margin-top: 3px; cursor: pointer; }
+.si-src:hover { text-decoration: underline; }
+.inv-item.flash { animation: invFlash 1.2s ease-out 2; }
+@keyframes invFlash { 0%, 100% { box-shadow: none; } 40% { box-shadow: 0 0 0 3px #9fd0ff, 0 0 18px #9fd0ff; } }

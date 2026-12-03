@@ -11,6 +11,10 @@ import { playSfx } from '../audio/sfx';
 import type { World } from './World';
 import { CONTROLS, PICK_RANK, autoPickKinds, type PickCandidate } from '../core/controls';
 import { profile } from './profile';
+import { buildLinks } from '../core/itemSkills';
+import { mainSkillOf } from '../core/weapons';
+import { run } from './RunState';
+import { skillGlyph } from '../ui/Hud';
 
 export interface GroundItem {
   id: number; x: number; y: number; drop: Drop;
@@ -31,6 +35,8 @@ export class LootManager {
   altHeld = false;
   /** 자동 줍기 처리기 (석판·해독 노트). GameScene.tryPickup */
   onAutoPickup: ((gi: GroundItem) => boolean) | null = null;
+  /** v0.12.0 구급 상자를 벨트에 보관 (true면 보관됨 → 즉시 회복 안 함) */
+  onGlobe: (() => boolean) | null = null;
   private hovered: GroundItem | null = null;
   private alwaysLabels = false;
   private dirty = true;
@@ -75,6 +81,9 @@ export class LootManager {
         colorKey = itemColorKey(drop.item);
         text = itemDisplayName(drop.item);
         if (drop.type === 'item' && drop.item.sockets > 0) text += ` [${drop.item.sockets}홈]`;
+        // v0.12.0 지금 빌드(주력·보유 스킬)와 연결되는 옵션: ★ + 스킬 글리프 / 미감정 레어: ?
+        if (drop.type === 'item' && drop.item.unid) text = `? ${text}`;
+        else if (drop.type === 'item') { const bl = buildLinks(drop.item, { main: mainSkillOf(run.equipment), skills: run.skills }); if (bl.length) text = `★${skillGlyph(bl[0].skill)} ${text}`; }
         color = RARITY_CSS[colorKey];
         notable = colorKey !== 'normal';
         break;
@@ -191,6 +200,7 @@ export class LootManager {
     const p = this.w.player;
     for (const gi of [...this.items]) {
       if (gi.drop.type === 'globe' && gi.landed && Math.hypot(gi.x - p.x, gi.y - p.y) < 1.1 && !p.dead) {
+        if (this.onGlobe?.()) { playSfx('pickup'); this.remove(gi); continue; }
         const heal = Math.round(p.maxHp * DROPTABLES.healthGlobe.healPct / 100);
         this.w.healPlayer(heal);
         this.w.fx.floatingText(p.x, p.y, p.view.height, `+${heal}`, '#60ff60', 16);

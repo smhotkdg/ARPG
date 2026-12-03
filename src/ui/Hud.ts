@@ -81,6 +81,17 @@ export class Hud {
 
     this.info = el('div', 'hud-info', this.root);
     this.failBox = el('div', 'skill-fail-msg', this.root);
+    this.potionBox = el('div', 'potion-belt', this.root);
+  }
+  private potionBox: HTMLDivElement;
+  private potionKey = '';
+  /** v0.12.0 벨트 구급 상자 칸 */
+  private renderPotions(cap: number) {
+    const key = `${run.potions}/${cap}/${keyOf('potion')}`;
+    if (key === this.potionKey) return;
+    this.potionKey = key;
+    this.potionBox.style.display = cap > 0 ? 'flex' : 'none';
+    this.potionBox.innerHTML = Array.from({ length: cap }, (_, i) => `<span class="pt ${i < run.potions ? 'full' : ''}"></span>`).join('') + `<span class="pt-key">${keyOf('potion')}</span>`;
   }
   private failBox: HTMLDivElement;
   private failTimer = 0;
@@ -107,7 +118,7 @@ export class Hud {
   private renderSlots(ctrl: PlayerController) {
     // 좌클릭 = 무기의 주력 스킬
     const main = mainSkillOf(run.equipment);
-    const mkey = `${main}:${cardCount(main, run.cards)}`;
+    const mkey = `${main}:${cardCount(main, run.cards)}:${this.boosts(main).length}`;
     if (this.lmbId !== mkey) {
       this.lmbId = mkey;
       clear(this.lmb);
@@ -117,12 +128,19 @@ export class Hud {
       const n = cardCount(main, run.cards);
       if (n) el('div', 'sk-rank', this.lmb, `${n}`);
       el('div', 'sk-key', this.lmb, '좌클릭');
-      this.lmb.title = `주력: ${getSkill(main).name} — ${describeSkill(main, run.cards, ctrl.p.equipCards)}`;
+      const ml = this.boosts(main);
+      if (ml.length) el('div', 'sk-eqb', this.lmb, `⚙${ml.length}`);
+      this.lmb.title = `주력: ${getSkill(main).name} — ${describeSkill(main, run.cards, ctrl.p.equipCards)}
+
+강화 출처
+· 카드 ${n}장${ml.map((l) => `
+· 장비 ${l}`).join('')}`;
     }
     this.slots.forEach((s, i) => {
       const id = run.slots[i];
       const locked = ctrl.slotLocked(i);
-      const key = `${id}:${locked}:${id ? cardCount(id, run.cards) : 0}:${id ? ctrl.runner.maxCharges(id) : 0}`;
+      const eqLines = id ? this.boosts(id) : [];
+      const key = `${id}:${locked}:${id ? cardCount(id, run.cards) : 0}:${id ? ctrl.runner.maxCharges(id) : 0}:${eqLines.length}`;
       if (s.key === key) return;
       s.key = key; s.id = id;
       const k = s.box.dataset.key!;
@@ -136,7 +154,12 @@ export class Hud {
         const n = cardCount(id, run.cards);
         if (n) el('div', 'sk-rank', s.box, `${n}`);
         if (locked) el('div', 'sk-lock', s.box, '🔒');
-        s.box.title = locked ? `${def.name} — 지금 무기로는 쓸 수 없습니다 (${def.tag === 'ranged' ? '활 전용' : '근접 무기 전용'})` : `${def.name} (기력 ${def.mana}) — ${describeSkill(id, run.cards, ctrl.p.equipCards)}`;
+        if (eqLines.length) el('div', 'sk-eqb', s.box, `⚙${eqLines.length}`);
+        s.box.title = locked ? `${def.name} — 지금 무기로는 쓸 수 없습니다 (${def.tag === 'ranged' ? '원거리 전용' : '근접 무기 전용'})` : `${def.name} (기력 ${def.mana}) — ${describeSkill(id, run.cards, ctrl.p.equipCards)}
+
+강화 출처
+· 카드 ${cardCount(id, run.cards)}장${eqLines.map((l) => `
+· 장비 ${l}`).join('')}`;
       } else {
         s.box.style.background = '';
         s.box.title = '빈 슬롯';
@@ -159,11 +182,15 @@ export class Hud {
     void box.offsetWidth;
     box.classList.add(cls);
   }
+  /** v0.12.0 장비 강화 출처 (스킬 id → 줄 목록) */
+  private boosts: (id: string) => string[] = () => [];
+  setEquipBoosts(f: (id: string) => string[]) { this.boosts = f; this.invalidateSlots(); }
   /** 스킬 구성이 바뀌면 호출 */
   invalidateSlots() { this.slots.forEach((s) => (s.key = '__dirty__')); this.lmbId = ''; }
 
   update(w: World, ctrl: PlayerController) {
     const p = w.player;
+    this.renderPotions(w.specials?.potionSlots ?? 0);
     this.renderSlots(ctrl);
     const hpR = Math.max(0, p.hp / p.maxHp);
     this.hpFill.style.height = `${hpR * 100}%`;

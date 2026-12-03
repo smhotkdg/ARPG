@@ -1,15 +1,61 @@
 {
-  "_comment": "v0.9.0 키 설정 기본값. 조작 모드마다 한 벌. 키 이름은 KeyboardEvent.code에서 'Key'/'Digit'을 뗀 것(Q, 1, SPACE, TAB ...). 사용자가 바꾼 값은 프로필 settings.keybinds[모드]에 덮어쓴다. reserved: 그 모드에서 다시 지정할 수 없는 키(이동·ESC·Alt).",
+  "_comment": "v0.9.0 키 설정 기본값. 조작 모드마다 한 벌. 키 이름은 KeyboardEvent.code에서 'Key'/'Digit'을 뗀 것(Q, 1, SPACE, TAB ...). 사용자가 바꾼 값은 프로필 settings.keybinds[모드]에 덮어쓴다. reserved: 그 모드에서 다시 지정할 수 없는 키(이동·ESC·Alt). v0.12.0: 구급 상자 1, 스킬 정보 창(액션 C — S는 이동 / 클래식 S).",
   "actions": {
-    "skill1": "스킬 1", "skill2": "스킬 2", "skill3": "스킬 3", "skill4": "스킬 4",
-    "dash": "회피 구르기", "pickup": "빠른 줍기", "nearby": "주변 아이템 패널", "inventory": "가방", "codex": "해독 도감", "map": "큰 지도"
+    "skill1": "스킬 1",
+    "skill2": "스킬 2",
+    "skill3": "스킬 3",
+    "skill4": "스킬 4",
+    "dash": "회피 구르기",
+    "pickup": "빠른 줍기",
+    "nearby": "주변 아이템 패널",
+    "inventory": "가방",
+    "codex": "해독 도감",
+    "map": "큰 지도",
+    "potion": "구급 상자 (벨트)",
+    "skillInfo": "스킬 정보 창"
   },
   "defaults": {
-    "action": { "skill1": "Q", "skill2": "E", "skill3": "R", "skill4": "F", "dash": "SPACE", "pickup": "G", "nearby": "TAB", "inventory": "I", "codex": "K", "map": "M" },
-    "classic": { "skill1": "Q", "skill2": "W", "skill3": "E", "skill4": "R", "dash": "SPACE", "pickup": "G", "nearby": "TAB", "inventory": "I", "codex": "K", "map": "M" }
+    "action": {
+      "skill1": "Q",
+      "skill2": "E",
+      "skill3": "R",
+      "skill4": "F",
+      "dash": "SPACE",
+      "pickup": "G",
+      "nearby": "TAB",
+      "inventory": "I",
+      "codex": "K",
+      "map": "M",
+      "potion": "1",
+      "skillInfo": "C"
+    },
+    "classic": {
+      "skill1": "Q",
+      "skill2": "W",
+      "skill3": "E",
+      "skill4": "R",
+      "dash": "SPACE",
+      "pickup": "G",
+      "nearby": "TAB",
+      "inventory": "I",
+      "codex": "K",
+      "map": "M",
+      "potion": "1",
+      "skillInfo": "S"
+    }
   },
   "reserved": {
-    "action": ["W", "A", "S", "D", "ESCAPE", "ALT"],
-    "classic": ["ESCAPE", "ALT"]
+    "action": [
+      "W",
+      "A",
+      "S",
+      "D",
+      "ESCAPE",
+      "ALT"
+    ],
+    "classic": [
+      "ESCAPE",
+      "ALT"
+    ]
   }
 }

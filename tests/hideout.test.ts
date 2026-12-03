@@ -1,3 +1,4 @@
+import { getBase } from '../src/core/data';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { createConsumable, createItem, createRune, generateItem, identifyItem, rollDrops } from '../src/core/items';
@@ -77,7 +78,8 @@ describe('도박 동작', () => {
       if (!r.ok) throw new Error(r.reason);
       const it = r.items[0];
       if (it.kind !== 'equip') throw new Error('equip expected');
-      const slotOk = i % 2 ? ['miners_cap', 'pith_helmet', 'leaders_pith'].includes(it.baseId) : ['six_shooter', 'lever_rifle', 'double_shotgun'].includes(it.baseId);
+      const b = getBase(it.baseId);
+      const slotOk = i % 2 ? b.slot === 'helm' : b.weaponType === 'firearm';
       expect(slotOk, it.baseId).toBe(true);
       if (it.rarity === 'rare') expect(it.unid).toBe(true);
     }

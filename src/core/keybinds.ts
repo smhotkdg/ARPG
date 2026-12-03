@@ -2,7 +2,7 @@
 import data from '../data/keybinds.json';
 
 export type ControlModeKey = 'action' | 'classic';
-export type BindAction = 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dash' | 'pickup' | 'nearby' | 'inventory' | 'codex' | 'map';
+export type BindAction = 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dash' | 'pickup' | 'nearby' | 'inventory' | 'codex' | 'map' | 'potion' | 'skillInfo';
 export type Keymap = Record<BindAction, string>;
 export type KeybindOverrides = Partial<Record<ControlModeKey, Partial<Keymap>>>;
 

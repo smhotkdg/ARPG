@@ -1,5 +1,7 @@
 // 스탯 계산은 이 모듈에서만 처리한다. (Phaser 비의존 — 단위 테스트 대상)
-import { getBase, getQuality, getRune, getRuneword, getUnique, SKILL_CONFIG, WEAPON_TYPES } from './data';
+import { AFFIXES, getBase, getQuality, getRune, getRuneword, getUnique, SKILL_CONFIG, WEAPON_TYPES } from './data';
+const affixMap = new Map(AFFIXES.map((a) => [a.id, a]));
+const affixById = (id: string) => affixMap.get(id) ?? null;
 import type { Effect, EquipItem, Equipment, Slot, StatKey } from './types';
 import { activeResonances } from './resonance';
 import { SLOTS } from './types';
@@ -22,6 +24,8 @@ export interface Stats {
   frostShardOnKill: number; lowHpDamagePct: number; manaOnKill: number; damageReductionPct: number; uniqueFind: number;
   cursedDamagePct: number; xpPct: number; itemQuantity: number; cooldownReduction: number; skillDamagePct: number;
   hailstormOnKill: number; lightLanceChance: number; healAura: number; mainSkillDamagePct: number; lanternSlow: number;
+  dashDistancePct: number; dashCdPct: number; dashEmpowerPct: number; dashShockwave: number;
+  potionHealPct: number; potionHastePct: number; potionManaPct: number; meleeSkillDamagePct: number; rangedSkillDamagePct: number;
   resonances: string[];   // 활성 주문 공명 id
 }
 
@@ -45,7 +49,10 @@ const ARMOR_SLOTS: Slot[] = ['helm', 'armor', 'shield', 'gloves'];
 export function itemEffects(item: EquipItem): Effect[] {
   const base = getBase(item.baseId);
   const out: Effect[] = baseStats(item);
-  for (const a of item.affixes) out.push({ stat: a.stat, value: a.value });
+  for (const a of item.affixes) {
+    const def = a.affixId ? affixById(a.affixId) : null;   // v0.12.0 발동·변환 메타
+    out.push({ stat: a.stat, value: a.value, ...(def?.proc ? { proc: def.proc } : {}), ...(def?.convert ? { convert: def.convert } : {}) });
+  }
   if (item.uniqueId) out.push(...getUnique(item.uniqueId).effects);
   const table = base.slot === 'weapon' ? 'weapon' : 'armor';
   for (const r of item.socketed) out.push(...getRune(r)[table]);
@@ -124,6 +131,9 @@ export function computeStats(input: StatInput): Stats {
     cooldownReduction: Math.min(CAPS.cooldownReduction, v('cooldownReduction')), skillDamagePct: v('skillDamagePct'),
     hailstormOnKill: Math.min(100, v('hailstormOnKill')), lightLanceChance: Math.min(100, v('lightLanceChance')), healAura: v('healAura'),
     mainSkillDamagePct: v('mainSkillDamagePct'), lanternSlow: v('lanternSlow'),
+    dashDistancePct: v('dashDistancePct'), dashCdPct: Math.min(60, v('dashCdPct')), dashEmpowerPct: v('dashEmpowerPct'), dashShockwave: v('dashShockwave'),
+    potionHealPct: v('potionHealPct'), potionHastePct: v('potionHastePct'), potionManaPct: v('potionManaPct'),
+    meleeSkillDamagePct: v('meleeSkillDamagePct'), rangedSkillDamagePct: v('rangedSkillDamagePct'),
     resonances: res.map((r) => r.id),
   };
 }
@@ -152,6 +162,8 @@ export const COMPARE_KEYS: { key: keyof Stats; label: string; fmt?: (n: number) 
   { key: 'uniqueFind', label: '유니크 발견%' }, { key: 'itemQuantity', label: '아이템 수량%' }, { key: 'xpPct', label: '경험치%' },
   { key: 'frostShardOnKill', label: '처치 냉기 파편%' }, { key: 'hailstormOnKill', label: '처치 우박 폭풍%' },
   { key: 'lightLanceChance', label: '빛의 창%' }, { key: 'mainSkillDamagePct', label: '주력 스킬 피해%' },
+  { key: 'dashDistancePct', label: '구르기 거리%' }, { key: 'dashCdPct', label: '구르기 재사용 감소%' }, { key: 'dashEmpowerPct', label: '구르기 후 강타%' },
+  { key: 'potionHealPct', label: '구급 상자 회복%' }, { key: 'meleeSkillDamagePct', label: '근접 스킬 피해%' }, { key: 'rangedSkillDamagePct', label: '원거리 스킬 피해%' },
 ];
 
 export function diffStats(before: Stats, after: Stats) {
@@ -188,6 +200,10 @@ export const STAT_LABELS: Record<StatKey, (v: number) => string> = {
   hpRegenPct: (v) => `체력 재생 +${v}%`, xpPct: (v) => `경험치 +${v}%`, itemQuantity: (v) => `아이템 드랍 수량 +${v}%`,
   cooldownReduction: (v) => `재사용 대기시간 -${v}%`, skillDamagePct: (v) => `스킬 피해 +${v}%`,
   hailstormOnKill: (v) => `처치 시 ${v}% 우박 폭풍`, lightLanceChance: (v) => `타격 시 ${v}% 빛의 창`, healAura: (v) => `회복 오라: 체력 +${v}/s`, mainSkillDamagePct: (v) => `주력 스킬 피해 +${v}%`, lanternSlow: (v) => `랜턴 불빛: 주변 ${v}타일 적 둔화`,
+  procChance: (v) => `${v}% 확률로 스킬 발동`, convertPct: (v) => `피해의 ${v}%를 속성으로 변환`, grantVariant: () => '스킬 변형 부여',
+  dashDistancePct: (v) => `구르기 거리 +${v}%`, dashCdPct: (v) => `구르기 재사용 -${v}%`, dashEmpowerPct: (v) => `구르기 후 1초간 다음 공격 피해 +${v}%`, dashShockwave: (v) => `구르기 끝에 충격파 (${v}% 피해)`,
+  potionHealPct: (v) => `구급 상자 회복량 +${v}%`, potionHastePct: (v) => `구급 상자 사용 시 3초간 공격 속도 +${v}%`, potionManaPct: (v) => `구급 상자 사용 시 기력 ${v}% 회복`,
+  meleeSkillDamagePct: (v) => `근접 스킬 피해 +${v}%`, rangedSkillDamagePct: (v) => `원거리 스킬 피해 +${v}%`,
 };
 const sign = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
 export function describeEffect(e: Effect) { return STAT_LABELS[e.stat](e.value); }

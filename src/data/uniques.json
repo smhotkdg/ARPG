@@ -92,7 +92,363 @@
         }
       ],
       "flavor": "지하 4층 아래에서만 발견된다. 손가락이 하나 더 있던 자국이 있다."
+    },
+    {
+      "id": "scout_boots",
+      "name": "선두 정찰병의 장화",
+      "base": "desert_boots",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "__dash_teleport"
+        },
+        {
+          "stat": "moveSpeedPct",
+          "value": 10
+        },
+        {
+          "stat": "dashCdPct",
+          "value": 15
+        }
+      ],
+      "flavor": "정찰병은 늘 먼저 도착했다. 아무도 그가 걷는 걸 본 적이 없다."
+    },
+    {
+      "id": "medic_bandolier",
+      "name": "야전 의무관의 탄띠",
+      "base": "medic_belt",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "__potion_poison"
+        },
+        {
+          "stat": "potionHealPct",
+          "value": 25
+        },
+        {
+          "stat": "maxHp",
+          "value": 30
+        }
+      ],
+      "flavor": "붕대 사이에 정체 모를 녹색 약병이 끼워져 있다."
+    },
+    {
+      "id": "surveyor_signet",
+      "name": "사라진 측량기사의 인장",
+      "base": "signet_ring",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "sweep.three"
+        },
+        {
+          "stat": "critChance",
+          "value": 4
+        },
+        {
+          "stat": "damagePct",
+          "value": 8
+        }
+      ],
+      "flavor": "인장의 문양은 어느 지도에도 없는 좌표를 가리킨다."
+    },
+    {
+      "id": "robber_wedding_ring",
+      "name": "도굴꾼의 결혼반지",
+      "base": "gold_band",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "rend.burst"
+        },
+        {
+          "stat": "procChance",
+          "value": 8,
+          "proc": {
+            "trigger": "kill",
+            "skill": "explosive_arrow"
+          }
+        },
+        {
+          "stat": "goldFind",
+          "value": 25
+        }
+      ],
+      "flavor": "안쪽에 두 이름이 새겨져 있다. 하나는 긁어 지웠다."
+    },
+    {
+      "id": "priest_eye_charm",
+      "name": "대제사장의 눈 부적",
+      "base": "idol_necklace",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "mark.spread"
+        },
+        {
+          "stat": "procChance",
+          "value": 10,
+          "proc": {
+            "trigger": "hit",
+            "skill": "proc_curse_chain"
+          }
+        },
+        {
+          "stat": "skillDamagePct",
+          "value": 12
+        }
+      ],
+      "flavor": "눈꺼풀이 없는 눈이 늘 정면을 본다.",
+      "minDepth": 2
+    },
+    {
+      "id": "sun_disc_pendant",
+      "name": "태양 원반 펜던트",
+      "base": "silver_pendant",
+      "effects": [
+        {
+          "stat": "convertPct",
+          "value": 35,
+          "convert": {
+            "skill": "all",
+            "to": "fire"
+          }
+        },
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "explosive_arrow.burn"
+        },
+        {
+          "stat": "fireRes",
+          "value": 20
+        }
+      ],
+      "flavor": "만지면 따뜻하다. 지하 깊은 곳에서도.",
+      "minDepth": 2
+    },
+    {
+      "id": "hunter_last_shotgun",
+      "name": "엽사의 마지막 산탄총",
+      "base": "double_shotgun",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "spread_shot.five"
+        },
+        {
+          "stat": "damagePct",
+          "value": 30
+        },
+        {
+          "stat": "rangedSkillDamagePct",
+          "value": 10
+        }
+      ],
+      "flavor": "\"탄은 두 발 남았다.\" 일지는 거기서 끝난다."
+    },
+    {
+      "id": "guild_master_pick",
+      "name": "광부 조합장의 곡괭이",
+      "base": "great_pickaxe",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "smash.after"
+        },
+        {
+          "stat": "damagePct",
+          "value": 35
+        },
+        {
+          "stat": "lifeOnKill",
+          "value": 3
+        }
+      ],
+      "flavor": "자루에 조합원 서른두 명의 이름이 새겨져 있다."
+    },
+    {
+      "id": "whaler_harpoon",
+      "name": "고래잡이의 작살",
+      "base": "whaling_harpoon",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "triple_thrust.four"
+        },
+        {
+          "stat": "attackSpeedPct",
+          "value": 10
+        },
+        {
+          "stat": "coldDamage",
+          "value": 8
+        }
+      ],
+      "flavor": "바다를 떠나 사막에 온 사내의 작살. 녹이 슬지 않았다."
+    },
+    {
+      "id": "guide_kukri",
+      "name": "밀림 안내인의 쿠크리",
+      "base": "kukri",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "bash.wave"
+        },
+        {
+          "stat": "moveSpeedPct",
+          "value": 8
+        },
+        {
+          "stat": "bleedChance",
+          "value": 15
+        }
+      ],
+      "flavor": "안내인은 길을 알았다. 돌아오는 길만 빼고."
+    },
+    {
+      "id": "signal_cap",
+      "name": "통신병의 헤드램프 모자",
+      "base": "miners_cap",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "battle_cry.fear"
+        },
+        {
+          "stat": "maxMana",
+          "value": 25
+        },
+        {
+          "stat": "cooldownReduction",
+          "value": 8
+        }
+      ],
+      "flavor": "램프는 아직도 모스 부호로 깜빡인다. S·O·S."
+    },
+    {
+      "id": "drowned_diver_suit",
+      "name": "익사한 잠수부의 잠수복",
+      "base": "oilskin_coat",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "counter.reflect"
+        },
+        {
+          "stat": "coldRes",
+          "value": 30
+        },
+        {
+          "stat": "armor",
+          "value": 25
+        }
+      ],
+      "flavor": "침수 신전에서 건져 올렸다. 안은 여전히 젖어 있다.",
+      "minDepth": 2
+    },
+    {
+      "id": "demolition_gloves",
+      "name": "폭파 기술자의 장갑",
+      "base": "work_gloves",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "explosive_arrow.cluster"
+        },
+        {
+          "stat": "procChance",
+          "value": 12,
+          "proc": {
+            "trigger": "kill",
+            "skill": "explosive_arrow"
+          }
+        },
+        {
+          "stat": "fireDamage",
+          "value": 6
+        }
+      ],
+      "flavor": "손가락 끝이 그을렸다. 손가락은 다섯 개 다 남아 있다."
+    },
+    {
+      "id": "lighthouse_lantern",
+      "name": "등대지기의 랜턴",
+      "base": "storm_lantern",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "tremor.wide"
+        },
+        {
+          "stat": "lanternSlow",
+          "value": 1
+        },
+        {
+          "stat": "maxHp",
+          "value": 30
+        }
+      ],
+      "flavor": "바다 없는 사막에서 그는 여전히 불을 지켰다."
+    },
+    {
+      "id": "deserter_boots",
+      "name": "탈영병의 군화",
+      "base": "hobnail_boots",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "leap.charges"
+        },
+        {
+          "stat": "dashShockwave",
+          "value": 90
+        },
+        {
+          "stat": "armor",
+          "value": 10
+        }
+      ],
+      "flavor": "밑창에 세 나라의 흙이 말라붙어 있다."
+    },
+    {
+      "id": "twin_elder_ring",
+      "name": "쌍둥이 형의 반지",
+      "base": "turquoise_ring",
+      "effects": [
+        {
+          "stat": "grantVariant",
+          "value": 1,
+          "grant": "rapid_shot.double"
+        },
+        {
+          "stat": "attackSpeedPct",
+          "value": 8
+        },
+        {
+          "stat": "maxMana",
+          "value": 10
+        }
+      ],
+      "flavor": "동생의 반지는 아직 찾지 못했다.",
+      "minDepth": 3
     }
   ],
-  "_comment": "유니크 = 실종된 원정대원의 유품. minDepth 이상의 층에서만 드랍."
+  "_comment": "유니크 = 실종된 원정대원의 유품. minDepth 이상의 층에서만 드랍. v0.12.0: 유니크마다 스킬 동작을 바꾸는 효과(grantVariant = 그 스킬의 변형 카드 효과를 장비로 부여, __로 시작하면 전용 효과) 최소 1개."
 }

@@ -1,5 +1,5 @@
 {
-  "_comment": "마법·레어 옵션. slots가 없으면 모든 부위. 이름 표기: [접미] [접두] [베이스] (예: 곰의 날카로운 짧은 검)",
+  "_comment": "마법·레어 옵션. slots가 없으면 모든 부위. 이름 표기: [접미] [접두] [베이스] (예: 곰의 날카로운 짧은 검) v0.12.0: 발동(procChance+proc), 변환(convertPct+convert), 구르기·구급 상자·스킬 계열 옵션. 슬롯 지정이 없던 옵션은 목걸이·반지까지만 확장.",
   "affixes": [
     {
       "id": "sharp",
@@ -21,7 +21,8 @@
       "max": 6,
       "slots": [
         "weapon",
-        "gloves"
+        "gloves",
+        "ring"
       ]
     },
     {
@@ -33,7 +34,9 @@
       "max": 9,
       "slots": [
         "weapon",
-        "gloves"
+        "gloves",
+        "amulet",
+        "ring"
       ]
     },
     {
@@ -44,7 +47,9 @@
       "min": 3,
       "max": 8,
       "slots": [
-        "weapon"
+        "weapon",
+        "amulet",
+        "ring"
       ]
     },
     {
@@ -58,7 +63,9 @@
         "helm",
         "armor",
         "shield",
-        "gloves"
+        "gloves",
+        "belt",
+        "boots"
       ]
     },
     {
@@ -67,7 +74,16 @@
       "name": "강인한",
       "stat": "maxHp",
       "min": 10,
-      "max": 30
+      "max": 30,
+      "slots": [
+        "weapon",
+        "helm",
+        "armor",
+        "shield",
+        "gloves",
+        "amulet",
+        "belt"
+      ]
     },
     {
       "id": "azure",
@@ -75,7 +91,16 @@
       "name": "푸른",
       "stat": "maxMana",
       "min": 8,
-      "max": 20
+      "max": 20,
+      "slots": [
+        "weapon",
+        "helm",
+        "armor",
+        "shield",
+        "gloves",
+        "amulet",
+        "ring"
+      ]
     },
     {
       "id": "swift",
@@ -86,7 +111,8 @@
       "max": 15,
       "slots": [
         "weapon",
-        "gloves"
+        "gloves",
+        "ring"
       ]
     },
     {
@@ -108,7 +134,16 @@
       "name": "여우의",
       "stat": "maxMana",
       "min": 10,
-      "max": 25
+      "max": 25,
+      "slots": [
+        "weapon",
+        "helm",
+        "armor",
+        "shield",
+        "gloves",
+        "amulet",
+        "ring"
+      ]
     },
     {
       "id": "of_healing",
@@ -116,7 +151,17 @@
       "name": "치유의",
       "stat": "hpRegen",
       "min": 1,
-      "max": 3
+      "max": 3,
+      "slots": [
+        "weapon",
+        "helm",
+        "armor",
+        "shield",
+        "gloves",
+        "amulet",
+        "ring",
+        "belt"
+      ]
     },
     {
       "id": "of_speed",
@@ -126,9 +171,10 @@
       "min": 5,
       "max": 12,
       "slots": [
+        "helm",
         "armor",
         "gloves",
-        "helm"
+        "boots"
       ]
     },
     {
@@ -137,7 +183,17 @@
       "name": "행운의",
       "stat": "magicFind",
       "min": 5,
-      "max": 20
+      "max": 20,
+      "slots": [
+        "weapon",
+        "helm",
+        "armor",
+        "shield",
+        "gloves",
+        "amulet",
+        "ring",
+        "boots"
+      ]
     },
     {
       "id": "of_greed",
@@ -145,7 +201,17 @@
       "name": "탐욕의",
       "stat": "goldFind",
       "min": 10,
-      "max": 40
+      "max": 40,
+      "slots": [
+        "weapon",
+        "helm",
+        "armor",
+        "shield",
+        "gloves",
+        "amulet",
+        "ring",
+        "belt"
+      ]
     },
     {
       "id": "of_flame_ward",
@@ -153,7 +219,18 @@
       "name": "불막이의",
       "stat": "fireRes",
       "min": 5,
-      "max": 20
+      "max": 20,
+      "slots": [
+        "weapon",
+        "helm",
+        "armor",
+        "shield",
+        "gloves",
+        "amulet",
+        "ring",
+        "belt",
+        "boots"
+      ]
     },
     {
       "id": "of_frost_ward",
@@ -161,7 +238,18 @@
       "name": "서리막이의",
       "stat": "coldRes",
       "min": 5,
-      "max": 20
+      "max": 20,
+      "slots": [
+        "weapon",
+        "helm",
+        "armor",
+        "shield",
+        "gloves",
+        "amulet",
+        "ring",
+        "belt",
+        "boots"
+      ]
     },
     {
       "id": "of_leech",
@@ -184,8 +272,10 @@
       "max": 6,
       "slots": [
         "weapon",
+        "helm",
         "gloves",
-        "helm"
+        "amulet",
+        "ring"
       ]
     },
     {
@@ -198,6 +288,347 @@
       "slots": [
         "armor",
         "shield"
+      ]
+    },
+    {
+      "id": "scarab_proc",
+      "type": "prefix",
+      "name": "스카라베의",
+      "stat": "procChance",
+      "min": 5,
+      "max": 9,
+      "slots": [
+        "amulet"
+      ],
+      "proc": {
+        "trigger": "hit",
+        "skill": "proc_scarabs"
+      }
+    },
+    {
+      "id": "chain_proc",
+      "type": "prefix",
+      "name": "사슬의",
+      "stat": "procChance",
+      "min": 6,
+      "max": 10,
+      "slots": [
+        "amulet",
+        "ring"
+      ],
+      "proc": {
+        "trigger": "hit",
+        "skill": "proc_curse_chain"
+      }
+    },
+    {
+      "id": "storm_proc",
+      "type": "suffix",
+      "name": "모래폭풍의",
+      "stat": "procChance",
+      "min": 10,
+      "max": 16,
+      "slots": [
+        "amulet",
+        "armor"
+      ],
+      "proc": {
+        "trigger": "struck",
+        "skill": "proc_sandstorm"
+      }
+    },
+    {
+      "id": "rain_proc",
+      "type": "prefix",
+      "name": "일제 사격의",
+      "stat": "procChance",
+      "min": 4,
+      "max": 8,
+      "slots": [
+        "amulet",
+        "gloves"
+      ],
+      "proc": {
+        "trigger": "hit",
+        "skill": "arrow_rain"
+      }
+    },
+    {
+      "id": "tremor_proc",
+      "type": "suffix",
+      "name": "진동의",
+      "stat": "procChance",
+      "min": 10,
+      "max": 15,
+      "slots": [
+        "amulet",
+        "boots"
+      ],
+      "proc": {
+        "trigger": "struck",
+        "skill": "tremor"
+      }
+    },
+    {
+      "id": "boom_proc",
+      "type": "suffix",
+      "name": "폭발의",
+      "stat": "procChance",
+      "min": 8,
+      "max": 12,
+      "slots": [
+        "amulet",
+        "ring"
+      ],
+      "proc": {
+        "trigger": "kill",
+        "skill": "explosive_arrow"
+      }
+    },
+    {
+      "id": "flare_proc",
+      "type": "suffix",
+      "name": "섬광의",
+      "stat": "procChance",
+      "min": 8,
+      "max": 12,
+      "slots": [
+        "amulet"
+      ],
+      "proc": {
+        "trigger": "kill",
+        "skill": "proc_sun_flare"
+      }
+    },
+    {
+      "id": "frost_proc",
+      "type": "suffix",
+      "name": "서리 폭발의",
+      "stat": "procChance",
+      "min": 12,
+      "max": 18,
+      "slots": [
+        "boots",
+        "armor"
+      ],
+      "proc": {
+        "trigger": "struck",
+        "skill": "proc_frost_nova"
+      }
+    },
+    {
+      "id": "venom_proc",
+      "type": "prefix",
+      "name": "독니의",
+      "stat": "procChance",
+      "min": 6,
+      "max": 10,
+      "slots": [
+        "ring",
+        "gloves"
+      ],
+      "proc": {
+        "trigger": "hit",
+        "skill": "proc_venom"
+      }
+    },
+    {
+      "id": "dash_storm_proc",
+      "type": "suffix",
+      "name": "흙먼지의",
+      "stat": "procChance",
+      "min": 25,
+      "max": 40,
+      "slots": [
+        "boots"
+      ],
+      "proc": {
+        "trigger": "dash",
+        "skill": "proc_sandstorm"
+      }
+    },
+    {
+      "id": "conv_fire_all",
+      "type": "suffix",
+      "name": "태양 불꽃의",
+      "stat": "convertPct",
+      "min": 15,
+      "max": 30,
+      "slots": [
+        "amulet"
+      ],
+      "convert": {
+        "skill": "all",
+        "to": "fire"
+      }
+    },
+    {
+      "id": "conv_cold_all",
+      "type": "suffix",
+      "name": "한기의",
+      "stat": "convertPct",
+      "min": 15,
+      "max": 30,
+      "slots": [
+        "amulet"
+      ],
+      "convert": {
+        "skill": "all",
+        "to": "cold"
+      }
+    },
+    {
+      "id": "conv_cold_ranged",
+      "type": "prefix",
+      "name": "서리 탄환의",
+      "stat": "convertPct",
+      "min": 20,
+      "max": 35,
+      "slots": [
+        "ring"
+      ],
+      "convert": {
+        "skill": "ranged",
+        "to": "cold"
+      }
+    },
+    {
+      "id": "conv_fire_melee",
+      "type": "prefix",
+      "name": "불씨의",
+      "stat": "convertPct",
+      "min": 20,
+      "max": 35,
+      "slots": [
+        "ring"
+      ],
+      "convert": {
+        "skill": "melee",
+        "to": "fire"
+      }
+    },
+    {
+      "id": "dash_far",
+      "type": "prefix",
+      "name": "날렵한",
+      "stat": "dashDistancePct",
+      "min": 10,
+      "max": 25,
+      "slots": [
+        "boots"
+      ]
+    },
+    {
+      "id": "dash_cd",
+      "type": "suffix",
+      "name": "쉼 없는",
+      "stat": "dashCdPct",
+      "min": 8,
+      "max": 20,
+      "slots": [
+        "boots"
+      ]
+    },
+    {
+      "id": "dash_empower",
+      "type": "prefix",
+      "name": "기습의",
+      "stat": "dashEmpowerPct",
+      "min": 20,
+      "max": 40,
+      "slots": [
+        "boots"
+      ]
+    },
+    {
+      "id": "dash_shock",
+      "type": "suffix",
+      "name": "충격의",
+      "stat": "dashShockwave",
+      "min": 40,
+      "max": 80,
+      "slots": [
+        "boots"
+      ]
+    },
+    {
+      "id": "potion_heal",
+      "type": "prefix",
+      "name": "의무관의",
+      "stat": "potionHealPct",
+      "min": 10,
+      "max": 30,
+      "slots": [
+        "belt"
+      ]
+    },
+    {
+      "id": "potion_haste",
+      "type": "suffix",
+      "name": "흥분제의",
+      "stat": "potionHastePct",
+      "min": 10,
+      "max": 20,
+      "slots": [
+        "belt"
+      ]
+    },
+    {
+      "id": "potion_mana",
+      "type": "suffix",
+      "name": "각성제의",
+      "stat": "potionManaPct",
+      "min": 10,
+      "max": 25,
+      "slots": [
+        "belt"
+      ]
+    },
+    {
+      "id": "melee_skill",
+      "type": "prefix",
+      "name": "투사의",
+      "stat": "meleeSkillDamagePct",
+      "min": 8,
+      "max": 18,
+      "slots": [
+        "amulet",
+        "ring"
+      ]
+    },
+    {
+      "id": "ranged_skill",
+      "type": "prefix",
+      "name": "사수의",
+      "stat": "rangedSkillDamagePct",
+      "min": 8,
+      "max": 18,
+      "slots": [
+        "amulet",
+        "ring"
+      ]
+    },
+    {
+      "id": "cdr_trinket",
+      "type": "suffix",
+      "name": "시계공의",
+      "stat": "cooldownReduction",
+      "min": 3,
+      "max": 8,
+      "slots": [
+        "ring",
+        "amulet"
+      ]
+    },
+    {
+      "id": "boots_swift",
+      "type": "prefix",
+      "name": "질주하는",
+      "stat": "moveSpeedPct",
+      "min": 5,
+      "max": 12,
+      "slots": [
+        "boots"
       ]
     }
   ],
@@ -228,7 +659,7 @@
     ]
   },
   "skillMod": {
-    "_comment": "스킬 전용 옵션: 특정 스킬의 수치형 카드 효과를 stacks번 준다. rarities 등급에만, 아이템당 최대 1줄. smartChance 확률로 현재 주력·보유 스킬 중에서 고른다(스마트 드랍).",
+    "_comment": "스킬 전용 옵션: 특정 스킬의 수치형 카드 효과를 stacks번 준다. rarities 등급에만, 아이템당 최대 1줄. smartChance 확률로 현재 주력·보유 스킬 중에서 고른다(스마트 드랍). v0.12.0: 반지는 2줄까지 (ringLines).",
     "chance": 0.35,
     "smartChance": 0.3,
     "stacks": [
@@ -237,6 +668,7 @@
     ],
     "rarities": [
       "rare"
-    ]
+    ],
+    "ringLines": 2
   }
 }

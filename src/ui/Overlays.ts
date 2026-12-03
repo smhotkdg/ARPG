@@ -49,6 +49,8 @@ export interface LevelUpOpts {
   refreshesLeft: number;
   onRefresh: () => Choice[] | null;          // 새로고침 (남은 횟수가 없으면 null)
   onPick: (c: Choice, replaceSlot?: number) => void;
+  /** v0.12.0 지금 장비가 강화하는 스킬 (장비 시너지 배지) */
+  synergy?: Set<string>;
 }
 
 /** 레벨업 3지선다. 새로고침 · 슬롯 교체(교체할 슬롯 고르기) 포함. 0.9초 잠금 규칙 동일 */
@@ -72,9 +74,11 @@ export function showLevelUp(level: number, first: Choice[], opts: LevelUpOpts) {
       const { skillId, card } = choiceInfo(c);
       const def = getSkill(skillId);
       const el2 = el('div', `choice cat-${c.type} ${card?.kind === 'variant' ? 'variant' : ''}`, row);
+      el2.dataset.skill = skillId;
       const icon = el('div', 'icon', el2, skillGlyph(skillId));
       icon.style.background = `radial-gradient(circle at 50% 35%, ${def.color ?? '#888'}, #1a1418 85%)`;
       el('div', 'cat', el2, CAT_NAMES[c.type] + (c.type === 'newSkill' && c.replace ? ' · 슬롯 교체' : ''));
+      if (opts.synergy?.has(skillId)) el('div', 'synergy-badge', el2, '⚙ 장비 시너지');
       el('div', 'title', el2, card ? `${def.name}` : def.name);
       if (card) {
         el('div', 'card-name', el2, card.kind === 'variant' ? `◆ ${card.name} <span class="hint">(변형 · 택1)</span>` : `${card.name} <span class="hint">${(opts.cards[card.id] ?? 0) + 1}/${card.max ?? 3}</span>`);

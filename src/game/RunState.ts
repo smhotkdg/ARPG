@@ -1,5 +1,6 @@
 // 한 판(런) 동안 유지되는 상태. 맵 이동 시에도 유지되고, 런이 끝나면 core/extraction 규칙으로 계정에 정산된다.
 import type { Equipment, EquipItem, Slot } from '../core/types';
+import { equipSlotFor } from '../core/types';
 import { ECONOMY, SKILL_CONFIG, getBase } from '../core/data';
 import { mainSkillOf, weaponTag } from '../core/weapons';
 import type { BuildState } from '../core/progression';
@@ -38,6 +39,8 @@ export class RunState {
   rareOpened = 0;
   /** v0.10.0 미니맵 안개: 이 층(맵)에서 밝힌 타일. 맵마다 새로 만든다 */
   revealed: Uint8Array | null = null;
+  /** v0.12.0 벨트에 보관한 구급 상자 */
+  potions = 0;
 }
 
 export let run = new RunState();
@@ -52,7 +55,7 @@ export const runHaul = (): RunHaul => ({ equipment: run.equipment, bag: run.inve
 
 /** 인벤토리 아이템 장착 (기존 장비와 교체). 성공 여부 반환 */
 export function equipFromInventory(item: EquipItem): boolean {
-  const slot = getBase(item.baseId).slot;
+  const slot = equipSlotFor(getBase(item.baseId).slot, run.equipment);
   const entry = run.inventory.get(item.uid);
   if (!entry) return false;
   const prev = run.equipment[slot];
