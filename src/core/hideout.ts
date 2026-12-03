@@ -154,6 +154,8 @@ export function describeQuest(q: Quest) {
     case 'elites': return `한 판에 정예 ${q.count}마리 처치 후 탈출`;
     case 'bowBoss': return '활로 저주받은 대제사장 처치 후 탈출';
     case 'runewordExtract': return `고대 주문을 낀 채 지하 ${q.depth}층 이상에서 탈출`;
+    case 'breakables': return `한 판에 파괴 오브젝트 ${q.count}개 부수고 탈출`;
+    case 'rareBreakable': return '드문 오브젝트(빛나는 것)를 열고 탈출';
     default: return q.type;
   }
 }
@@ -169,7 +171,7 @@ export function fillQuests(p: Profile, rng: Rng) {
   while (p.quests.length < HIDEOUT.quests.active) p.quests.push(makeQuest(rng));
 }
 /** 판 결과 요약 (정산 시) */
-export interface RunReport { outcome: 'extract' | 'death'; via: 'boss' | 'sealed'; depth: number; elites: number; bowBoss: boolean; runewordWorn: boolean; value: number }
+export interface RunReport { outcome: 'extract' | 'death'; via: 'boss' | 'sealed'; depth: number; elites: number; bowBoss: boolean; runewordWorn: boolean; value: number; breakables?: number; rareOpened?: number }
 /** 이번 판으로 완료된 의뢰를 표시하고 목록 반환 */
 export function evaluateQuests(p: Profile, rep: RunReport): Quest[] {
   if (rep.outcome !== 'extract') return [];
@@ -181,7 +183,9 @@ export function evaluateQuests(p: Profile, rep: RunReport): Quest[] {
       (q.type === 'sealedExtract' && rep.via === 'sealed') ||
       (q.type === 'elites' && rep.elites >= (q.count ?? 99)) ||
       (q.type === 'bowBoss' && rep.bowBoss) ||
-      (q.type === 'runewordExtract' && rep.runewordWorn && rep.depth >= (q.depth ?? 1));
+      (q.type === 'runewordExtract' && rep.runewordWorn && rep.depth >= (q.depth ?? 1)) ||
+      (q.type === 'breakables' && (rep.breakables ?? 0) >= (q.count ?? 99)) ||
+      (q.type === 'rareBreakable' && (rep.rareOpened ?? 0) >= 1);
     if (ok) { q.done = true; done.push(q); }
   }
   return done;

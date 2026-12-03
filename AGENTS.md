@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.9.0**
+> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.10.0**
 
 ---
 
@@ -39,12 +39,13 @@ npm install
 npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
 npm run app          # 빌드 후 Electron 데스크톱 앱
 npm run app:dev      # Vite 핫 리로드 + Electron
-npm test             # Vitest (현재 140개)
+npm test             # Vitest (현재 151개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
 node scripts/archer-chase.mjs   # 전사가 궁수에게 붙는 시간 10회 측정 (build 필요)
-node scripts/input-tests.mjs    # v0.9.0 실제 마우스·키 입력 테스트 (build 필요, 32항목)
+node scripts/input-tests.mjs    # 실제 마우스·키 입력 테스트 (build 필요)
+node scripts/bot-breakables.mjs # 파괴 오브젝트 끔/켬 같은 시드 짝 비교 (클리어 시간·골드·아이템)
 npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
 ```
 
@@ -86,6 +87,7 @@ src/
     idmap.ts        v0.8.0 기존 id → 새 id 매핑 + v2→v3 세이브 변환
     keybinds.ts     v0.9.0 키 설정 (기본값·사용자 값 합치기, 맞바꿈, 예약 키, KeyboardEvent.code → 키 이름)
     controls.ts     v0.9.0 빠른 줍기 대상·자동 줍기 대상·주변 목록 정렬
+    breakables.ts   v0.10.0 파괴 오브젝트 배치(방 가장자리)·등급·위험 오브젝트·드랍 굴림
     mapgen.ts       방+통로 생성, 보스 아레나, decorationSpots
     pathfinding.ts  A* + 경로 다듬기
     collision.ts    원 vs 타일 충돌 (resolveWalls, sweepCircle)
@@ -95,12 +97,14 @@ src/
     SkillRunner.ts       주력 스킬 모양 엔진 + 액티브 18종 + 변형 mod 공통 처리 + 충전·비용
     passives.ts          패시브 (보유 + 태그 사용 가능일 때만)
     Traps.ts             함정 동작 (경고 → 발동, 플레이어·몬스터 모두 피해)
+    Breakables.ts        파괴 오브젝트 동작 (몬스터 목록에 Monster.breakable로 들어감 · 드문 빛 · 위험 단서 · 저주·독가스)
     MonsterAI.ts / BossAI.ts / spawner.ts / Loot.ts / RunState.ts / profile.ts / actors.ts
   view/          렌더링 — 코드로 그린 도형을 텍스처로 구움 (★ 스프라이트 교체 지점)
   ui/            DOM 오버레이 UI (HUD, 인벤토리, 툴팁, 도감, 선택창) — 1280×720 기준 좌표
     UiStack.ts      v0.9.0 열린 패널 스택 — ESC는 맨 위 하나만 닫는다 (선택창은 넣지 않음)
     PauseMenu.ts    v0.9.0 일시정지 메뉴 · 설정 · 키 설정 · 조작 안내
     cursors.ts      v0.9.0 상황별 CSS 커서 (기본·검·손·문)
+    Minimap.ts      v0.10.0 미니맵(오른쪽 위)·큰 지도(M) — 마름모 투영, 안개는 RunState.revealed
   scenes/        Boot → Town(거점) → Game(필드/보스) → Result
   audio/sfx.ts   효과음 자리 (현재 무음 placeholder)
   data/*.json    ★ 모든 밸런스 수치
@@ -154,6 +158,8 @@ docs/screenshots/  Playwright 결과물
 | 플레이어 충돌 반경 0.28 | `src/game/World.ts` |
 | 렌더 해상도·줌·룩어헤드 | `src/config.ts` `VIEW` |
 | 선택창 입력 잠금 0.9초 | `src/ui/Overlays.ts` `ARM_MS` |
+| 파괴 오브젝트 종류·내구·방당 개수·등급·위험 비율·드랍 | `src/data/breakables.json` |
+| 미니맵 밝히는 반경·크기·확대 단계 | `src/data/minimap.json` |
 | 키 설정 기본값 (조작 모드별)·예약 키 | `src/data/keybinds.json` |
 | 빠른 줍기 반경·연속 간격, 주변 패널 반경, 입력 버퍼, 라벨 판정 여유, 흔들림 단계 | `src/data/controls.json` |
 | 궁수 후퇴·근접 당황·피격 경직 | `src/data/monsters.json` 궁수 항목 (`retreat*`, `panicRange`, `hitStagger`) |
@@ -186,6 +192,7 @@ docs/screenshots/  Playwright 결과물
 - **장비:** 모자(광부 모자·피스 헬멧), 작업복(카키 작업복·가죽 조끼·캔버스 외투), 보조구(가죽·철판 방패, 폭풍·광부 **랜턴** — 방어 낮음 + 주변 적 둔화), 장갑. 유니크 = **실종된 원정대원의 유품** 4종.
 - **몬스터:** 미라 일꾼, 망령 사수(저주받은 원정대원), 모래 재칼, 스카라베 떼, 도굴꾼(유물을 들고 도망), 보스 **저주받은 대제사장**. 정예: 날랜 · 방부 처리된 · 태양에 그을린. `cursed` 태그 = 망령 추가 피해 대상.
 - **함정 3종 (v0.8.0):** 굴러오는 바위, 화살 구멍, 꺼지는 바닥. 플레이어·몬스터 모두 피해.
+- **파괴 오브젝트 15종 (v0.10.0):** 바이옴별 흔함·가끔·드묾 + 위험(저주받은 항아리·독가스 단지, 8~14%). 미니맵(v0.10.0)·큰 지도(M).
 - **베이스캠프:** 보급관, 개인 수집가, 후원 재단 의뢰, 시설(보급 창고·정비 작업대·감정사·해독 탁자), 암시장(봉인된 석관·암시장 상인·석판 맞추기·저주 각인), **감정사**(진품 감정), **박물관**(기증·전시·원정 기록).
 - **재화·소모품:** 골드, 심연 파편, 현장 감정 키트, 봉인된 석관(1~3등급), 미확인 유물.
 
@@ -231,6 +238,9 @@ docs/screenshots/  Playwright 결과물
 | 0.9.0 | 키는 `KeyboardEvent.code` 기준, 조작 모드마다 따로 저장, 겹치면 맞바꿈 | 한글 입력 상태에서도 동작, 액션 모드 WASD 보호 |
 | 0.9.0 | ESC는 UI 스택 맨 위 하나만 닫고, 닫을 수 없는 선택창은 흔들기만. 빈 스택이면 일시정지 | 명세 |
 | 0.9.0 | Tab 패널이 열려도 월드는 멈추지 않음 (WASD만 허용) / ESC 일시정지는 멈춤 | 탈출 게임 긴장 유지 (명세) |
+| 0.10.0 | 파괴 오브젝트는 **몬스터 목록에 넣고 `breakable` 표식**으로 AI·경험치·처치 효과를 건너뜀 | 모든 타격 판정(스킬 모양·투사체·함정)을 재사용 |
+| 0.10.0 | 위험 오브젝트는 흔한 겉모습으로만 위장, 드묾(빛남)은 항상 안전 + 가까이 가면 흔들림 단서 | 억까 금지 (명세) |
+| 0.10.0 | 봇 전·후 비교는 같은 시드로 짝지어 측정 | 맵 운이 차이를 덮음 |
 
 ---
 
@@ -247,6 +257,7 @@ docs/screenshots/  Playwright 결과물
   - 패키지 용량은 약 231MB이고, 대부분 Electron 런타임입니다.
   - JS 번들이 약 1.6MB라 Vite가 chunk 크기 경고를 냅니다(기능 문제 없음).
 - **석판 효과:** 24종 전부 구현했습니다. 상급 석판은 지하 4층 이상에서 극저확률로만 나옵니다.
+- **파괴 오브젝트 밸런스 미확정 (v0.10.0):** 봇 비교에서 판 사이 편차가 효과보다 커서, 클리어 시간 +15% 이내·획득 +20~30% 목표를 확인하지 못했습니다. 판 수를 늘리거나 전투 RNG를 분리해 다시 재야 합니다.
 - **게임 제목 미정:** 표시 제목은 "Rune ARPG" 그대로입니다(창 제목·거점 로고).
 - **플레이스홀더 아트:** 원정대 컨셉 색과 실루엣으로 다시 그렸지만 여전히 코드 도형입니다. 실제 도트 아트 작업 범위는 CHANGELOG v0.8.0 참고.
 

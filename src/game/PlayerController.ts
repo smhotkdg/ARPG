@@ -111,7 +111,7 @@ export class PlayerController {
       if (d > range + m.radius) continue;
       const ang = Math.acos(Math.max(-1, Math.min(1, ((m.x - p.x) * dir.x + (m.y - p.y) * dir.y) / (d || 1))));
       if (ang > 0.9 && d > 0.8) continue;
-      const score = d + ang * 1.5;
+      const score = d + ang * 1.5 + (m.breakable ? 3 : 0);   // 조준 보정은 몬스터 우선 (파괴 오브젝트는 커서로 직접 겨눌 때)
       if (score < bestScore) { bestScore = score; best = m; }
     }
     return best;
@@ -173,8 +173,11 @@ export class PlayerController {
     }
   }
 
-  moveTo(t: Vec, onArrive?: () => void) {
+  /** 줍기·상호작용 이동: 목표에서 이 거리 안이면 도착으로 친다 (목표가 오브젝트에 가려 정확히 닿지 못해도) */
+  private arrive: { at: Vec; within: number } | null = null;
+  moveTo(t: Vec, onArrive?: () => void, within = 1.1) {
     const p = this.p;
+    this.arrive = onArrive ? { at: { x: t.x, y: t.y }, within } : null;
     if (lineWalkable(this.w.map, p, t, p.radius * 0.8) && this.w.map.walkable(t.x, t.y)) p.path = [{ x: t.x, y: t.y }];
     else p.path = findPath(this.w.map, p, t) ?? [];
     if (onArrive) { this.onArrive = onArrive; this.p.pending = null; }
@@ -247,7 +250,7 @@ export class PlayerController {
 
   private nearestMonster(r: number) {
     let best: Monster | null = null, bd = r;
-    for (const m of this.w.monsters) { const d = dist(m, this.p); if (!m.dead && d < bd) { bd = d; best = m; } }
+    for (const m of this.w.monsters) { const d = dist(m, this.p); if (!m.dead && !m.breakable && d < bd) { bd = d; best = m; } }
     return best;
   }
 
@@ -333,6 +336,7 @@ export class PlayerController {
 
   private followPath(dt: number) {
     const p = this.p;
+    if (this.onArrive && this.arrive && dist(p, this.arrive.at) <= this.arrive.within) p.path = [];
     if (!p.path.length) {
       if (this.onArrive) { const f = this.onArrive; this.onArrive = null; f(); }
       return;

@@ -1,0 +1,255 @@
+{
+  "_comment": "v0.10.0 파괴 가능한 오브젝트. biome: 바이옴 번호(0 모래 무덤 · 1 침수 신전 · 2 밀림 계단 신전 · 3 심연 문명 유적, 지하 4층 이상은 3). tier: common/uncommon/rare(드묾). hits: 부서지기까지 타격 횟수. weight: 같은 바이옴·등급 안에서의 가중치. canHazard: 위험 오브젝트로 위장할 수 있는 겉모습. perRoomByDepth: 방당 개수 [최소,최대] (지하 1~4층+). tierByDepth: 등급 가중치. hazardChanceByDepth: 위험 오브젝트 비율. drops: 등급별 결과 가중치(하나만 나온다) + 골드 범위(× 층 goldMul) + rareBonusGold(드묾은 결과와 별개로 골드 추가). v0.10.0 조정: 첫 봇 측정(클리어 시간 +33~44%)이 목표(+15% 이내)를 넘어 타격 횟수(대부분 1, 드묾 2)와 방당 개수를 낮추고 흔함 드랍을 조금 올림.",
+  "perRoomByDepth": [
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4,
+      6
+    ]
+  ],
+  "tierByDepth": [
+    {
+      "common": 82,
+      "uncommon": 15,
+      "rare": 3
+    },
+    {
+      "common": 80,
+      "uncommon": 16,
+      "rare": 4
+    },
+    {
+      "common": 78,
+      "uncommon": 17,
+      "rare": 5
+    },
+    {
+      "common": 76,
+      "uncommon": 18,
+      "rare": 6
+    }
+  ],
+  "hazardChanceByDepth": [
+    0.08,
+    0.1,
+    0.12,
+    0.14
+  ],
+  "startClearance": 4,
+  "minSpacing": 1.4,
+  "radius": 0.32,
+  "cueRadius": 3.2,
+  "hazards": {
+    "cursed": {
+      "name": "저주받은 항아리",
+      "weight": 50,
+      "monster": "scarab_swarm",
+      "count": [
+        3,
+        5
+      ]
+    },
+    "gas": {
+      "name": "독가스 단지",
+      "weight": 50,
+      "radius": 1.7,
+      "duration": 4.5,
+      "dps": 9,
+      "depthMul": 0.25
+    }
+  },
+  "types": [
+    {
+      "id": "clay_jar",
+      "name": "토기 항아리",
+      "biome": 0,
+      "tier": "common",
+      "hits": 1,
+      "weight": 60,
+      "canHazard": true,
+      "color": "#b0703c"
+    },
+    {
+      "id": "supply_crate",
+      "name": "원정대 보급 상자",
+      "biome": 0,
+      "tier": "common",
+      "hits": 1,
+      "weight": 40,
+      "color": "#8a6a3a"
+    },
+    {
+      "id": "small_sarcophagus",
+      "name": "작은 석관",
+      "biome": 0,
+      "tier": "uncommon",
+      "hits": 2,
+      "weight": 1,
+      "color": "#c8a868"
+    },
+    {
+      "id": "gilded_jar",
+      "name": "황금 장식 항아리",
+      "biome": 0,
+      "tier": "rare",
+      "hits": 2,
+      "weight": 1,
+      "color": "#ffd060"
+    },
+    {
+      "id": "water_jar",
+      "name": "물 항아리",
+      "biome": 1,
+      "tier": "common",
+      "hits": 1,
+      "weight": 60,
+      "canHazard": true,
+      "color": "#5a8a96"
+    },
+    {
+      "id": "broken_statue",
+      "name": "부서진 석상",
+      "biome": 1,
+      "tier": "common",
+      "hits": 2,
+      "weight": 40,
+      "color": "#7a9494"
+    },
+    {
+      "id": "offering_box",
+      "name": "봉헌함",
+      "biome": 1,
+      "tier": "uncommon",
+      "hits": 1,
+      "weight": 1,
+      "color": "#6a7a5a"
+    },
+    {
+      "id": "pearl_clam_jar",
+      "name": "진주 조개 단지",
+      "biome": 1,
+      "tier": "rare",
+      "hits": 2,
+      "weight": 1,
+      "color": "#e8f0ff"
+    },
+    {
+      "id": "rotten_crate",
+      "name": "썩은 나무 상자",
+      "biome": 2,
+      "tier": "common",
+      "hits": 1,
+      "weight": 50,
+      "color": "#6a5030"
+    },
+    {
+      "id": "root_jar",
+      "name": "뿌리에 감긴 단지",
+      "biome": 2,
+      "tier": "common",
+      "hits": 1,
+      "weight": 50,
+      "canHazard": true,
+      "color": "#7a6040"
+    },
+    {
+      "id": "offering_basket",
+      "name": "제물 바구니",
+      "biome": 2,
+      "tier": "uncommon",
+      "hits": 1,
+      "weight": 1,
+      "color": "#c09050"
+    },
+    {
+      "id": "jade_box",
+      "name": "비취 함",
+      "biome": 2,
+      "tier": "rare",
+      "hits": 2,
+      "weight": 1,
+      "color": "#50c890"
+    },
+    {
+      "id": "twisted_jar",
+      "name": "뒤틀린 단지",
+      "biome": 3,
+      "tier": "common",
+      "hits": 1,
+      "weight": 1,
+      "canHazard": true,
+      "color": "#5a3a7a"
+    },
+    {
+      "id": "egg_sac",
+      "name": "고동치는 알주머니",
+      "biome": 3,
+      "tier": "uncommon",
+      "hits": 1,
+      "weight": 1,
+      "color": "#a04a70"
+    },
+    {
+      "id": "abyss_reliquary",
+      "name": "심연 성물함",
+      "biome": 3,
+      "tier": "rare",
+      "hits": 2,
+      "weight": 1,
+      "color": "#b080ff"
+    }
+  ],
+  "drops": {
+    "common": {
+      "outcomes": {
+        "nothing": 38,
+        "gold": 34,
+        "globe": 10,
+        "item": 11,
+        "scroll": 3,
+        "rune": 4
+      },
+      "gold": [
+        3,
+        10
+      ]
+    },
+    "uncommon": {
+      "outcomes": {
+        "magicItem": 38,
+        "gold": 20,
+        "fragment": 16,
+        "relic": 14,
+        "rune": 12
+      },
+      "gold": [
+        18,
+        40
+      ]
+    },
+    "rare": {
+      "outcomes": {
+        "rareItem": 40,
+        "chest": 22,
+        "greaterRune": 18,
+        "relic": 12,
+        "unique": 8
+      },
+      "rareBonusGold": [
+        35,
+        80
+      ]
+    }
+  }
+}

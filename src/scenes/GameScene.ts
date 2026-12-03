@@ -50,6 +50,8 @@ import { Fx } from '../view/fx';
 import { iconUrlCached } from '../view/icons';
 import { getBase } from '../core/data';
 import { itemSize } from '../core/items';
+import { BreakableSystem } from '../game/Breakables';
+import { Minimap, MINIMAP, type MinimapIcon } from '../ui/Minimap';
 
 const MAP_NAMES = ['유적 1구역', '유적 2구역', '유적 3구역', '대제사장의 방'];
 const BOSS_MAP = 3;
@@ -71,6 +73,15 @@ export class GameScene extends Phaser.Scene {
   traps: TrapSystem | null = null;
   /** 봇 비교용: 함정 끄기 */
   static trapsDisabled = false;
+  /** 봇 비교용: 파괴 오브젝트 끄기 */
+  static breakablesDisabled = false;
+  /** 봇 비교용: 다음 맵 생성 직전에 RNG 시드 고정 (한 번만) */
+  static nextSeed: number | null = null;
+  breakables: BreakableSystem | null = null;
+  minimap!: Minimap;
+  private mmT = 0;
+  private facing = { x: 1, y: 1 };
+  private lastPos = { x: 0, y: 0 };
   private codexAtStart = 0;
   /** 무너진 갱 (필드 맵) */
   private sealed: { x: number; y: number; ring: Phaser.GameObjects.Image; glyph: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text } | null = null;
@@ -90,10 +101,11 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.targetRing = null;
     this.modal = null; this.pendingLevelUps = 0; this.leaving = false; this.boss = null; this.exitPortal = null;
-    this.sealed = null; this.channel = null; this.traps = null; this.pause = null; this.pickupHeld = false;
+    this.sealed = null; this.channel = null; this.traps = null; this.pause = null; this.pickupHeld = false; this.breakables = null; this.mmT = 0;
     uiStack.clear();
     Fx.shakeScale = CONTROLS.shakeLevels[profile.settings.shake] ?? 1;
     this.codexAtStart = codexCount(profile);
+    if (GameScene.nextSeed !== null) { rng.reseed(GameScene.nextSeed); GameScene.nextSeed = null; }
     const map = this.isBossMap ? generateBossArena() : generateField(rng);
     this.world = new World(this, map);
     const p = this.world.spawnPlayer(map.start);
@@ -127,7 +139,14 @@ export class GameScene extends Phaser.Scene {
       this.createExit(map.exit.x, map.exit.y, true);
       if (map.extract) this.createSealedExit(map.extract.x, map.extract.y);
       if (!GameScene.trapsDisabled) this.traps = new TrapSystem(this.world, this, run.depth);
+      if (!GameScene.breakablesDisabled) this.breakables = new BreakableSystem(this.world, this, run.depth);
     }
+    // 미니맵: 맵마다 안개 초기화 (RunState에 보관)
+    run.revealed = new Uint8Array(map.width * map.height);
+    const bio = getDepth(run.depth).biome;
+    const lighten = (h: string, k: number) => { const c = Phaser.Display.Color.HexStringToColor(h); return Phaser.Display.Color.RGBToString(Math.min(255, c.red + (255 - c.red) * k) | 0, Math.min(255, c.green + (255 - c.green) * k) | 0, Math.min(255, c.blue + (255 - c.blue) * k) | 0); };
+    this.minimap = new Minimap(map, run.revealed, { floor: lighten(bio.floor[0], 0.35), wall: bio.wall, accent: bio.accent }, profile.settings.minimapSize, profile.settings.minimap);
+    this.lastPos = { x: p.x, y: p.y };
 
     const cam = this.cameras.main;
     const sp = tileToScreen(p.x, p.y);
@@ -159,6 +178,7 @@ export class GameScene extends Phaser.Scene {
     this.world.on('goldPicked', (n: number) => { run.gold += n; });
     this.world.on('crystalPicked', (n: number) => { run.crystals += n; });
     this.world.on('playerDied', () => this.onPlayerDied());
+    this.world.on('breakableBroken', (m: Monster) => this.onBreakableBroken(m));
     this.world.on('playerDamaged', () => { if (this.channel) this.cancelChannel('피격 — 탈출 취소'); });
     const kb = this.input.keyboard!;
     kb.addCapture('TAB');
@@ -288,6 +308,7 @@ export class GameScene extends Phaser.Scene {
   }
   onSettingsChanged() {
     this.hud.refreshKeys();
+    this.minimap?.setVisible(profile.settings.minimap); this.minimap?.setSize(profile.settings.minimapSize); this.mmT = 0;
     Fx.shakeScale = CONTROLS.shakeLevels[profile.settings.shake] ?? 1;
   }
   private abandonRun() {
@@ -296,8 +317,47 @@ export class GameScene extends Phaser.Scene {
     p.hp = 0; p.dead = true;
     this.world.emit('playerDied');
   }
-  /** v0.10.0 큰 지도 (M) — 미니맵 단계에서 연결 */
-  toggleBigMap() { /* v0.10.0 */ }
+  /** 큰 지도 (M): 이동·전투는 계속, M·ESC로 닫기 */
+  toggleBigMap() { this.minimap.toggleBig(); }
+
+  // ---------------- v0.10.0 파괴 오브젝트 · 미니맵 ----------------
+  private onBreakableBroken(m: Monster) {
+    if (!this.breakables) return;
+    const s = this.world.player.stats;
+    const drops = this.breakables.onBroken(m, { magicFind: s.magicFind, goldFind: s.goldFind });
+    run.breakablesBroken = (run.breakablesBroken ?? 0) + 1;
+    if (m.breakable?.tier === 'rare' && !m.breakable.hazard) run.rareOpened = (run.rareOpened ?? 0) + 1;
+    if (drops.length) this.loot.spawnDrops(m.x, m.y, drops);
+  }
+  /** 미니맵 아이콘: 밝혀진 곳의 출구·갱·희귀 이상 바닥 아이템·드문 오브젝트, 시야(밝히는 반경) 안의 정예·보스 */
+  minimapIcons(): MinimapIcon[] {
+    const mm = this.minimap; const p = this.world.player; const out: MinimapIcon[] = [];
+    const ex = this.exitPortal;
+    if (ex?.open && mm.isRevealed(ex.x, ex.y)) out.push({ kind: this.isBossMap ? 'rope' : run.mapIndex + 1 === BOSS_MAP ? 'bossDoor' : 'exit', x: ex.x, y: ex.y });
+    if (this.sealed && mm.isRevealed(this.sealed.x, this.sealed.y)) out.push({ kind: 'sealed', x: this.sealed.x, y: this.sealed.y });
+    for (const gi of this.loot.items) {
+      const rank = this.loot.candidate(gi).rank;
+      if (rank >= 6 && mm.isRevealed(gi.x, gi.y)) out.push({ kind: rank >= 8 ? 'unique' : 'item', x: gi.x, y: gi.y });
+    }
+    for (const m of this.breakables?.rareLeft() ?? []) if (mm.isRevealed(m.x, m.y)) out.push({ kind: 'rare', x: m.x, y: m.y });
+    const R = MINIMAP.revealRadius;
+    for (const m of this.world.monsters) {
+      if (m.dead || m.breakable || !(m.isElite || m.isBoss)) continue;
+      if (Math.hypot(m.x - p.x, m.y - p.y) <= R) out.push({ kind: m.isBoss ? 'boss' : 'elite', x: m.x, y: m.y });
+    }
+    return out;
+  }
+  private updateMinimap(dt: number) {
+    const p = this.world.player;
+    const dx = p.x - this.lastPos.x, dy = p.y - this.lastPos.y;
+    if (Math.hypot(dx, dy) > 0.02) { const l = Math.hypot(dx, dy); this.facing = { x: dx / l, y: dy / l }; }
+    this.lastPos = { x: p.x, y: p.y };
+    this.mmT -= dt * 1000;
+    if (this.mmT > 0) return;
+    this.mmT = MINIMAP.refreshMs;
+    this.minimap.reveal(p);
+    this.minimap.render(p, this.facing, this.minimapIcons());
+  }
 
   // ---------------- v0.9.0 줍기 · 주변 패널 ----------------
   /** 커서 아래 상호작용 대상 (출구 · 무너진 갱) → 클릭 동작 */
@@ -401,6 +461,7 @@ export class GameScene extends Phaser.Scene {
     this.game.canvas.style.cursor = '';
     this.pause?.root.remove(); this.pause = null;
     uiStack.clear();
+    this.minimap?.destroy(); this.breakables?.destroy();
     this.traps?.destroy();
     this.hud.destroy(); this.inv.destroy(); this.codex.destroy(); this.loot.destroy(); this.world.destroy();
     this.modal?.remove(); this.modal = null;
@@ -550,7 +611,7 @@ export class GameScene extends Phaser.Scene {
     const codexBefore = this.codexAtStart;
     const settle: Settlement = outcome === 'extract' ? settleExtract(profile, runHaul()) : settleDeath(profile, runHaul());
     // 베이스캠프 정산: 의뢰·기록·재고·수집가 요청
-    const report: RunReport = { outcome, via, depth: run.depth, elites: run.elitesKilled, bowBoss: run.bossKilledWithBow, runewordWorn, value: haulValue };
+    const report: RunReport = { outcome, via, depth: run.depth, elites: run.elitesKilled, bowBoss: run.bossKilledWithBow, runewordWorn, value: haulValue, breakables: run.breakablesBroken, rareOpened: run.rareOpened };
     const questsDone = evaluateQuests(profile, report);
     const records = updateRecords(profile, report);
     if (outcome === 'extract') { refreshStock(profile, rng); fillRequests(profile, rng); }
@@ -698,7 +759,11 @@ export class GameScene extends Phaser.Scene {
     this.maybeShowLevelUp();
     if (this.pickupHeld && !this.modal) { this.pickupT -= delta / 1000; if (this.pickupT <= 0) { this.pickupT = CONTROLS.quickPickupRepeat; this.quickPickup(); } }
     if (this.inv.isOpen) { this.nearbyT -= delta / 1000; if (this.nearbyT <= 0) { this.nearbyT = 0.2; this.inv.refreshNearby(); } }
-    if (!this.modal) { this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt)); if (!this.world.frozen) this.traps?.update(Math.min(delta / 1000, 0.05)); }
+    if (!this.modal) {
+      this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt));
+      if (!this.world.frozen) { this.traps?.update(Math.min(delta / 1000, 0.05)); this.breakables?.update(Math.min(delta / 1000, 0.05)); }
+    }
+    this.updateMinimap(delta / 1000);
     this.updateTargetRing(time);
     this.updateLookAhead(delta / 1000);
     const wx = this.ctrl.pointerWorld.x, wy = this.ctrl.pointerWorld.y;
@@ -866,6 +931,29 @@ export class GameScene extends Phaser.Scene {
       startChannel() { self.startChannel(); return !!self.channel; },
       depth() { return run.depth; },
       putInSafe(n = 1) { for (let i = 0; i < n; i++) run.safePouch.add(createRune('flame')); self.inv.render(); },
+      // ---- v0.10.0 파괴 오브젝트 · 미니맵 ----
+      setBreakablesDisabled(v: boolean) { GameScene.breakablesDisabled = v; },
+      reseed(n: number) { GameScene.nextSeed = n; },
+      breakables() { return (self.breakables?.objects ?? []).filter((m) => !m.dead).map((m) => ({ id: m.id, x: m.x, y: m.y, type: m.breakable!.type, tier: m.breakable!.tier, hazard: m.breakable!.hazard, hp: m.hp })); },
+      breakableStats() { return { broken: run.breakablesBroken, rare: run.rareOpened, total: self.breakables?.objects.length ?? 0 }; },
+      /** 파괴 오브젝트 옆으로 이동 (tier 또는 hazard 지정) */
+      gotoBreakable(sel: string) {
+        const m = (self.breakables?.objects ?? []).find((o) => !o.dead && (o.breakable!.tier === sel || o.breakable!.hazard === sel || o.breakable!.type === sel));
+        if (!m) return null;
+        const w = self.world; const p = w.player;
+        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1]]) if (w.map.walkableR(m.x + dx, m.y + dy, 0.3)) { p.x = m.x + dx; p.y = m.y + dy; break; }
+        p.invulnUntil = w.time + 999;
+        return { id: m.id, x: m.x, y: m.y };
+      },
+      breakNow(id: number) { const m = self.world.monsters.find((o) => o.id === id); if (m) { m.patternData.lastHit = -1; self.world.damageMonster(m, 1, {}); } return !!m && m.dead; },
+      /** 디버그 장면 연출: 특정 종류를 플레이어 옆에 놓기 */
+      placeBreakable(type: string, dx: number, dy: number, tier: 'common' | 'uncommon' | 'rare' = 'common', hazard: 'cursed' | 'gas' | null = null) {
+        const p = self.world.player; const m = self.world.spawnBreakable({ x: p.x + dx, y: p.y + dy, type, tier, hazard });
+        self.breakables?.objects.push(m); return m.id;
+      },
+      minimapIcons() { self.mmT = 0; self.updateMinimap(0); return { icons: self.minimapIcons(), drawn: self.minimap.lastIcons, proj: self.minimap.proj(self.world.player.x, self.world.player.y), revealed: run.revealed?.reduce((a, b) => a + b, 0) ?? 0 }; },
+      walkTo(x: number, y: number) { self.ctrl.moveTo({ x, y }); },
+      mapInfo() { const m = self.world.map; return { exit: m.exit, start: m.start, extract: m.extract, rooms: m.rooms.length }; },
       // ---- v0.9.0 입력 테스트용 ----
       /** 타일 좌표 → 브라우저(클라이언트) 좌표 */
       toClient(tx: number, ty: number, lift = 0) {

@@ -8,6 +8,7 @@ import type { World } from './World';
 import { updateBoss } from './BossAI';
 
 export function updateMonster(w: World, m: Monster, dt: number) {
+  if (m.breakable) return;   // 파괴 오브젝트: 행동 없음
   if (w.time < m.frozenUntil || w.time < m.stunUntil) return;
   const p = w.player;
   const slowMul = w.time < m.slowUntil ? 0.55 : 1;

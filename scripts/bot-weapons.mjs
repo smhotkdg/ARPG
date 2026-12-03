@@ -45,11 +45,11 @@ for (const weapon of WEAPONS) {
           const d = Math.hypot(m.x - p.x, m.y - p.y);
           c.pointerTile = { x: m.x, y: m.y };
           if (ranged) {
-            if (d < 3.2) { c.pointerDown = false; const ax = p.x + (p.x - m.x) / d * 3, ay = p.y + (p.y - m.y) / d * 3; if (w.map.walkable(ax, ay)) c.moveTo({ x: ax, y: ay }); else { c.pointerDown = true; p.path = []; } }
-            else if (d < 8) { c.pointerDown = true; p.path = []; castAny(); }
+            if (d < 3.2) { c.pointerDown = false; const ax = p.x + (p.x - m.x) / d * 3, ay = p.y + (p.y - m.y) / d * 3; if (w.map.walkable(ax, ay)) c.moveTo({ x: ax, y: ay }); else { c.pointerDown = true; c.pressKind = "attack"; p.path = []; } }
+            else if (d < 8) { c.pointerDown = true; c.pressKind = "attack"; p.path = []; castAny(); }
             else { c.pointerDown = false; if (!p.path.length || Math.random() < 0.1) c.moveTo(m); }
           } else {
-            if (d < 1.9) { c.pointerDown = true; p.path = []; castAny(); }
+            if (d < 1.9) { c.pointerDown = true; c.pressKind = "attack"; p.path = []; castAny(); }
             else { c.pointerDown = false; if (!p.path.length || Math.random() < 0.1) c.moveTo(m); }
           }
         } else {

@@ -1,0 +1,10 @@
+{
+  "_comment": "v0.10.0 미니맵. revealRadius: 플레이어 주변 밝히는 반경(타일). sizes: 설정 작게/보통/크게(px). tilePx: 오프스크린 지도 1타일 반폭(px). zoomSteps: 미니맵 휠 확대 단계. refreshMs: 다시 그리는 간격. bigMap: M 큰 지도 크기.",
+  "revealRadius": 7,
+  "sizes": { "s": 160, "m": 200, "l": 250 },
+  "tilePx": 4,
+  "zoomSteps": [0.6, 0.8, 1, 1.4, 2],
+  "defaultZoom": 2,
+  "refreshMs": 100,
+  "bigMap": { "w": 860, "h": 560 }
+}

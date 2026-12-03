@@ -313,6 +313,78 @@ try {
   const q2 = await dbg('playerPos');
   check('클래식 그냥 클릭은 이동', Math.hypot(q2.x - q0.x, q2.y - q0.y) > 0.5);
   await dbg('setSetting', 'controlMode', 'action');
+
+  // ---- 9. v0.10.0 미니맵 · 큰 지도 ----
+  await fresh();
+  const mm0 = await dbg('minimapIcons');
+  const box = await page.locator('.minimap').boundingBox();
+  check('미니맵: 오른쪽 위 표시 (지역 이름과 안 겹침)', !!box && box.x > 1000 && box.y < 40, JSON.stringify(box));
+  const z0 = await ev(() => window.__game.scene.getScene('Game').minimap.zoom);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 200); await sleep(150);   // 축소 (기본값이 최대 확대)
+  const z1 = await ev(() => window.__game.scene.getScene('Game').minimap.zoom);
+  await page.mouse.wheel(0, -200); await sleep(150);  // 확대
+  const z2 = await ev(() => window.__game.scene.getScene('Game').minimap.zoom);
+  check('미니맵 위에서 휠: 축소/확대', z1 < z0 && z2 > z1, `${z0} → ${z1} → ${z2}`);
+  // 안개: 이동하면 밝혀진 칸이 늘고, 먼 방은 아직 어둡다
+  const farRoom = await ev(() => { const s = window.__game.scene.getScene("Game"); const m = s.world.map; const p = s.world.player; const r = [...m.rooms].sort((a, b) => Math.hypot(b.x - p.x, b.y - p.y) - Math.hypot(a.x - p.x, a.y - p.y))[0]; const c = m.roomCenter(r); return { c, lit: s.minimap.isRevealed(c.x, c.y) }; });
+  await page.keyboard.down('s'); await sleep(900); await page.keyboard.up('s'); await sleep(250);
+  const mm1 = await dbg('minimapIcons');
+  check('미니맵 안개: 탐험한 곳만 밝혀짐 (이동하면 늘고, 먼 방은 어둠)', mm1.revealed > mm0.revealed && !farRoom.lit, `${mm0.revealed} → ${mm1.revealed}칸`);
+  // 아이콘 방향: 화면에서 오른쪽에 있는 드문 오브젝트는 미니맵에서도 오른쪽
+  const pp9 = await dbg('playerPos');
+  await dbg('placeBreakable', 'gilded_jar', 2, -2, 'rare');   // 타일 (+2,-2) = 화면 오른쪽
+  const mm2 = await dbg('minimapIcons');
+  const rareIc = mm2.drawn.find((i) => i.kind === 'rare');
+  check('미니맵 아이콘 위치가 실제 방향과 일치 (화면 오른쪽 → 미니맵 오른쪽)', !!rareIc && rareIc.px - mm2.proj.x > 10 && Math.abs(rareIc.py - mm2.proj.y) < 4, rareIc ? `dx=${(rareIc.px - mm2.proj.x).toFixed(1)} dy=${(rareIc.py - mm2.proj.y).toFixed(1)}` : '아이콘 없음');
+  void pp9;
+  // 큰 지도 M: 열린 채 이동·전투 가능, M/ESC로 닫힘
+  await page.keyboard.press('m'); await sleep(200);
+  const bigOpen = (await page.locator('.bigmap').count()) === 1 && (await dbg('uiState')).stack.includes('bigmap');
+  const m0 = await dbg('playerPos');
+  await page.keyboard.down('a'); await sleep(500); await page.keyboard.up('a'); await sleep(100);
+  const m1 = await dbg('playerPos');
+  c0 = await counters();
+  const emp = await dbg('toClient', m1.x + 1, m1.y + 1, 0);
+  await page.mouse.move(emp.x, emp.y); await page.mouse.down(); await sleep(500); await page.mouse.up();
+  c1 = await counters();
+  await page.keyboard.press('Escape'); await sleep(150);
+  const closedEsc = (await page.locator('.bigmap').count()) === 0;
+  await page.keyboard.press('m'); await sleep(120); await page.keyboard.press('m'); await sleep(120);
+  check('큰 지도(M): 열린 채 이동·공격 가능, ESC·M으로 닫힘', bigOpen && Math.hypot(m1.x - m0.x, m1.y - m0.y) > 0.5 && c1.swings > c0.swings && closedEsc && (await page.locator('.bigmap').count()) === 0);
+  await dbg('setSetting', 'minimap', false); await sleep(200);
+  const hidden = await page.locator('.minimap').isHidden();
+  await dbg('setSetting', 'minimap', true); await sleep(200);
+  check('설정: 미니맵 끄기/켜기', hidden && await page.locator('.minimap').isVisible());
+
+  // ---- 10. v0.10.0 파괴 오브젝트 ----
+  await fresh();
+  const jar = await dbg('placeBreakable', 'supply_crate', 1.3, 0.2);
+  await sleep(300);
+  const jp = await aimAt(() => ev((id) => { const s = window.__game.scene.getScene('Game'); const m = s.world.monsters.find((x) => x.id === id); return m ? window.__debug.toClient(m.x, m.y, 20) : null; }, jar));
+  const curJar = (await dbg('uiState')).cursor;
+  await page.mouse.down();
+  const broke = await waitFor((id) => !window.__game.scene.getScene('Game').world.monsters.some((x) => x.id === id && !x.dead), 4000, jar);
+  await page.mouse.up();
+  const st10 = await dbg('breakableStats');
+  check('파괴 오브젝트: 커서 = 검, 클릭 유지로 부숨 (보급 상자 2타)', curJar === 'attack' && broke && st10.broken >= 1, `커서=${curJar}`);
+  // 라벨이 오브젝트 위에 겹치면 줍기 우선
+  await fresh();
+  const jar2 = await dbg('placeBreakable', 'clay_jar', 2.2, 0.3);
+  const it2 = await dbg('dropAt', 2.2, 0.3, 'rare');
+  await sleep(900);
+  const lab = await aimAt(() => dbg('labelClient', it2));
+  c0 = await counters();
+  await page.mouse.click(lab.x, lab.y);
+  const got = await waitFor((g) => !window.__debug.ground().includes(g), 3000, it2);
+  c1 = await counters();
+  const jarAlive = await ev((id) => window.__game.scene.getScene('Game').world.monsters.some((x) => x.id === id && !x.dead), jar2);
+  check('라벨 클릭은 파괴 오브젝트보다 우선 (줍기만, 공격 없음)', got && c1.swings === c0.swings && jarAlive, `주움=${got} 휘두름=${c1.swings - c0.swings} 단지=${jarAlive} 라벨=${JSON.stringify(lab)}`);
+  // 처치 수·경험치에 안 들어간다
+  const k0 = await ev(() => Number(document.querySelector('.hud-info')?.textContent?.match(/처치 (\d+)/)?.[1] ?? -1));
+  await dbg('breakNow', jar2); await sleep(200);
+  const k1 = await ev(() => Number(document.querySelector('.hud-info')?.textContent?.match(/처치 (\d+)/)?.[1] ?? -1));
+  check('파괴 오브젝트는 처치 수에 들어가지 않음', k0 === k1 && k0 >= 0);
 } catch (e) {
   console.error(e);
   check('스크립트 오류 없음', false, String(e));

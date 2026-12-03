@@ -307,3 +307,54 @@ export const RARITY_CSS = {
   normal: '#ffffff', socket: '#a8a8a8', magic: '#7d97ff', rare: '#ffe14a', unique: '#ff9a2a', rune: '#ff8c1a', runeword: '#d4af37',
   consumable: '#9fd0ff',
 } as const;
+
+// ================= v0.10.0 파괴 가능한 오브젝트 =================
+/** 파괴 오브젝트 텍스처 (48×60, 발끝 y=54). key: brk_<id>, 잔해: brk_rubble_<id> */
+export const BRK_W = 48, BRK_H = 60, BRK_FOOT = 54;
+export function ensureBreakableTextures(scene: Phaser.Scene, types: { id: string; color: string }[]) {
+  const hex = (h: string) => Phaser.Display.Color.HexStringToColor(h).color;
+  const dk = (c: number, n: number) => Phaser.Display.Color.ValueToColor(c).darken(n).color;
+  const lt = (c: number, n: number) => Phaser.Display.Color.ValueToColor(c).lighten(n).color;
+  for (const t of types) {
+    const c = hex(t.color);
+    bake(scene, `brk_${t.id}`, BRK_W, BRK_H, (g) => {
+      g.fillStyle(0x000000, 0.32); g.fillEllipse(24, 54, 30, 9);
+      const jar = (w: number, h: number, neck = 10) => {
+        g.fillStyle(dk(c, 18)); g.fillEllipse(24, 54 - h / 2, w, h);
+        g.fillStyle(c); g.fillEllipse(22, 53 - h / 2, w - 4, h - 3);
+        g.fillStyle(lt(c, 18), 0.7); g.fillEllipse(17, 48 - h / 2, 5, h * 0.45);
+        g.fillStyle(dk(c, 25)); g.fillRect(24 - neck / 2, 54 - h - 4, neck, 7);
+        g.fillStyle(lt(c, 10)); g.fillRect(24 - neck / 2 - 2, 54 - h - 6, neck + 4, 3);
+      };
+      const box = (w: number, h: number) => {
+        g.fillStyle(dk(c, 25)); g.fillRect(24 - w / 2, 54 - h, w, h);
+        g.fillStyle(c); g.fillRect(24 - w / 2 + 2, 54 - h + 2, w - 4, h - 4);
+        g.fillStyle(lt(c, 15)); g.fillRect(24 - w / 2, 54 - h, w, 4);
+      };
+      switch (t.id) {
+        case 'clay_jar': jar(24, 30); g.lineStyle(1.5, dk(c, 35)); g.lineBetween(14, 40, 34, 40); break;
+        case 'water_jar': jar(22, 32, 8); g.fillStyle(0x9fe0f0, 0.6); g.fillEllipse(24, 22, 8, 3); break;
+        case 'root_jar': jar(24, 30); g.lineStyle(2.5, 0x4a3a1a); g.beginPath(); g.moveTo(12, 50); g.lineTo(22, 32); g.lineTo(34, 26); g.strokePath(); g.fillStyle(0x4a7a30); g.fillCircle(34, 26, 3); break;
+        case 'twisted_jar': g.fillStyle(0x000000, 0.32); g.fillEllipse(24, 54, 30, 9); for (let i = 0; i < 6; i++) { g.fillStyle(i % 2 ? c : dk(c, 15)); g.fillEllipse(24 + Math.sin(i * 1.1) * 4, 50 - i * 5, 22 - i * 1.5, 9); } g.fillStyle(0xc0a0ff, 0.7); g.fillCircle(24, 26, 2); break;
+        case 'gilded_jar': jar(26, 32, 11); g.lineStyle(2, 0xfff0a0); g.strokeEllipse(24, 38, 22, 6); g.fillStyle(0xffffff, 0.9); g.fillCircle(17, 32, 2); break;
+        case 'pearl_clam_jar': jar(26, 28, 12); g.fillStyle(0xf8f0ff); g.fillCircle(24, 22, 4); g.fillStyle(0xd8a8c0, 0.8); g.fillEllipse(24, 40, 18, 5); break;
+        case 'supply_crate': box(30, 24); g.lineStyle(2, dk(c, 40)); g.lineBetween(9, 30, 39, 54); g.lineBetween(39, 30, 9, 54); g.fillStyle(0xd8c8a0); g.fillRect(19, 36, 10, 6); break;
+        case 'rotten_crate': box(30, 22); g.fillStyle(0x3a5a20, 0.8); g.fillEllipse(14, 34, 9, 5); g.fillEllipse(32, 50, 10, 5); g.lineStyle(1.5, 0x2a1a0a); g.lineBetween(10, 40, 38, 42); break;
+        case 'small_sarcophagus': g.fillStyle(dk(c, 25)); g.fillRoundedRect(12, 12, 24, 42, 9); g.fillStyle(c); g.fillRoundedRect(14, 14, 20, 38, 8); g.fillStyle(0xd4af37); g.fillRoundedRect(17, 17, 14, 11, 5); g.fillStyle(0x2a1a0a); g.fillRect(20, 21, 2, 2); g.fillRect(26, 21, 2, 2); g.fillStyle(0x3a6a8a); g.fillRect(17, 34, 14, 2); break;
+        case 'broken_statue': g.fillStyle(dk(c, 20)); g.fillRect(14, 40, 20, 14); g.fillStyle(c); g.fillRect(16, 22, 16, 20); g.fillCircle(24, 18, 7); g.fillStyle(dk(c, 35)); g.fillTriangle(30, 12, 34, 22, 26, 20); g.lineStyle(1, dk(c, 40)); g.lineBetween(18, 28, 26, 36); break;
+        case 'offering_box': box(26, 20); g.fillStyle(0xc9a227); g.fillRect(21, 40, 6, 5); g.fillStyle(0x2a3a3a); g.fillRect(14, 36, 20, 2); break;
+        case 'offering_basket': g.fillStyle(dk(c, 20)); g.fillEllipse(24, 46, 30, 18); g.fillStyle(c); g.fillEllipse(24, 44, 28, 15); g.lineStyle(1, dk(c, 35)); for (let i = 0; i < 5; i++) g.lineBetween(12 + i * 6, 38, 14 + i * 6, 52); g.fillStyle(0xc04040); g.fillCircle(19, 37, 3); g.fillStyle(0xe8c040); g.fillCircle(27, 36, 3); break;
+        case 'jade_box': box(28, 22); g.fillStyle(0xd0ffe8, 0.8); g.fillRect(14, 36, 20, 2); g.fillStyle(0xffd060); g.fillCircle(24, 44, 3); g.fillStyle(0xffffff, 0.9); g.fillCircle(13, 35, 1.6); break;
+        case 'egg_sac': g.fillStyle(dk(c, 20)); g.fillEllipse(24, 40, 28, 28); g.fillStyle(c); g.fillEllipse(22, 38, 24, 24); g.fillStyle(0xffc0e0, 0.5); g.fillCircle(17, 33, 4); g.fillCircle(28, 42, 3); g.lineStyle(1.5, dk(c, 40)); g.strokeEllipse(24, 40, 28, 28); break;
+        case 'abyss_reliquary': box(28, 26); g.fillStyle(0x1a0a2a); g.fillRect(14, 34, 20, 14); g.fillStyle(0xd0a0ff); g.fillEllipse(24, 41, 10, 5); g.fillStyle(0x1a0a2a); g.fillCircle(24, 41, 2); break;
+        default: jar(24, 28);
+      }
+    });
+    // 잔해: 깨진 조각 몇 개
+    bake(scene, `brk_rubble_${t.id}`, BRK_W, BRK_H, (g) => {
+      g.fillStyle(0x000000, 0.25); g.fillEllipse(24, 54, 34, 9);
+      const pts = [[14, 52, 7, 4], [26, 54, 9, 5], [34, 50, 6, 4], [20, 48, 5, 3], [30, 56, 5, 3]];
+      for (const [x, y, w, h] of pts) { g.fillStyle(dk(c, 10 + (x % 3) * 8)); g.fillEllipse(x, y, w, h); }
+    });
+  }
+}

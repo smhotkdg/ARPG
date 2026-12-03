@@ -225,7 +225,7 @@ try {
       for (const id of ids) {
         await ev(([b, i]) => window.__debug.equipWeapon(b, i), [base, id]);
         await setup();
-        await ev(() => { const s = window.__game.scene.getScene('Game'); s.ctrl.pointerDown = true; });
+        await ev(() => { const s = window.__game.scene.getScene('Game'); s.ctrl.pointerDown = true; s.ctrl.pressKind = 'attack'; });
         await sleep(900);
         await ev(() => { const s = window.__game.scene.getScene('Game'); s.ctrl.pointerDown = false; });
         if (['cleave', 'gs_whirl', 'quake_line', 'pierce', 'spread_shot', 'shield_bash'].includes(id)) await shot(`v060-main-${id}`);
@@ -363,6 +363,46 @@ try {
     await ev(() => { const p = window.__game.scene.getScene('Game').world.player; p.mana = 0; });
     await page.keyboard.press('q'); await sleep(200);
     await shot('v090-fail-msg');
+  }
+  if (which === 'v0100' || which === 'all') {
+    await boot();
+    await enterGame();
+    await ev(() => { window.__debug.invuln(); });
+    // 탐험: 방 몇 개를 순간이동으로 돌며 안개를 밝힌다 (미니맵 갱신)
+    const rooms = await ev(() => window.__game.scene.getScene('Game').world.map.rooms.map((r) => ({ x: Math.floor(r.x + r.w / 2), y: Math.floor(r.y + r.h / 2) })));
+    for (const r of rooms.slice(0, 4)) { await ev((p) => { window.__debug.setPlayer(p.x, p.y); window.__debug.minimapIcons(); }, r); await sleep(250); }
+    await ev((p) => window.__debug.setPlayer(p.x, p.y), rooms[1]);
+    await sleep(700);
+    const mm = await ev(() => window.__debug.minimapIcons());
+    console.log('minimap revealed tiles', mm.revealed, 'icons', JSON.stringify(mm.icons.map((i) => i.kind)));
+    await shot('v0100-minimap');
+    await page.keyboard.press('m'); await sleep(400);
+    await shot('v0100-bigmap');
+    await page.keyboard.press('m'); await sleep(200);
+    // 드문 오브젝트 (빛) → 부수기
+    const rare = await ev(() => window.__debug.gotoBreakable('rare') ?? window.__debug.gotoBreakable('uncommon'));
+    await sleep(900);
+    await shot('v0100-breakable-rare');
+    if (rare) { await ev((id) => { window.__debug.breakNow(id); window.__debug.breakNow(id); window.__debug.breakNow(id); }, rare.id); }
+    await sleep(1100);
+    await shot('v0100-breakable-drops');
+    // 위험 오브젝트: 가까이 가면 흔들림 → 독가스
+    await ev(() => { window.__debug.clearMonsters(); });
+    const hz = await ev(() => { const p = window.__game.scene.getScene('Game').world.player; return { gas: window.__debug.placeBreakable('clay_jar', 1.2, 0, 'common', 'gas'), cursed: window.__debug.placeBreakable('clay_jar', -1.2, 0.4, 'common', 'cursed'), normal: window.__debug.placeBreakable('clay_jar', 0, 1.4), crate: window.__debug.placeBreakable('supply_crate', 0.6, -1.3), rare: window.__debug.placeBreakable('gilded_jar', -0.8, -1.4, 'rare') }; });
+    await sleep(1300);
+    await shot('v0100-hazard-cue');
+    await ev((id) => window.__debug.breakNow(id), hz.gas); await sleep(700);
+    await shot('v0100-hazard-gas');
+    await ev((id) => window.__debug.breakNow(id), hz.cursed); await sleep(500);
+    await shot('v0100-hazard-cursed');
+    for (const d of [2, 3, 4]) {
+      await ev((x) => window.__debug.setDepth(x), d);
+      await page.waitForFunction((x) => window.__debug.depth?.() === x && window.__game.scene.getScene('Game').world?.player, d, { timeout: 15000 });
+      await sleep(800);
+      await ev(() => { window.__debug.invuln(); window.__debug.gotoBreakable('rare') ?? window.__debug.gotoBreakable('uncommon') ?? window.__debug.gotoBreakable('common'); });
+      await sleep(900);
+      await shot(`v0100-floor${d}`);
+    }
   }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }

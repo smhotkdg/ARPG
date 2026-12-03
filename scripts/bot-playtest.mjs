@@ -27,7 +27,7 @@ while (Date.now() - t0 < SECS * 1000) {
     else if (m) {
       const d = Math.hypot(m.x - p.x, m.y - p.y);
       c.pointerTile = { x: m.x, y: m.y };
-      if (d < 1.7) { c.pointerDown = true; p.path = []; if (p.mana > 20 && Math.random() < 0.15) c.castSlot(0); }
+      if (d < 1.7) { c.pointerDown = true; c.pressKind = "attack"; p.path = []; if (p.mana > 20 && Math.random() < 0.15) c.castSlot(0); }
       else { c.pointerDown = false; if (!p.path.length || Math.random() < 0.1) c.moveTo(m); }
     } else {
       c.pointerDown = false;

@@ -26,7 +26,7 @@ for (const mode of ['off', 'on']) for (let k = 0; k < R; k++) {
       if (p.dead) return { dead: true };
       const ms = w.monsters.filter((m) => !m.dead && m.def.id !== 'tomb_robber' && Math.hypot(m.x - p.x, m.y - p.y) < 14).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
       const m = ms[0];
-      if (m) { const d = Math.hypot(m.x - p.x, m.y - p.y); c.pointerTile = { x: m.x, y: m.y }; if (d < 1.9) { c.pointerDown = true; p.path = []; } else { c.pointerDown = false; if (!p.path.length || Math.random() < 0.1) c.moveTo(m); } }
+      if (m) { const d = Math.hypot(m.x - p.x, m.y - p.y); c.pointerTile = { x: m.x, y: m.y }; if (d < 1.9) { c.pointerDown = true; c.pressKind = "attack"; p.path = []; } else { c.pointerDown = false; if (!p.path.length || Math.random() < 0.1) c.moveTo(m); } }
       else { c.pointerDown = false; const far = w.monsters.find((x) => !x.dead); if (!p.path.length) c.moveTo(far ?? w.map.exit); }
       return { hp: p.hp, max: p.maxHp };
     });

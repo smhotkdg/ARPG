@@ -45,7 +45,7 @@ export interface AffixDef {
 }
 export interface UniqueDef { id: string; name: string; base: string; effects: Effect[]; flavor: string; minDepth?: number }
 
-export type Behavior = 'melee' | 'ranged' | 'swarm' | 'flee' | 'boss';
+export type Behavior = 'melee' | 'ranged' | 'swarm' | 'flee' | 'boss' | 'breakable';
 export interface MonsterDef {
   id: string; name: string; hp: number; damage: [number, number]; speed: number; attackRange: number;
   attackCooldown: number; behavior: Behavior; aggroRange: number; xp: number; drop: DropCategory;

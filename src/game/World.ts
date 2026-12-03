@@ -10,7 +10,9 @@ import type { Effect, ElitePrefixDef } from '../core/types';
 import { rng } from '../core/rng';
 import { ActorView } from '../view/ActorView';
 import { Fx } from '../view/fx';
-import { CHAR_FOOT, CHAR_H, ensureBiomeTextures } from '../view/textures';
+import { BRK_FOOT, BRK_H, CHAR_FOOT, CHAR_H, ensureBiomeTextures } from '../view/textures';
+import { BREAKABLES, getBreakableType, type BreakableSpawn } from '../core/breakables';
+import type { MonsterDef } from '../core/types';
 import { playSfx } from '../audio/sfx';
 import { Actor, Monster, Player, type PlayerProjectile, type Projectile } from './actors';
 import { passiveEffects, passiveMod, passiveOn, passiveParams } from './passives';
@@ -141,6 +143,21 @@ export class World extends Phaser.Events.EventEmitter {
   }
 
   randomElitePrefix() { return rng.pick(ELITE_PREFIXES); }
+
+  /** v0.10.0 파괴 오브젝트 생성: 몬스터 목록에 넣어 기존 타격 판정(기본 공격·스킬·함정)을 그대로 쓴다 */
+  spawnBreakable(sp: BreakableSpawn) {
+    const t = getBreakableType(sp.type);
+    const def: MonsterDef = { id: `brk_${t.id}`, name: t.name, hp: t.hits, damage: [0, 0], speed: 0, attackRange: 0, attackCooldown: 99, behavior: 'breakable',
+      aggroRange: 0, xp: 0, drop: 'normal', radius: BREAKABLES.radius, color: t.color };
+    const view = new ActorView(this.scene, { texture: `brk_${t.id}`, hpBar: false, footY: BRK_FOOT, texH: BRK_H });
+    const m = new Monster(view, def, null, 1, 0);
+    m.maxHp = m.hp = t.hits;
+    m.x = sp.x; m.y = sp.y; m.radius = BREAKABLES.radius;
+    m.breakable = { type: t.id, tier: sp.tier, hazard: sp.hazard };
+    view.setPosition(m.x, m.y, 0);
+    this.monsters.push(m);
+    return m;
+  }
 
   // ---------------- 스탯 ----------------
   markStatsDirty() { this.statsDirty = true; }
@@ -291,13 +308,21 @@ export class World extends Phaser.Events.EventEmitter {
         if (b.dead) continue;
         const dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy); const min = a.radius + b.radius;
         if (d > 0 && d < min) {
-          const push = (min - d) / 2 * 0.5; const nx = dx / d, ny = dy / d;
+          const nx = dx / d, ny = dy / d;
+          if (a.breakable && b.breakable) continue;
+          // 파괴 오브젝트는 움직이지 않는다 — 상대만 비켜 간다
+          if (a.breakable) { this.moveActor(b, nx * (min - d), ny * (min - d)); continue; }
+          if (b.breakable) { this.moveActor(a, -nx * (min - d), -ny * (min - d)); continue; }
+          const push = (min - d) / 2 * 0.5;
           this.moveActor(a, -nx * push, -ny * push); this.moveActor(b, nx * push, ny * push);
         }
       }
-      // 플레이어와 겹치지 않게 (몬스터만 밀림)
+      // 플레이어와 겹치지 않게 (몬스터만 밀림 · 파괴 오브젝트는 플레이어를 밀어낸다)
       const dx = a.x - p.x, dy = a.y - p.y; const d = Math.hypot(dx, dy); const min = a.radius + p.radius;
-      if (d > 0 && d < min) this.moveActor(a, (dx / d) * (min - d), (dy / d) * (min - d));
+      if (d > 0 && d < min) {
+        if (a.breakable) this.moveActor(p, (-dx / d) * (min - d), (-dy / d) * (min - d));
+        else this.moveActor(a, (dx / d) * (min - d), (dy / d) * (min - d));
+      }
     }
   }
 
@@ -309,6 +334,7 @@ export class World extends Phaser.Events.EventEmitter {
         this.moveActor(m, m.knockVx * k, m.knockVy * k);
         m.knockT -= dt; m.knockVx *= 0.85; m.knockVy *= 0.85;
       }
+      if (m.breakable) { m.bleeds.length = 0; m.knockT = 0; continue; }
       if (m.bleeds.length) {
         m.bleeds = m.bleeds.filter((b) => b.until > this.time);
         const dps = m.bleeds.reduce((s, b) => s + b.dps, 0);
@@ -360,6 +386,7 @@ export class World extends Phaser.Events.EventEmitter {
   /** 플레이어가 몬스터를 때린다. mult = 무기 피해 배율(1.0 = 100%) */
   playerHit(m: Monster, mult: number, opts: HitOptions = {}) {
     if (m.dead) return false;
+    if (m.breakable) { this.damageMonster(m, 1, { from: this.player }); return false; }   // 처치 효과(재사용 초기화·흡혈 등)는 몬스터에게만
     const s = this.player.stats;
     let dmg = opts.fixed ?? this.rollPlayerDamage(mult);
     const elemental = opts.elemental ?? true;
@@ -494,6 +521,17 @@ export class World extends Phaser.Events.EventEmitter {
   /** 몬스터에게 피해. 반환값: 사망 여부 */
   damageMonster(m: Monster, amount: number, o: { crit?: boolean; color?: string; knockback?: number; from?: Vec; strong?: boolean } = {}) {
     if (m.dead) return false;
+    if (m.breakable) {
+      // 파괴 오브젝트: 타격 1회 = 내구 1 (피해 숫자·넉백·어그로 없음)
+      if (this.time - (m.patternData.lastHit ?? -1) < 0.08) return false;   // 한 동작의 다단 히트는 한 번으로
+      m.patternData.lastHit = this.time;
+      m.hp -= 1;
+      m.view.flash(); m.view.hitReact(o.from ? m.x - o.from.x : 0, true);
+      this.fx.dust(m.x, m.y, 3, 0.5);
+      playSfx('break');
+      if (m.hp <= 0) { this.killMonster(m); return true; }
+      return false;
+    }
     const vuln = m.vulnUntil > this.time ? 1 + m.vulnPct / 100 : 1;
     const dmg = Math.max(1, Math.round(amount * m.damageTakenMul * vuln));
     m.hp -= dmg;
@@ -521,6 +559,19 @@ export class World extends Phaser.Events.EventEmitter {
   killMonster(m: Monster) {
     if (m.dead) return;
     m.dead = true; m.hp = 0;
+    if (m.breakable) {
+      // 파괴: 파편·먼지·소리, 잔해는 잠시 남았다 사라짐. 처치 수·처치 효과 없음
+      const color = Phaser.Display.Color.HexStringToColor(m.def.color).color;
+      this.fx.deathBurst(m.x, m.y, 20, color, 10);
+      this.fx.dust(m.x, m.y, 8, 1.1);
+      playSfx('break');
+      m.view.destroy();
+      const sp = tileToScreen(m.x, m.y);
+      const rub = this.scene.add.image(sp.x, sp.y, `brk_rubble_${m.breakable.type}`).setOrigin(0.5, BRK_FOOT / BRK_H).setDepth(depthOf(m.x, m.y, -0.2));
+      this.scene.tweens.add({ targets: rub, alpha: 0, delay: 3500, duration: 1200, onComplete: () => rub.destroy() });
+      this.emit('breakableBroken', m);
+      return;
+    }
     playSfx('monsterDie');
     const color = Phaser.Display.Color.HexStringToColor(m.def.color).color;
     this.fx.deathBurst(m.x, m.y, m.view.height, color, m.isBoss ? 40 : m.isElite ? 22 : 14);

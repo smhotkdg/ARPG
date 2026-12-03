@@ -2,6 +2,8 @@
 export class Rng {
   private s: number;
   constructor(seed = Date.now() >>> 0) { this.s = seed >>> 0; }
+  /** 같은 상태에서 다시 시작 (봇 비교: 같은 맵으로 전·후 비교) */
+  reseed(seed: number) { this.s = seed >>> 0; }
   next(): number {
     let t = (this.s += 0x6d2b79f5);
     t = Math.imul(t ^ (t >>> 15), t | 1);

@@ -92,6 +92,8 @@ npm run dist:win     # Windows 설치 파일(NSIS) → release/
 | `monsters.json` | 몬스터 6종 · 정예 접두어 · 대제사장 패턴 |
 | `skills.json` · `skillCards.json` | 스킬 42종, 강화 카드 194장, 레벨업 가중치 |
 | `depths.json` · `traps.json` | 유적 층별 배율·드랍·바이옴 색, 함정 개수·주기·피해 |
+| `breakables.json` · `minimap.json` | 파괴 오브젝트 15종·드랍·위험 비율·배치, 미니맵 반경·크기 |
+| `keybinds.json` · `controls.json` | 키 설정 기본값, 줍기·버퍼·흔들림 수치 |
 | `droptables.json` · `economy.json` | 드랍 카테고리, 창고·주머니 크기, 아이템 가치 |
 | `blacksmith.json` · `facilities.json` · `hideout.json` · `gamble.json` | 정비 작업대, 시설, 베이스캠프 NPC·박물관, 도박·진품 감정 확률 |
 
@@ -123,6 +125,11 @@ scripts/       Playwright 스크린샷
 스프라이트로 바꿀 때는 `src/view/textures.ts`가 만드는 텍스처 키(`warrior`, `mummy_laborer`, `floor_b0_0`, `wall_b0`, `decor_sarcophagus` …)와 같은 키로 이미지를 로드하면 됩니다.
 
 ## 업데이트 노트
+
+### v0.10.0 — 미니맵 · 파괴 가능한 오브젝트
+- **미니맵:** 오른쪽 위, 탐험한 곳만 보입니다. 계단·갱·희귀 아이템·드문 오브젝트·정예 아이콘이 있고, 휠로 확대합니다. M을 누르면 큰 지도가 열립니다.
+- **파괴 오브젝트:** 바이옴별 15종(항아리·상자·석관·비취 함…)이 있습니다. 대부분 소소하고, 빛나는 드문 것은 대박입니다.
+  - 약 10%는 저주받은 항아리(스카라베 떼)나 독가스 단지입니다. 가까이 가면 흔들리니 피할 수 있습니다.
 
 ### v0.9.0 — 조작·편의 개선
 - **클릭 우선순위:** 바닥 라벨 → 출구 → 몬스터 순서입니다. 아이템을 누르면 근처에 몬스터가 있어도 줍기만 합니다. 커서 모양도 바뀝니다.
@@ -224,3 +231,6 @@ scripts/       Playwright 스크린샷
 | ![지하 1층](docs/screenshots/v080-floor1.png) | ![지하 4층](docs/screenshots/v080-floor4.png) |
 | ![굴러오는 바위](docs/screenshots/v080-trap-boulder.png) | ![감정사](docs/screenshots/v080-appraiser.png) |
 | ![박물관](docs/screenshots/v080-museum.png) | ![석판 보관함](docs/screenshots/v080-tablets.png) |
+| ![주변 아이템 패널](docs/screenshots/v090-nearby.png) | ![설정](docs/screenshots/v090-settings.png) |
+| ![미니맵](docs/screenshots/v0100-minimap.png) | ![큰 지도](docs/screenshots/v0100-bigmap.png) |
+| ![드문 오브젝트](docs/screenshots/v0100-breakable-rare.png) | ![독가스 단지](docs/screenshots/v0100-hazard-gas.png) |

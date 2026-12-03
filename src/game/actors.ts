@@ -89,6 +89,8 @@ export class Monster extends Actor {
   patternT = 0;
   patternData: Record<string, number> = {};
   summonedBy?: Monster;
+  /** v0.10.0 파괴 가능한 오브젝트 (몬스터 목록에 들어 있어 공격·스킬·함정에 맞는다. AI·경험치·처치 수 없음) */
+  breakable: { type: string; tier: 'common' | 'uncommon' | 'rare'; hazard: 'cursed' | 'gas' | null } | null = null;
   constructor(view: ActorView, public def: MonsterDef, public elite: ElitePrefixDef | null, hpMul: number, dmgMul: number) {
     super(view);
     this.radius = def.radius;

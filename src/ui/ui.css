@@ -449,3 +449,10 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .set-opts .btn.on { border-color: var(--gold); color: var(--gold); background: rgba(212,175,55,.14); }
 .guide-row { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 2px 0; border-bottom: 1px solid #2a2218; }
 .guide-row span { flex: 1; }
+
+/* ================= v0.10.0 미니맵 · 큰 지도 ================= */
+.minimap { position: absolute; right: 12px; top: 10px; background: rgba(8,6,10,.86); border: 2px solid #8a6e46; border-radius: 4px; overflow: hidden; pointer-events: auto; box-shadow: 0 0 12px rgba(0,0,0,.6); }
+.minimap canvas { display: block; }
+.bigmap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -52%); background: rgba(6,4,8,.74); border: 1px solid rgba(212,175,55,.35); padding: 6px 10px 10px; pointer-events: none; }
+.bigmap-title { color: var(--gold); font-size: 15px; letter-spacing: 2px; margin-bottom: 4px; text-shadow: 0 0 4px #000; }
+.bigmap canvas { display: block; opacity: .92; }

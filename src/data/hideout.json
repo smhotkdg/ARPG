@@ -160,6 +160,26 @@
           "fragments": 1,
           "crystals": 1
         }
+      },
+      {
+        "type": "breakables",
+        "weight": 15,
+        "count": [
+          12,
+          20
+        ],
+        "reward": {
+          "gold": 350,
+          "fragments": 1
+        }
+      },
+      {
+        "type": "rareBreakable",
+        "weight": 10,
+        "reward": {
+          "gold": 450,
+          "crystals": 1
+        }
       }
     ]
   },

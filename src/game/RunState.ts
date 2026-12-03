@@ -33,6 +33,11 @@ export class RunState {
   runesFound: string[] = [];        // 이번 판에 주운 석판 (기록용)
   runewordsCompleted: string[] = [];
   fragmentsFound = 0;
+  /** v0.10.0 파괴 오브젝트 (의뢰 판정) */
+  breakablesBroken = 0;
+  rareOpened = 0;
+  /** v0.10.0 미니맵 안개: 이 층(맵)에서 밝힌 타일. 맵마다 새로 만든다 */
+  revealed: Uint8Array | null = null;
 }
 
 export let run = new RunState();
