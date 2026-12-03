@@ -1,0 +1,375 @@
+{
+  "status": "generated_raw_artwork",
+  "generator": "built-in image_gen",
+  "body_hands": "empty; weapons separate",
+  "png_count": 20,
+  "notes": [
+    "원본 생성 이미지이며 실제 픽셀 크기는 목표 규격과 다릅니다.",
+    "프레임 수와 방향을 시각 확인했습니다. 셀 좌표·발 기준선·손 앵커는 아직 정규화하지 않았습니다.",
+    "프레임 분리, 최근접 축소, 팔레트 정리, 알파 이진화, 손 앵커 지정과 게임 연결이 남아 있습니다.",
+    "무기 회전본 및 Phaser atlas JSON은 포함하지 않습니다.",
+    "찌르기는 배경 수정본, 사망은 헬멧 분리 수정본을 선택했습니다.",
+    "권총은 사용자가 후속으로 제공한 SNES 아이콘 프롬프트로 생성했습니다."
+  ],
+  "assets": [
+    {
+      "file": "player_concept_4views.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 762743,
+      "partial_alpha_pixels": 809711,
+      "kind": "concept",
+      "views": 4
+    },
+    {
+      "file": "player_reference_se_ne.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1187549,
+      "partial_alpha_pixels": 385308,
+      "kind": "direction_reference",
+      "rows": 1,
+      "columns": 2,
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_idle.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1073649,
+      "partial_alpha_pixels": 499072,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 4,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_run.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 873980,
+      "partial_alpha_pixels": 699187,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 6,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_slash.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1015736,
+      "partial_alpha_pixels": 557461,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 5,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_heavy.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1042385,
+      "partial_alpha_pixels": 530663,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 5,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_thrust.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1004074,
+      "partial_alpha_pixels": 569161,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 4,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_shoot.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1103333,
+      "partial_alpha_pixels": 469861,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 4,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_roll.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 993489,
+      "partial_alpha_pixels": 579711,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 5,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_hit.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1295133,
+      "partial_alpha_pixels": 278182,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 2,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_death.png",
+      "actual_size": [
+        2172,
+        724
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 963440,
+      "partial_alpha_pixels": 608827,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 6,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "player_cast.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1033606,
+      "partial_alpha_pixels": 539674,
+      "kind": "body_animation",
+      "rows": 2,
+      "columns": 4,
+      "directions": [
+        "south-east",
+        "north-east"
+      ],
+      "target_cell": [
+        64,
+        64
+      ]
+    },
+    {
+      "file": "weapon_machete.png",
+      "actual_size": [
+        2172,
+        724
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1112722,
+      "partial_alpha_pixels": 457605,
+      "kind": "separate_item",
+      "target_size": [
+        32,
+        8
+      ]
+    },
+    {
+      "file": "weapon_felling_blade.png",
+      "actual_size": [
+        2172,
+        724
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1169236,
+      "partial_alpha_pixels": 401416,
+      "kind": "separate_item",
+      "target_size": [
+        48,
+        12
+      ]
+    },
+    {
+      "file": "weapon_pickaxe.png",
+      "actual_size": [
+        2079,
+        756
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1245556,
+      "partial_alpha_pixels": 323093,
+      "kind": "separate_item",
+      "target_size": [
+        44,
+        16
+      ]
+    },
+    {
+      "file": "weapon_crowbar_harpoon.png",
+      "actual_size": [
+        2172,
+        724
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1311586,
+      "partial_alpha_pixels": 259219,
+      "kind": "separate_item",
+      "target_size": [
+        52,
+        8
+      ]
+    },
+    {
+      "file": "weapon_revolver.png",
+      "actual_size": [
+        1774,
+        887
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 895582,
+      "partial_alpha_pixels": 676107,
+      "kind": "separate_item",
+      "target_size": [
+        20,
+        10
+      ]
+    },
+    {
+      "file": "weapon_shotgun.png",
+      "actual_size": [
+        2172,
+        724
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1160657,
+      "partial_alpha_pixels": 410785,
+      "kind": "separate_item",
+      "target_size": [
+        44,
+        10
+      ]
+    },
+    {
+      "file": "offhand_lantern.png",
+      "actual_size": [
+        1107,
+        1421
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 1012754,
+      "partial_alpha_pixels": 558967,
+      "kind": "separate_item",
+      "target_size": [
+        14,
+        18
+      ]
+    },
+    {
+      "file": "offhand_shield.png",
+      "actual_size": [
+        1262,
+        1246
+      ],
+      "mode": "RGBA",
+      "transparent_pixels": 766499,
+      "partial_alpha_pixels": 804213,
+      "kind": "separate_item",
+      "target_size": [
+        18,
+        18
+      ]
+    }
+  ]
+}
