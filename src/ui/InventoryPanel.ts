@@ -6,6 +6,7 @@ import { itemTooltipHtml, tooltip } from './Tooltip';
 import { run } from '../game/RunState';
 import { ItemBoard, canTakeRune, type BoardGrid } from './ItemBoard';
 import { uiStack } from './UiStack';
+import { helpButton } from './Tutorial';
 import { clear } from './dom';
 
 /** v0.9.0 '주변' 목록 한 줄 (바닥 아이템) */
@@ -42,7 +43,7 @@ export class InventoryPanel {
 
   constructor(private hooks: InventoryHooks, private nearby?: NearbyHooks) {
     this.root = el('div', 'panel inv-panel centered', uiRoot());
-    el('h2', '', this.root, '인벤토리 · 장비');
+    helpButton(el('h2', '', this.root, '인벤토리 · 장비'), 'run_start');
     const close = el('div', 'close', this.root, '✕');
     close.onclick = () => this.toggle(false);
     this.board = new ItemBoard({

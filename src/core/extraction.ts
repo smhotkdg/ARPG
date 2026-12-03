@@ -15,7 +15,8 @@ export interface RunHaul { equipment: Equipment; bag: Inventory; safe: Inventory
 export interface Settlement {
   kept: Item[];                              // 계정으로 옮겨진 것
   lost: Item[];                              // 잃은 것
-  autoSold: { item: Item; value: number }[]; // 창고가 가득 차 자동 판매된 것
+  autoSold: { item: Item; value: number }[]; // (v0.11.0부터 비어 있음 — 넘친 것은 임시 보관함으로)
+  overflow: Item[];                           // v0.11.0 창고가 가득 차 임시 보관함으로 간 것
   goldKept: number;
   goldLost: number;
   crystalsKept: number;
@@ -59,7 +60,7 @@ function bankItems(p: Profile, items: Item[], s: Settlement, equipToLoadout: boo
       if (!p.loadout[slot]) { p.loadout[slot] = it; s.kept.push(it); continue; }
     }
     if (storeItem(p, it)) s.kept.push(it);
-    else { const v = itemValue(it); p.gold += v; s.autoSold.push({ item: it, value: v }); }
+    else { p.overflow.push(it); s.kept.push(it); s.overflow.push(it); }
   }
 }
 
@@ -67,7 +68,7 @@ const equippedItems = (e: Equipment) => SLOTS.map((s) => e[s]).filter((x): x is 
 
 /** 탈출 성공: 전부 계정으로 */
 export function settleExtract(p: Profile, h: RunHaul): Settlement {
-  const s: Settlement = { kept: [], lost: [], autoSold: [], goldKept: h.gold, goldLost: 0, crystalsKept: h.crystals ?? 0, crystalsLost: 0 };
+  const s: Settlement = { kept: [], lost: [], autoSold: [], overflow: [], goldKept: h.gold, goldLost: 0, crystalsKept: h.crystals ?? 0, crystalsLost: 0 };
   p.crystals += h.crystals ?? 0;
   bankItems(p, equippedItems(h.equipment), s, true);
   bankItems(p, [...h.bag.items(), ...h.safe.items()], s, false);
@@ -78,7 +79,7 @@ export function settleExtract(p: Profile, h: RunHaul): Settlement {
 
 /** 사망: 안전 주머니만 남는다 */
 export function settleDeath(p: Profile, h: RunHaul): Settlement {
-  const s: Settlement = { kept: [], lost: [...equippedItems(h.equipment), ...h.bag.items()], autoSold: [], goldKept: 0, goldLost: h.gold, crystalsKept: 0, crystalsLost: h.crystals ?? 0 };
+  const s: Settlement = { kept: [], lost: [...equippedItems(h.equipment), ...h.bag.items()], autoSold: [], overflow: [], goldKept: 0, goldLost: h.gold, crystalsKept: 0, crystalsLost: h.crystals ?? 0 };
   bankItems(p, h.safe.items(), s, false);
   p.stats.deaths++;
   return s;

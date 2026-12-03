@@ -15,7 +15,7 @@ const rows = [];
 for (const depth of DEPTHS) for (let k = 0; k < R; k++) for (const mode of ['off', 'on']) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
-  await page.goto('http://localhost:4189/'); await page.evaluate(() => localStorage.clear()); await page.reload();
+  await page.goto('http://localhost:4189/?notut'); await page.evaluate(() => localStorage.clear()); await page.reload();
   await page.waitForFunction(() => window.__game?.scene?.isActive('Town'));
   await page.evaluate(() => window.__debug.depart());
   await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').world?.player);

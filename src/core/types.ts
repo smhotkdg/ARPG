@@ -103,6 +103,7 @@ export interface EquipItem {
   mainRerolls?: number;   // 대장간 주력 재굴림 횟수
   skillMod?: { card: string; stacks: number };   // 스킬 전용 옵션 (레어 이상, 최대 1줄)
   unid?: boolean;         // 미감정 (레어): 감정 전엔 기본 스탯만
+  locked?: boolean;       // v0.11.0 잠금: 판매·분해·버리기·일괄 정리 대상에서 제외
   seed?: number;          // 감정 결과를 정하는 시드 (결정적)
   hintSkills?: string[];  // 드랍 당시 스킬 (스마트 드랍용, 감정 시 사용)
   corrupted?: boolean;    // 저주 각인: 대장간·재각인 불가
@@ -113,8 +114,9 @@ export interface ConsumableItem {
   kind: 'consumable'; uid: number; cid: ConsumableId; tier?: number;
   /** 미확인 유물 (v0.8.0): 시드·발견 층·감정 단계(0~3)·크기(1=1×1, 2=2×2) */
   relic?: { seed: number; depth: number; stage: number; size: 1 | 2; forcedJackpot?: boolean };
+  locked?: boolean;
 }
-export interface RuneItem { kind: 'rune'; uid: number; runeId: string }
+export interface RuneItem { kind: 'rune'; uid: number; runeId: string; locked?: boolean }
 export type Item = EquipItem | RuneItem | ConsumableItem;
 
 export type Equipment = Record<Slot, EquipItem | null>;

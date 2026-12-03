@@ -1,0 +1,104 @@
+{
+  "_comment": "v0.11.0 튜토리얼. 각 메뉴·기능에 처음 들어갈 때 한 번. target: 스포트라이트를 줄 CSS 선택자(없으면 가운데 카드). 한 단계 2문장 이내, 원정대 톤.",
+  "tutorials": {
+    "camp": { "title": "베이스캠프", "steps": [
+      { "target": null, "text": "원정대가 남긴 마지막 베이스캠프다. 여기서 준비하고, 유적으로 내려가고, 살아서 돌아오면 전리품을 챙긴다." },
+      { "target": ".town-stash", "text": "왼쪽은 창고와 반입 장비다. 반입 장비를 들고 내려가며, 죽으면 그 장비를 잃는다." },
+      { "target": ".facility-bar", "text": "위쪽 아이콘이 캠프의 시설과 사람들이다. 처음 들어갈 때마다 짧게 설명해 준다." },
+      { "target": ".btn.go", "text": "준비가 끝나면 출발. 무너진 갱이나 탈출 밧줄로 나와야 가져온 것이 남는다." }
+    ]},
+    "stash": { "title": "창고 · 반입 장비", "steps": [
+      { "target": ".equip-box", "text": "반입 장비 칸에 놓은 것만 들고 내려간다. 창고에 둔 것은 안전하다." },
+      { "target": ".inv-grid[data-grid=\"stash\"]", "text": "아이템을 우클릭하면 판매·분해·버리기·잠금 메뉴가 열린다. 잠근 장비는 실수로 처분되지 않는다." },
+      { "target": ".bulk-btn", "text": "쓸모없는 장비가 쌓이면 일괄 정리로 한 번에 팔거나 분해한다." }
+    ]},
+    "tablets": { "title": "석판 보관함 · 석판 가방", "steps": [
+      { "target": ".rune-store", "text": "주운 고대 석판이 모이는 곳이다. 같은 석판 3개로 다음 순번 석판을 합성한다." },
+      { "target": ".pouch", "text": "석판 가방에 넣은 석판은 출발할 때 들고 간다. 죽으면 잃는다." },
+      { "target": null, "text": "판 중 가방의 안전 주머니에 넣은 것은 죽어도 창고로 돌아온다. 가장 귀한 것을 넣어라." }
+    ]},
+    "smith": { "title": "정비 작업대", "steps": [
+      { "target": ".town-stash", "text": "창고나 반입 장비에서 아이템을 클릭해 고른다." },
+      { "target": ".smith-acts", "text": "각인 홈 파기·품질 올리기·주력 재굴림 등을 골드나 분해 재료로 할 수 있다." }
+    ]},
+    "vendor": { "title": "보급관", "steps": [
+      { "target": ".hx-list", "text": "재고는 탈출할 때마다 바뀐다. 많이 팔수록 평판이 올라 좋은 물건이 들어온다." },
+      { "target": null, "text": "고물상 수레가 오면 여기서 특정 장비를 웃돈 주고 사 간다." }
+    ]},
+    "collector": { "title": "개인 수집가", "steps": [
+      { "target": ".town-tab-body", "text": "수집가는 특정 장비나 석판을 찾는다. 처분형 요청은 쓸모없는 장비도 받아 준다." }
+    ]},
+    "quests": { "title": "후원 재단 의뢰", "steps": [
+      { "target": ".town-tab-body", "text": "의뢰 조건을 채우고 탈출하면 완료된다. 방문마다 한 번 교체할 수 있다." }
+    ]},
+    "facilities": { "title": "시설", "steps": [
+      { "target": ".town-tab-body", "text": "골드와 심연 파편으로 시설을 올린다. 캐릭터가 강해지는 대신 경제·편의·드랍 품질이 좋아진다." },
+      { "target": null, "text": "해독 탁자는 도감 마일스톤과 이어지고, 감정사는 진품 감정 비용을 줄인다." }
+    ]},
+    "appraiser": { "title": "감정사 — 진품 감정", "steps": [
+      { "target": ".town-tab-body", "text": "미확인 유물은 단계마다 돈을 내고 문명·등급·진품 여부를 알아낸다." },
+      { "target": null, "text": "어느 단계에서든 암시장에 팔 수 있다. 끝까지 감정할수록 값을 제대로 받는다." }
+    ]},
+    "museum": { "title": "박물관", "steps": [
+      { "target": ".town-tab-body", "text": "진품 유물이나 장비를 기증하면 명성이 오른다. 기증한 것은 돌려받을 수 없다." },
+      { "target": null, "text": "팔면 골드, 기증하면 명성. 명성은 의뢰 보상과 보급관 재고를 올린다." }
+    ]},
+    "gamble_sealedChest": { "title": "암시장 — 봉인된 석관", "steps": [
+      { "target": ".gamble-page", "text": "판 중에 주운 석관을 골드를 내고 연다. 확률표는 전부 공개되어 있다." },
+      { "target": ".pity", "text": "꽝이 이어지면 천장 게이지가 차고, 잭팟 확률이 올라간다." }
+    ]},
+    "gamble_gambler": { "title": "암시장 — 암시장 상인", "steps": [
+      { "target": ".gamble-page", "text": "부위를 골라 미감정 장비를 산다. 무엇이 나올지는 열어 봐야 안다." }
+    ]},
+    "gamble_runeDice": { "title": "암시장 — 석판 맞추기", "steps": [
+      { "target": ".gamble-page", "text": "같은 등급 석판을 걸고 더 높은 순번 석판을 노린다. 실패하면 하급 석판 하나만 남는다." }
+    ]},
+    "gamble_corruption": { "title": "암시장 — 저주 각인", "steps": [
+      { "target": ".gamble-page", "text": "장비에 저주를 새겨 큰 변화를 노린다. 파괴될 수도 있고, 저주받은 장비는 정비 작업대에서 다룰 수 없다." }
+    ]},
+    "cleanup": { "title": "일괄 정리", "steps": [
+      { "target": ".bulk-box .settings", "text": "등급·품질·빌드 관련 여부로 정리할 장비를 고른다." },
+      { "target": ".bulk-list", "text": "잠긴 것·고대 주문·유니크·수집가 요청에 맞는 것은 자동으로 빠진다. 확인 후 판매나 분해." }
+    ]},
+    "run_start": { "title": "첫 원정", "steps": [
+      { "target": null, "text": "WASD로 움직이고, 좌클릭을 누르고 있으면 커서 방향으로 공격한다. Space는 무적 구르기." },
+      { "target": ".skill-row", "text": "좌클릭은 무기의 주력 스킬, Q/E/R/F는 레벨업으로 얻는 스킬이다." },
+      { "target": ".minimap", "text": "G로 가까운 아이템을 줍고, Tab으로 주변 아이템을 한눈에 본다. M은 큰 지도." },
+      { "target": null, "text": "ESC는 창을 닫거나 일시정지 메뉴를 연다. 아래로 이어진 계단을 찾아라." }
+    ]},
+    "levelup": { "title": "레벨업", "steps": [
+      { "target": ".overlay.levelup .choice-row", "text": "셋 중 하나를 고른다: 새 스킬, 스킬 강화 카드, 패시브." },
+      { "target": ".overlay.levelup .refresh", "text": "마음에 들지 않으면 새로고침. 판마다 횟수가 정해져 있다." }
+    ]},
+    "socket": { "title": "각인 홈 장비", "steps": [
+      { "target": null, "text": "각인 홈이 있는 일반 장비다. 가방에서 석판을 장비 위로 끌어 새긴다." },
+      { "target": null, "text": "정해진 순서로 석판을 채우면 고대 주문이 완성된다. 새긴 석판은 빼낼 수 없다." }
+    ]},
+    "unid": { "title": "미감정 레어", "steps": [
+      { "target": null, "text": "레어 장비는 감정하기 전엔 기본 성능만 나온다. 현장 감정 키트를 장비 위로 끌거나, 탈출 후 감정한다." }
+    ]},
+    "sealed": { "title": "무너진 갱", "steps": [
+      { "target": null, "text": "푸른 문양이 무너진 갱이다. 위에서 E나 G를 누르고 3초 버티면 바로 탈출한다." },
+      { "target": null, "text": "맞거나 벗어나면 취소된다. 위험할 때의 비상구다." }
+    ]},
+    "trap": { "title": "함정", "steps": [
+      { "target": null, "text": "유적에는 굴러오는 바위·화살 구멍·꺼지는 바닥이 있다. 발동 전에 경고선이나 빛으로 알려 준다." },
+      { "target": null, "text": "함정은 몬스터도 다치게 한다. 적을 끌어들여라." }
+    ]},
+    "breakable": { "title": "파괴 오브젝트", "steps": [
+      { "target": null, "text": "항아리·상자는 공격해서 부술 수 있다. 빛나는 것은 귀한 물건이 들었다." },
+      { "target": null, "text": "가까이 갔을 때 흔들리는 것은 위험하다. 저주나 독가스가 들었다." }
+    ]},
+    "boss_choice": { "title": "탈출 밧줄", "steps": [
+      { "target": ".overlay.return-stone .choice-row", "text": "지금 나가면 전부 가져간다. 더 내려가면 보상이 커지지만 죽으면 반입 장비까지 잃는다." }
+    ]},
+    "weapon_swap": { "title": "무기 교체", "steps": [
+      { "target": ".skill-row", "text": "무기가 바뀌면 좌클릭 주력 스킬도 바뀐다. 근접·원거리가 바뀌면 맞지 않는 스킬은 잠긴다." },
+      { "target": null, "text": "주력 강화 카드는 그 주력별로 보관되어, 같은 주력 무기를 다시 들면 켜진다." }
+    ]},
+    "death": { "title": "사망", "steps": [
+      { "target": null, "text": "죽으면 가방·반입 장비·이번 판 골드를 잃는다. 안전 주머니에 넣은 것만 창고로 돌아온다." },
+      { "target": null, "text": "창고와 석판 보관함은 그대로다. 다시 준비해서 내려가자." }
+    ]}
+  }
+}

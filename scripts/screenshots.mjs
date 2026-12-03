@@ -19,7 +19,7 @@ page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
 async function boot(clearSave = true) {
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/?notut`);
   if (clearSave) await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town') || window.__game?.scene?.isActive?.('Game'), null, { timeout: 15000 });
@@ -403,6 +403,34 @@ try {
       await sleep(900);
       await shot(`v0100-floor${d}`);
     }
+  }
+  if (which === 'v011' || which === 'all') {
+    await boot();
+    await ev(() => { window.__debug.stockStash(8); window.__debug.cleanupDemo(); });
+    await sleep(400);
+    await shot('v011-overflow-materials');
+    await page.locator('.inv-grid[data-grid="stash"] .inv-item').nth(2).click({ button: 'right' }); await sleep(250);
+    await shot('v011-context-menu');
+    await page.keyboard.press('Escape'); await sleep(150);
+    await page.locator('.bulk-btn').click(); await sleep(300);
+    await shot('v011-bulk-cleanup');
+    await page.keyboard.press('Escape'); await sleep(150);
+    await ev(() => window.__debug.setTab('vendor')); await sleep(300);
+    await shot('v011-junk-cart');
+    await ev(() => window.__debug.smithDemo()); await sleep(300);
+    await shot('v011-smith-materials');
+    // 튜토리얼 (notut 없이)
+    await page.goto(`http://localhost:${PORT}/`); await page.evaluate(() => localStorage.clear()); await page.reload();
+    await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town')); await sleep(1000);
+    await page.locator('.tutorial .btn.go').click(); await sleep(350);
+    await shot('v011-tutorial-camp');
+    await page.keyboard.press('Escape'); await sleep(300);
+    await page.keyboard.press('Escape'); await sleep(300);
+    await ev(() => window.__debug.depart());
+    await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').world?.player);
+    await page.waitForFunction(() => !!document.querySelector('.tutorial'), null, { timeout: 8000 });
+    await page.locator('.tutorial .btn.go').click(); await sleep(350);
+    await shot('v011-tutorial-run');
   }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }

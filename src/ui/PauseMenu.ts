@@ -7,6 +7,7 @@ import { isDesktop, quitGame } from '../platform';
 import { clear, el, uiRoot } from './dom';
 import { toast } from './Notify';
 import { uiStack } from './UiStack';
+import { resetTutorials } from './Tutorial';
 import { CURSOR_ICONS, CURSOR_NAMES, type CursorKind } from './cursors';
 
 export interface PauseOpts {
@@ -123,10 +124,13 @@ export class PauseMenu {
       '액션: WASD 이동 + 좌클릭 유지 공격 / 클래식: 클릭 이동·공격');
     row('자동 줍기', [['켬', () => s.autoPickup, () => { s.autoPickup = true; }], ['끔', () => !s.autoPickup, () => { s.autoPickup = false; }]], '석판·해독 노트를 밟으면 줍는다 (골드·구급 상자·심연 파편은 항상)');
     row('바닥 라벨 항상 표시', [['켬', () => s.alwaysLabels, () => { s.alwaysLabels = true; }], ['끔 (Alt)', () => !s.alwaysLabels, () => { s.alwaysLabels = false; }]]);
-    row('화면 흔들림', [['끔', () => s.shake === 0, () => { s.shake = 0; }], ['약하게', () => s.shake === 1, () => { s.shake = 1; }], ['보통', () => s.shake === 2, () => { s.shake = 2; }]]);
+    row('화면 흔들림', [['끔', () => s.shake === 0, () => { s.shake = 0; }], ['약하게', () => s.shake === 1, () => { s.shake = 1; }], ['보통', () => s.shake === 2, () => { s.shake = 2; }], ['강하게', () => s.shake === 3, () => { s.shake = 3; }]], '기본: 약하게');
+    row('줌 효과', [['켬', () => s.zoomFx, () => { s.zoomFx = true; }], ['끔', () => !s.zoomFx, () => { s.zoomFx = false; }]], '강한 타격 때 화면이 살짝 당겨짐');
     row('스킬 시전', [['즉시', () => s.castMode === 'instant', () => { s.castMode = 'instant'; }], ['누르고 떼서', () => s.castMode === 'release', () => { s.castMode = 'release'; }]], '누르고 떼서: 누르는 동안 바닥에 범위 표시');
     row('미니맵', [['켬', () => s.minimap, () => { s.minimap = true; }], ['끔', () => !s.minimap, () => { s.minimap = false; }]]);
     row('미니맵 크기', [['작게', () => s.minimapSize === 's', () => { s.minimapSize = 's'; }], ['보통', () => s.minimapSize === 'm', () => { s.minimapSize = 'm'; }], ['크게', () => s.minimapSize === 'l', () => { s.minimapSize = 'l'; }]]);
+    const tr = el('button', 'btn small', box, '튜토리얼 전체 다시 보기 (초기화)');
+    tr.onclick = () => { resetTutorials(); playSfx('ui'); toast('튜토리얼을 초기화했습니다 — 각 화면에 처음 들어갈 때 다시 나온다'); };
     const k = el('button', 'btn', box, '키 설정 ▶');
     k.onclick = () => this.go('keys');
   }

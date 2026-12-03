@@ -8,7 +8,7 @@ const server = await preview({ preview: { port: PORT, strictPort: true }, logLev
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
-await page.goto(`http://localhost:${PORT}/`); await page.evaluate(() => localStorage.clear()); await page.reload();
+await page.goto(`http://localhost:${PORT}/?notut`); await page.evaluate(() => localStorage.clear()); await page.reload();
 await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town'), null, { timeout: 15000 });
 await sleep(400);
 await page.evaluate(() => window.__debug.depart());

@@ -1,5 +1,6 @@
 // 베이스캠프: 시설 업그레이드 · 보급관 · 수집가 · 후원 재단 의뢰 · 기록 · 박물관 (Phaser 비의존 — 단위 테스트 대상)
 import facilitiesJson from '../data/facilities.json';
+import { SALVAGE, bulkCandidates, makeBulkRequest, type BulkRequest } from './salvage';
 import { BASES, CARDS, getBase, getSkill, HIDEOUT, RUNES, WEAPON_TYPES } from './data';
 import { createConsumable, createItem, generateItem, itemValue, rollSockets, maxSocketsFor } from './items';
 import { addRunes, takeRune, type Profile } from './save';
@@ -81,7 +82,8 @@ export type CollectorRequest =
   | { type: 'mainSkill'; skill: string; weaponType: WeaponType }
   | { type: 'eliteQuality'; slot: Slot }
   | { type: 'runes'; rune: string; count: number }
-  | { type: 'rareSlot'; slot: Slot };
+  | { type: 'rareSlot'; slot: Slot }
+  | BulkRequest;   // v0.11.0 처분형: 아무 등급·부위 N개 납품
 const SLOT_KO: Record<Slot, string> = { weapon: '무기', helm: '모자', armor: '작업복', shield: '보조구', gloves: '장갑' };
 export function describeRequest(r: CollectorRequest) {
   switch (r.type) {
@@ -89,6 +91,7 @@ export function describeRequest(r: CollectorRequest) {
     case 'eliteQuality': return `정교 품질 ${SLOT_KO[r.slot]}`;
     case 'runes': return `${RUNES.find((x) => x.id === r.rune)!.name} 석판 ${r.count}개`;
     case 'rareSlot': return `감정된 레어 ${SLOT_KO[r.slot]}`;
+    case 'bulk': return `아무 ${r.rarity === 'rare' ? '레어' : '마법'} ${SLOT_KO[r.slot]} ${r.count}개 (처분)`;
   }
 }
 export function requestMatches(r: CollectorRequest, item: EquipItem) {
@@ -101,13 +104,14 @@ export function requestMatches(r: CollectorRequest, item: EquipItem) {
   }
 }
 export function makeRequest(rng: Rng): CollectorRequest {
-  const types = HIDEOUT.collector.types;
+  const types = [...HIDEOUT.collector.types, { type: 'bulk', weight: SALVAGE.bulk.weight, reward: SALVAGE.bulk.reward as unknown as Record<string, number | [number, number]> }];
   const t = types[Number(rng.weighted(types.map((x, i) => [String(i), x.weight] as [string, number])))];
   if (t.type === 'mainSkill') {
     const wt = rng.pick(Object.keys(WEAPON_TYPES) as WeaponType[]);
     return { type: 'mainSkill', weaponType: wt, skill: rng.pick(Object.keys(WEAPON_TYPES[wt].mains)) };
   }
   if (t.type === 'eliteQuality') return { type: 'eliteQuality', slot: rng.pick(SLOTS) };
+  if (t.type === 'bulk') return makeBulkRequest(rng);
   if (t.type === 'runes') return { type: 'runes', rune: rng.pick(RUNES.filter((x) => x.tier === 'lesser')).id, count: t.count ?? 3 };
   return { type: 'rareSlot', slot: rng.pick(SLOTS) };
 }
@@ -124,6 +128,7 @@ function payReward(p: Profile, spec: Record<string, number | [number, number]>, 
   if (spec.crystals) { r.crystals = n(spec.crystals); p.crystals += r.crystals; }
   if (spec.runes) { for (let i = 0; i < n(spec.runes); i++) r.runes.push(rng.pick(RUNES.filter((x) => x.tier === 'middle')).id); addRunes(p, r.runes); }
   if (spec.fragments) r.fragments = n(spec.fragments);
+  if (spec.scrap) p.materials.scrap += n(spec.scrap);
   if (spec.socketBase) {
     const base = rng.pick(BASES);
     const it = createItem(base.id, 'normal'); it.quality = 'superior'; it.sockets = maxSocketsFor(it);
@@ -139,8 +144,12 @@ export function fulfillRequest(p: Profile, index: number, rng: Rng, item?: Equip
   if (r.type === 'runes') {
     if ((p.runeStorage[r.rune] ?? 0) < r.count) return { ok: false, reason: '석판이 부족합니다' };
     for (let i = 0; i < r.count; i++) takeRune(p, r.rune);
+  } else if (r.type === 'bulk') {
+    const c = bulkCandidates(p, r);
+    if (c.length < r.count) return { ok: false, reason: `창고에 맞는 장비가 부족합니다 (${c.length}/${r.count}, 잠긴 것 제외)` };
+    for (const it of c) p.stash.remove(it.uid);
   } else if (!item || !requestMatches(r, item)) return { ok: false, reason: '요청과 맞지 않는 물건입니다' };
-  const spec = HIDEOUT.collector.types.find((t) => t.type === r.type)!.reward;
+  const spec = r.type === 'bulk' ? (SALVAGE.bulk.reward as unknown as Record<string, number | [number, number]>) : HIDEOUT.collector.types.find((t) => t.type === r.type)!.reward;
   p.collector.splice(index, 1);
   return { ok: true, reward: payReward(p, spec, rng) };
 }

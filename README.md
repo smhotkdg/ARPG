@@ -57,7 +57,8 @@ npm run dist:win     # Windows 설치 파일(NSIS) → release/
 | 배낭 드래그 | 이동 · 장비 칸에 놓아 장착 · 패널 밖이나 주변 목록에 놓아 버리기 |
 | 석판을 각인 홈 장비 위로 드래그 | 석판 새기기 (빼낼 수 없음 — 정비 작업대에서 주문 해체로만) |
 | 현장 감정 키트를 미감정 장비 위로 드래그 | 그 자리에서 감정 |
-| 우클릭 (배낭/장비) | 빠른 장착 / 해제 |
+| 우클릭 (판 중 배낭/장비) | 빠른 장착 / 해제 |
+| 우클릭 (베이스캠프 창고/반입 장비) | 메뉴: 반입·창고 이동 · 판매 · 분해 · 버리기 · 잠금 |
 | E 또는 G (무너진 갱 위) | 3초 버티면 비상 탈출 |
 | 1 2 3 (레벨업 화면) | 카드 선택 |
 
@@ -93,6 +94,7 @@ npm run dist:win     # Windows 설치 파일(NSIS) → release/
 | `skills.json` · `skillCards.json` | 스킬 42종, 강화 카드 194장, 레벨업 가중치 |
 | `depths.json` · `traps.json` | 유적 층별 배율·드랍·바이옴 색, 함정 개수·주기·피해 |
 | `breakables.json` · `minimap.json` | 파괴 오브젝트 15종·드랍·위험 비율·배치, 미니맵 반경·크기 |
+| `salvage.json` · `tutorials.json` · `fx.json` | 분해 재료·고물상 수레·처분형 요청, 튜토리얼 문구, 흔들림·줌 세기 |
 | `keybinds.json` · `controls.json` | 키 설정 기본값, 줍기·버퍼·흔들림 수치 |
 | `droptables.json` · `economy.json` | 드랍 카테고리, 창고·주머니 크기, 아이템 가치 |
 | `blacksmith.json` · `facilities.json` · `hideout.json` · `gamble.json` | 정비 작업대, 시설, 베이스캠프 NPC·박물관, 도박·진품 감정 확률 |
@@ -125,6 +127,13 @@ scripts/       Playwright 스크린샷
 스프라이트로 바꿀 때는 `src/view/textures.ts`가 만드는 텍스처 키(`warrior`, `mummy_laborer`, `floor_b0_0`, `wall_b0`, `decor_sarcophagus` …)와 같은 키로 이미지를 로드하면 됩니다.
 
 ## 업데이트 노트
+
+### v0.11.0 — 장비 정리 · 튜토리얼 · 카메라 흔들림 완화
+- **장비 정리:** 아이템 우클릭으로 판매·분해·버리기·잠금을 합니다. 분해하면 재료(고철·정제 부품·고대 정수)가 나오고, 정비 작업대에서 골드 대신 씁니다.
+  - 창고의 **일괄 정리** 버튼이 있습니다. 고물상 수레(탈출 3회마다)와 처분형 수집가 요청도 생겼습니다.
+  - 창고가 가득 찬 채 탈출하면 넘친 장비는 임시 보관함으로 갑니다.
+- **튜토리얼:** 각 메뉴·기능에 처음 들어갈 때 스포트라이트로 설명합니다(? 버튼으로 다시 보기).
+- **흔들림:** 기본 "약하게"(예전의 35%)입니다. 일반 타격은 흔들리지 않고 쿨다운·상한을 둡니다. 줌 효과는 끌 수 있습니다.
 
 ### v0.10.0 — 미니맵 · 파괴 가능한 오브젝트
 - **미니맵:** 오른쪽 위, 탐험한 곳만 보입니다. 계단·갱·희귀 아이템·드문 오브젝트·정예 아이콘이 있고, 휠로 확대합니다. M을 누르면 큰 지도가 열립니다.
@@ -234,3 +243,4 @@ scripts/       Playwright 스크린샷
 | ![주변 아이템 패널](docs/screenshots/v090-nearby.png) | ![설정](docs/screenshots/v090-settings.png) |
 | ![미니맵](docs/screenshots/v0100-minimap.png) | ![큰 지도](docs/screenshots/v0100-bigmap.png) |
 | ![드문 오브젝트](docs/screenshots/v0100-breakable-rare.png) | ![독가스 단지](docs/screenshots/v0100-hazard-gas.png) |
+| ![우클릭 메뉴](docs/screenshots/v011-context-menu.png) | ![튜토리얼](docs/screenshots/v011-tutorial-camp.png) |

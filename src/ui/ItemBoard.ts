@@ -45,6 +45,8 @@ export interface BoardHooks {
   hint?: (item: Item, where: 'grid' | 'equip') => string | undefined;
   /** 이 요소 위로 놓으면 패널 안으로 취급 */
   panelSelector: string;
+  /** v0.11.0 우클릭 메뉴 (있으면 기본 우클릭 동작 대신) */
+  onContextMenu?: (item: Item, where: { grid?: BoardGrid; slot?: Slot }, e: MouseEvent) => void;
   /** 무기 툴팁에 붙일 추가 정보 (무기 교체 미리보기) */
   extraTooltip?: (item: Item, where: 'grid' | 'equip') => string;
 }
@@ -100,7 +102,7 @@ export class ItemBoard {
         const s = itemSize(it);
         Object.assign(d.style, { left: `${(L.w - s.w) * CELL / 2 + 2}px`, top: `${(L.h - s.h) * CELL / 2 + 2}px` });
         d.addEventListener('mousedown', (e) => { if (e.button === 0) this.startDrag({ item: it, from: 'equip', slot }, d, e); });
-        d.addEventListener('contextmenu', (e) => { e.preventDefault(); if (this.unequipTo(slot, this.grids[0])) this.changed(); });
+        d.addEventListener('contextmenu', (e) => { e.preventDefault(); if (this.hooks.onContextMenu) { tooltip.hide(); this.hooks.onContextMenu(it, { slot }, e); return; } if (this.unequipTo(slot, this.grids[0])) this.changed(); });
       }
     }
     for (const g of this.grids) {
@@ -113,6 +115,7 @@ export class ItemBoard {
         d.addEventListener('mousedown', (ev) => { if (ev.button === 0) this.startDrag({ item: e.item, from: 'grid', grid: g }, d, ev); });
         d.addEventListener('contextmenu', (ev) => {
           ev.preventDefault();
+          if (this.hooks.onContextMenu) { tooltip.hide(); this.hooks.onContextMenu(e.item, { grid: g }, ev); return; }
           const handled = this.hooks.onRightClick ? this.hooks.onRightClick(e.item, g) : (e.item.kind === 'equip' && this.equipFrom(g, e.item));
           if (handled) this.changed();
         });
@@ -127,6 +130,7 @@ export class ItemBoard {
     d.style.setProperty('--rc', RARITY_CSS[itemColorKey(it)]);
     const img = el('img', '', d);
     img.src = iconUrlCached(it); img.draggable = false;
+    if (it.locked) el('div', 'lock-badge', d, '🔒');
     if (it.kind === 'equip' && it.sockets > 0) {
       const socks = el('div', 'socks', d);
       for (let i = 0; i < it.sockets; i++) el('span', it.socketed[i] ? 'sock full' : 'sock', socks);

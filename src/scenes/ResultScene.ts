@@ -20,6 +20,8 @@ export interface RunResult {
   runewords: string[]; fragments: number;
   totalValue: number; records: string[]; quests: string[]; codexNew: number;
   unidUids: number[];   // 감정할 미감정 장비 (창고에 들어간 것)
+  overflow?: number;    // v0.11.0 임시 보관함으로 간 수
+  junkCart?: boolean;   // v0.11.0 고물상 수레 도착
 }
 
 export class ResultScene extends Phaser.Scene {
@@ -58,9 +60,17 @@ export class ResultScene extends Phaser.Scene {
     list('가져온 것', data.brought, data.goldKept, 'kept');
     list('잃은 것', data.lost, data.goldLost, 'lost');
     if (data.autoSold.length) el('div', 'hint', panel, `창고가 가득 차 자동 판매: ${data.autoSold.map((a) => `${escapeHtml(a.name)}(${a.value})`).join(', ')}`);
+    if (data.overflow) el('div', 'res-note warn', panel, `창고가 가득 차 <b>${data.overflow}개</b>가 임시 보관함으로 갔다 — 다음 출발 전에 정리해야 한다`);
+    if (data.junkCart) el('div', 'res-note', panel, '🛒 <b>고물상 수레가 왔다</b> — 보급관에서 특정 장비를 웃돈 주고 산다');
     const unid = data.unidUids.map(findOwned).filter((x): x is EquipItem => !!x && !!x.unid);
-    const btn = el('button', 'btn go', o, unid.length ? `감정하기 (${unid.length}) ▶` : '베이스캠프로');
-    btn.style.marginTop = '18px';
+    const btnRow = el('div', 'confirm-row', o);
+    btnRow.style.marginTop = '18px';
+    const btn = el('button', 'btn go', btnRow, unid.length ? `감정하기 (${unid.length}) ▶` : '베이스캠프로');
+    if (data.outcome === 'extract') {
+      const bulk = el('button', 'btn', btnRow, '일괄 정리 ▶');
+      bulk.title = '베이스캠프로 가서 바로 일괄 정리 창을 연다';
+      bulk.onclick = () => { o.remove(); this.scene.start('Town', { openBulk: true }); };
+    }
     btn.onclick = () => {
       o.remove();
       if (unid.length) showIdentify(unid, () => this.scene.start('Town'));

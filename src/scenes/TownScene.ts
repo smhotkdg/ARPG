@@ -15,6 +15,8 @@ const TOWN_TABS: [TownTab, string, string][] = [
   ['runes', '𓂀', '석판 보관함'], ['smith', '⚒', '정비 작업대'], ['vendor', '⚖', '보급관'], ['collector', '♜', '개인 수집가'],
   ['quests', '✉', '후원 재단'], ['facilities', '▲', '시설'], ['gamble', '⚄', '암시장'], ['appraiser', '⌕', '감정사'], ['museum', '⌂', '박물관'],
 ];
+/** 탭 → 튜토리얼 id (암시장은 하위 탭마다 HideoutPanels에서) */
+const TAB_TUT: Partial<Record<TownTab, string>> = { runes: 'tablets', smith: 'smith', vendor: 'vendor', collector: 'collector', quests: 'quests', facilities: 'facilities', appraiser: 'appraiser', museum: 'museum' };
 /** 창고 아이템 클릭으로 선택하는 탭 */
 const PICK_TABS: TownTab[] = ['smith', 'vendor', 'gamble', 'museum'];
 import { Inventory } from '../core/inventory';
@@ -43,6 +45,14 @@ import { VIEW } from '../config';
 import { ensureBiomeTextures } from '../view/textures';
 import { isDesktop, quitGame, toggleFullscreen } from '../platform';
 import { uiStack } from '../ui/UiStack';
+import { showMenu, confirmBox, type MenuItem } from '../ui/ContextMenu';
+import { openBulkCleanup } from '../ui/BulkCleanup';
+import { helpButton, showTutorial, tutorialHooks, clearTutorialQueue } from '../ui/Tutorial';
+import { altCost, formatMaterials, hasMaterials, MATERIAL_IDS, materialName, overflowBlocksDeparture, overflowToStash, salvage, salvagePreview, toggleLock } from '../core/salvage';
+import { sell, sellPrice } from '../core/hideout';
+import { removeOwned } from '../ui/HideoutPanels';
+import { iconUrlCached } from '../view/icons';
+import type { Item, Slot } from '../core/types';
 import { PauseMenu } from '../ui/PauseMenu';
 import { actionOfKey, codeToKey } from '../core/keybinds';
 import { currentKeymap, keyOf, skillKeyLabels } from '../game/keys';
@@ -53,7 +63,7 @@ export class TownScene extends Phaser.Scene {
   private board: ItemBoard | null = null;
   constructor() { super('Town'); }
 
-  create() {
+  create(data?: { openBulk?: boolean }) {
     this.cameras.main.setZoom(VIEW.zoom).centerOn(VIEW.logicalW / 2, VIEW.logicalH / 2);
     this.drawBackdrop();
     this.root = el('div', 'town', uiRoot());
@@ -71,7 +81,10 @@ export class TownScene extends Phaser.Scene {
       if (this.pause || e.repeat) return;
       if (actionOfKey(currentKeymap(), key) === 'codex') this.codex.toggle();
     });
-    this.events.once('shutdown', () => { this.board?.destroy(); this.root.remove(); this.codex.destroy(); this.pause?.root.remove(); this.pause = null; uiStack.clear(); tooltip.hide(); });
+    tutorialHooks.onOpen = null; tutorialHooks.onClose = null;
+    this.time.delayedCall(400, () => { showTutorial('camp'); showTutorial('stash'); });
+    if (data?.openBulk) this.time.delayedCall(250, () => openBulkCleanup(() => this.render()));
+    this.events.once('shutdown', () => { this.board?.destroy(); this.root.remove(); this.codex.destroy(); this.pause?.root.remove(); this.pause = null; clearTutorialQueue(); uiStack.clear(); tooltip.hide(); });
     (window as unknown as { __debug: Record<string, unknown> }).__debug = Object.assign(
       (window as unknown as { __debug?: Record<string, unknown> }).__debug ?? {},
       {
@@ -117,6 +130,14 @@ export class TownScene extends Phaser.Scene {
           profile.gold += 350;
           persist(); this.render();
         },
+        materials: () => ({ ...profile.materials }),
+        cleanupDemo: () => {
+          profile.materials = { scrap: 14, parts: 6, essence: 1 };
+          for (let i = 0; i < 3; i++) profile.overflow.push(generateItem(rng, { rarity: i === 2 ? 'rare' : 'magic', depth: 2 }));
+          profile.junkCart = { offers: [{ slot: 'gloves', rarity: 'magic', left: 2 }, { slot: 'helm', rarity: 'normal', left: 2 }, { slot: 'weapon', rarity: 'rare', left: 1 }], arrivedAt: 3 };
+          for (const [b, r] of [['leather_gloves', 'magic'], ['pith_helmet', 'normal'], ['rusty_machete', 'rare']] as const) profile.stash.add(generateItem(rng, { rarity: r, baseId: b }));
+          persist(); this.render();
+        },
         profileSummary: () => ({ gold: profile.gold, stash: profile.stash.entries.length, loadout: Object.values(profile.loadout).filter(Boolean).length, runes: { ...profile.runeStorage }, stats: { ...profile.stats } }),
       },
     );
@@ -158,14 +179,18 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.10.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.11.0</small>');
     const st = profile.stats;
     el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 지하 ${st.maxDepth}층 · 도감 ${codexCount(profile)}/${codexTotal()}`);
 
     // ---- 왼쪽: 창고 · 반입 장비 ----
     const left = el('div', 'panel town-stash', root);
-    el('h2', '', left, '창고 · 반입 장비');
+    helpButton(el('h2', '', left, '창고 · 반입 장비'), 'stash');
     el('div', 'town-gold', left, `은행 골드 <b>${profile.gold}</b>`);
+    el('div', 'town-mats hint', left, MATERIAL_IDS.map((m) => `${materialName(m)} <b>${profile.materials[m]}</b>`).join(' · '));
+    const bulkBtn = el('button', 'btn small bulk-btn', left, '일괄 정리');
+    bulkBtn.onclick = () => { playSfx('ui'); openBulkCleanup(() => this.render()); };
+    if (profile.overflow.length) this.renderOverflow(left);
     const body = el('div', 'stash-body', left);
     const eqCol = el('div', 'stash-eq', body);
     el('div', 'town-sec', eqCol, '반입 장비 <span class="hint">— 죽으면 잃는다</span>');
@@ -176,6 +201,7 @@ export class TownScene extends Phaser.Scene {
       panelSelector: '.town-stash',
       hint: (it, where) => it.kind === 'equip' ? (PICK_TABS.includes(this.tab) ? '클릭: 선택' : where === 'grid' ? '우클릭: 반입 장비로' : '우클릭: 창고로') : undefined,
       onPick: (it) => { if (PICK_TABS.includes(this.tab) && it.kind === 'equip') { this.selected = it; playSfx('ui'); this.render(); } },
+      onContextMenu: (it, where, e) => this.itemMenu(it, where, e),
     });
     this.board.selectedUid = this.selected?.uid ?? null;
     this.board.mountEquip(eqCol);
@@ -195,9 +221,11 @@ export class TownScene extends Phaser.Scene {
       const t = el('div', `fac-btn ${this.tab === id ? 'on' : ''}`, bar, `<div class="fac-ic">${icon}</div><div class="fac-lb">${label}</div>`);
       const badge = this.tabBadge(id);
       if (badge) el('div', 'fac-badge', t, badge);
-      t.onclick = () => { if (this.tab !== id) { this.tab = id; this.selected = null; playSfx('ui'); this.render(); } };
+      t.onclick = () => { if (this.tab !== id) { this.tab = id; this.selected = null; playSfx('ui'); this.render(); const tid = TAB_TUT[id]; if (tid) showTutorial(tid); } };
     }
-    el('h2', '', panel, TOWN_TABS.find((x) => x[0] === this.tab)![2]);
+    const tutId = TAB_TUT[this.tab];
+    const h2 = el('h2', '', panel, TOWN_TABS.find((x) => x[0] === this.tab)![2]);
+    if (tutId) helpButton(h2, tutId);
     if (this.tab !== 'runes') uiStack.push({ id: 'town-tab', close: () => { this.tab = 'runes'; this.selected = null; this.render(); } });
     else uiStack.remove('town-tab');
     const tabBody = el('div', 'town-tab-body', panel);
@@ -273,6 +301,43 @@ export class TownScene extends Phaser.Scene {
     this.pause = new PauseMenu({ inRun: false, onResume: () => { this.pause = null; }, onSettingsChanged: () => this.render() });
   }
 
+  /** v0.11.0 우클릭 메뉴: 반입/창고 이동 · 판매 · 분해 · 버리기 · 잠금 */
+  private itemMenu(it: Item, where: { slot?: Slot }, e: MouseEvent) {
+    const pt = toUi(e.clientX, e.clientY);
+    const locked = it.locked ? '잠긴 아이템입니다' : null;
+    const done = (msg: string, sfx: 'gold' | 'runeword' | 'ui' = 'ui') => { persist(); playSfx(sfx); toast(msg); if (this.selected?.uid === it.uid) this.selected = null; this.render(); };
+    const matText = (pv: NonNullable<ReturnType<typeof salvagePreview>>) => MATERIAL_IDS.filter((m) => pv.mats[m]).map((m) => `${materialName(m)} ${pv.mats[m]![0]}~${pv.mats[m]![1]}`).join(' · ');
+    const items: MenuItem[] = [];
+    if (it.kind === 'equip' && !where.slot) items.push({ label: '반입 장비로', action: () => { const b = this.board!; if (b.equipFrom(b.grids[0], it)) done('반입 장비로 옮겼습니다'); else toast('옮길 수 없습니다'); } });
+    if (where.slot) items.push({ label: '창고로', action: () => { if (this.board!.unequipTo(where.slot!, this.board!.grids[0])) done('창고로 옮겼습니다'); else toast('창고에 공간이 없습니다'); } });
+    items.push({ label: '판매', hint: `${sellPrice(it)} 골드`, disabled: locked, action: () => { if (removeOwned(it)) done(`판매 +${sell(profile, it)} 골드`, 'gold'); } });
+    const pv = salvagePreview(it);
+    items.push({ label: '분해', hint: pv ? `${matText(pv)}${pv.runes ? ` · 석판 ${pv.runes}개 회수` : ''}` : '장비만', disabled: locked ?? (pv ? null : '장비만 분해할 수 있습니다'), action: () => {
+      const doIt = () => { if (!removeOwned(it)) return; const r = salvage(profile, it, rng)!; done(`분해 — ${formatMaterials(r.mats) || '재료 없음'}${r.runes.length ? ` · 석판 ${r.runes.map((x) => getRune(x).name).join(', ')}` : ''}`, 'runeword'); };
+      if (it.kind === 'equip' && pv && (it.rarity === 'rare' || it.rarity === 'unique' || it.runeword || it.socketed.length)) confirmBox('분해', `<b>${escapeHtml(itemDisplayName(it))}</b>을(를) 분해합니다.<br>얻는 것: ${matText(pv)}${pv.runes ? `<br>박힌 석판 ${it.socketed.length}개 중 <b>${pv.runes}개</b>만 무작위 회수` : ''}`, '분해', doIt);
+      else doIt();
+    } });
+    items.push({ label: '버리기', danger: true, disabled: locked, action: () => confirmBox('버리기', `<b>${escapeHtml(itemDisplayName(it))}</b>을(를) 완전히 버립니다. 되돌릴 수 없습니다.`, '버리기', () => { if (removeOwned(it)) done('버렸습니다'); }) });
+    items.push({ label: it.locked ? '잠금 해제' : '잠금', hint: it.locked ? '' : '판매·분해·버리기·일괄 정리에서 제외', action: () => { const v = toggleLock(it); done(v ? '잠갔습니다' : '잠금을 풀었습니다'); } });
+    showMenu(pt.x, pt.y, itemDisplayName(it), items);
+  }
+
+  /** v0.11.0 임시 보관함: 창고가 가득 찬 채 탈출한 장비 (출발 전에 비워야 함) */
+  private renderOverflow(parent: HTMLElement) {
+    const box = el('div', 'overflow-box', parent);
+    el('div', 'town-sec', box, `임시 보관함 ${profile.overflow.length}개 <span class="hint">— 창고가 가득 차서 여기 왔다. 출발 전에 비워야 한다</span>`);
+    profile.overflow.forEach((it, i) => {
+      const row = el('div', 'hx-row', box);
+      const c = el('div', 'hx-item', row); const img = el('img', '', c); img.src = iconUrlCached(it);
+      el('span', '', c, escapeHtml(itemDisplayName(it))).style.color = RARITY_CSS[itemColorKey(it)];
+      c.addEventListener('mouseenter', (e) => { const q = toUi(e.clientX, e.clientY); tooltip.show(itemTooltipHtml(it), q.x, q.y); });
+      c.addEventListener('mouseleave', () => tooltip.hide());
+      const b1 = el('button', 'btn small', row, '창고로'); b1.onclick = () => { if (overflowToStash(profile, i)) { persist(); playSfx('ui'); this.render(); } else toast('창고에 공간이 없습니다'); };
+      const b2 = el('button', 'btn small', row, `판매 ${sellPrice(it)}`); b2.onclick = () => { profile.overflow.splice(i, 1); sell(profile, it); persist(); playSfx('gold'); this.render(); };
+      if (it.kind === 'equip') { const b3 = el('button', 'btn small', row, '분해'); b3.onclick = () => { profile.overflow.splice(i, 1); const r = salvage(profile, it, rng)!; persist(); playSfx('runeword'); toast(`분해 — ${formatMaterials(r.mats)}`); this.render(); }; }
+    });
+  }
+
   private btnBox: HTMLDivElement | null = null;
   private tab: TownTab = 'runes';
   /** 시설 아이콘의 알림 배지 (완료 의뢰·납품 가능·석관) */
@@ -297,32 +362,38 @@ export class TownScene extends Phaser.Scene {
       sel.addEventListener('mouseleave', () => tooltip.hide());
     }
     const acts = el('div', 'smith-acts', body);
-    const act = (title: string, desc: string, why: string | null, run: () => SmithResult) => {
-      const row = el('div', `smith-act ${why ? 'off' : ''}`, acts);
+    /** alt: 골드 대신 재료로 내기 (base: 골드와 무관한 불가 사유) */
+    const act = (title: string, desc: string, why: string | null, run: (useMat?: boolean) => SmithResult, alt?: { cost: ReturnType<typeof altCost>; base: string | null }) => {
+      const row = el('div', `smith-act ${why && !(alt?.cost && !alt.base && hasMaterials(profile, alt.cost)) ? 'off' : ''}`, acts);
       el('div', 'smith-act-t', row, title);
-      el('div', 'smith-act-d hint', row, why ?? desc);
-      const b = el('button', 'btn small', row, '실행');
-      b.disabled = !!why;
-      b.onclick = () => {
-        const r = run();
+      el('div', 'smith-act-d hint', row, (why ?? desc) + (alt?.cost && !alt.base ? ` <span class="mat-alt">또는 재료: ${formatMaterials(alt.cost)}</span>` : ''));
+      const go = (useMat: boolean) => {
+        const r = run(useMat);
         if (!r.ok) { toast(r.reason); playSfx('ui'); return; }
         persist();
         if (r.success === false) { toast(r.msg); playSfx('ui'); }
         else { toast(r.msg); playSfx('runeword'); }
         this.render();
       };
+      const b = el('button', 'btn small', row, '실행');
+      b.disabled = !!why; b.onclick = () => go(false);
+      if (alt?.cost && !alt.base) {
+        const m = el('button', 'btn small mat-btn', row, '재료로');
+        m.disabled = !hasMaterials(profile, alt.cost); if (m.disabled) m.title = `재료 부족 (${formatMaterials(alt.cost)})`;
+        m.onclick = () => go(true);
+      }
     };
     const gold = (c: number) => (profile.gold < c ? `골드 부족 (${c})` : null);
     if (it) {
       const punchWhy = canPunch(it);
       const pc = socketPunchCost(it, profile);
-      act('각인 홈 파기', `${pc} 골드 · 각인 홈 ${it.sockets} → ${it.sockets + 1} (최대 ${maxSocketsFor(it)})`, punchWhy ?? gold(pc), () => punchSocket(profile, it));
+      act('각인 홈 파기', `${pc} 골드 · 각인 홈 ${it.sockets} → ${it.sockets + 1} (최대 ${maxSocketsFor(it)})`, punchWhy ?? gold(pc), (u) => punchSocket(profile, it, u), { cost: altCost('socketPunch', it), base: punchWhy });
       const qi = qualityUpgradeInfo(it, profile);
       act('품질 올리기', qi ? `${qi.cost} 골드 · ${getQuality(it.quality).name || '일반'} → ${getQuality(qi.next).name} · 성공 ${Math.round(qi.chance * 100)}% (실패 시 골드만 소모)` : '',
-        qi ? gold(qi.cost) : '이미 최고 품질', () => upgradeQuality(profile, it, rng));
+        qi ? gold(qi.cost) : '이미 최고 품질', (u) => upgradeQuality(profile, it, rng, u), { cost: altCost('qualityUpgrade', it), base: qi ? (it.corrupted ? '저주' : null) : '최고' });
       const dn = dismantleRecoverCount(it.socketed.length);
       act('고대 주문 해체', `${dismantleCost(profile)} 골드 · 베이스로 되돌리고 석판 ${dn}개 무작위 회수`, it.runeword ? gold(dismantleCost(profile)) : '고대 주문 아이템만',
-        () => dismantle(profile, it, rng));
+        (u) => dismantle(profile, it, rng, u), { cost: altCost('dismantle', it), base: it.runeword ? null : '아님' });
       const rc = rerollCost(it, profile);
       const have = rc.rune ? profile.runeStorage[rc.rune] ?? 0 : 0;
       act('재련 (수치 다시 굴림)', rc.rune ? `${rc.gold} 골드 + ${getRune(rc.rune).glyph} ${getRune(rc.rune).name} 석판 ${rc.runeCount}개 (보유 ${have})` : '',
@@ -331,7 +402,7 @@ export class TownScene extends Phaser.Scene {
     if (it) {
       const mc = mainRerollCost(it, profile);
       act('주력 스킬 재굴림', it.mainSkill ? `${mc} 골드 · 지금: ${getSkillDef(it.mainSkill).name} → 같은 무기 종류의 다른 주력` : '',
-        weaponTypeOf(it) ? gold(mc) : '무기만', () => rerollMainSkill(profile, it, rng));
+        weaponTypeOf(it) ? gold(mc) : '무기만', (u) => rerollMainSkill(profile, it, rng, u), { cost: altCost('mainReroll', it), base: weaponTypeOf(it) ? null : '무기만' });
     }
     const ec = stashExpandCost(profile);
     act('창고 확장', ec !== null ? `${ec} 골드 · 창고 ${profile.stash.cols}×${profile.stash.rows} → ×${profile.stash.rows + BLACKSMITH.stashExpand.rowsPerPurchase}` : '',
@@ -359,6 +430,7 @@ export class TownScene extends Phaser.Scene {
   }
 
   depart() {
+    if (overflowBlocksDeparture(profile)) { toast(`임시 보관함에 장비 ${profile.overflow.length}개 — 창고로 옮기거나 처분한 뒤 출발하세요`, 3000); playSfx('fail'); return; }
     profile.questRerollUsed = 0;
     newRun();
     const dep = departLoadout(profile);

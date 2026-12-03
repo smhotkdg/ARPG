@@ -1,3 +1,4 @@
+import { overflowBlocksDeparture } from '../src/core/salvage';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { ECONOMY, getDepth, getRune, UNIQUES } from '../src/core/data';
@@ -99,14 +100,17 @@ describe('탈출 · 사망 규칙', () => {
     expect(p.stats.deaths).toBe(1);
   });
 
-  it('창고가 가득 차면 넘치는 장비는 추정 가치로 자동 판매', () => {
+  it('창고가 가득 차면 넘치는 장비는 임시 보관함으로 (v0.11.0 — 자동 판매 대신), 비우기 전엔 출발 불가', () => {
     const p = defaultProfile();
     while (p.stash.add(createItem('pith_helmet', 'normal'))) { /* 가득 채우기 */ }
     const h = haul();
     h.bag.add(createItem('pith_helmet', 'rare'));
     const s = settleExtract(p, h);
-    expect(s.autoSold.length).toBe(1);
-    expect(p.gold).toBe(123 + s.autoSold[0].value);
+    expect(s.autoSold.length).toBe(0);
+    expect(s.overflow.length).toBeGreaterThanOrEqual(1);
+    expect(p.overflow.length).toBe(s.overflow.length);
+    expect(p.gold).toBe(123);
+    expect(overflowBlocksDeparture(p)).toBe(true);
   });
 
   it('기본 보급: 창고가 비어도 무한 지급, 반입 장비가 없으면 출발 시 자동 장착', () => {

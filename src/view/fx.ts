@@ -1,5 +1,6 @@
 // 손맛 연출: 피해 숫자, 파편, 광역 링, 빛기둥, 텔레그래프 등.
 import Phaser from 'phaser';
+import FX from '../data/fx.json';
 import { depthOf, TILE_H, TILE_W, tileToScreen } from '../core/iso';
 import type { ActorView } from './ActorView';
 import { VIEW } from '../config';
@@ -117,9 +118,20 @@ export class Fx {
     return [beam, glow];
   }
 
-  /** 화면 흔들림 세기 배율 (설정: 끔/약하게/보통) */
+  /** 화면 흔들림 단계 배율 (설정 단계 → fx.json levels) · 줌 효과 켜기 */
   static shakeScale = 1;
-  shake(intensity = 0.004, ms = 90) { if (Fx.shakeScale > 0) this.scene.cameras.main.shake(ms, intensity * Fx.shakeScale); }
+  static zoomEnabled = true;
+  private lastShake = { at: -1, k: 0 };
+  private lastZoom = -1;
+  /** v0.11.0: 기본 세기 35%, 0.12초 쿨다운(더 센 것만 교체), 합산 상한 */
+  shake(intensity = 0.004, ms = 90) {
+    if (Fx.shakeScale <= 0) return;
+    const k = Math.min(FX.maxIntensity, intensity * FX.baseScale * Fx.shakeScale);
+    const now = this.scene.time.now / 1000;
+    if (now - this.lastShake.at < FX.cooldown && k <= this.lastShake.k) return;
+    this.lastShake = { at: now, k };
+    this.scene.cameras.main.shake(ms, k, true);
+  }
 
   // ================= 타격감 / 스킬 강화 이펙트 =================
 
@@ -158,6 +170,11 @@ export class Fx {
 
   /** 카메라 줌 펀치 */
   zoomPunch(amount = 0.03, ms = 80) {
+    if (!Fx.zoomEnabled) return;
+    const now = this.scene.time.now / 1000;
+    if (now - this.lastZoom < FX.zoomCooldown) return;
+    this.lastZoom = now;
+    amount *= FX.zoomScale;
     const cam = this.scene.cameras.main;
     this.scene.tweens.killTweensOf(cam);
     cam.setZoom(VIEW.zoom);

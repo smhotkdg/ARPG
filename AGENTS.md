@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.10.0**
+> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.11.0**
 
 ---
 
@@ -39,7 +39,7 @@ npm install
 npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
 npm run app          # 빌드 후 Electron 데스크톱 앱
 npm run app:dev      # Vite 핫 리로드 + Electron
-npm test             # Vitest (현재 151개)
+npm test             # Vitest (현재 159개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
@@ -87,6 +87,7 @@ src/
     idmap.ts        v0.8.0 기존 id → 새 id 매핑 + v2→v3 세이브 변환
     keybinds.ts     v0.9.0 키 설정 (기본값·사용자 값 합치기, 맞바꿈, 예약 키, KeyboardEvent.code → 키 이름)
     controls.ts     v0.9.0 빠른 줍기 대상·자동 줍기 대상·주변 목록 정렬
+    salvage.ts      v0.11.0 판매·분해(재료)·잠금, 일괄 정리 대상·제외, 고물상 수레, 처분형 요청, 재료로 작업대 비용, 임시 보관함
     breakables.ts   v0.10.0 파괴 오브젝트 배치(방 가장자리)·등급·위험 오브젝트·드랍 굴림
     mapgen.ts       방+통로 생성, 보스 아레나, decorationSpots
     pathfinding.ts  A* + 경로 다듬기
@@ -104,6 +105,9 @@ src/
     UiStack.ts      v0.9.0 열린 패널 스택 — ESC는 맨 위 하나만 닫는다 (선택창은 넣지 않음)
     PauseMenu.ts    v0.9.0 일시정지 메뉴 · 설정 · 키 설정 · 조작 안내
     cursors.ts      v0.9.0 상황별 CSS 커서 (기본·검·손·문)
+    ContextMenu.ts  v0.11.0 우클릭 메뉴·확인 창
+    BulkCleanup.ts  v0.11.0 일괄 정리 창
+    Tutorial.ts     v0.11.0 튜토리얼(스포트라이트·? 버튼·대기열). 자동화는 주소에 ?notut
     Minimap.ts      v0.10.0 미니맵(오른쪽 위)·큰 지도(M) — 마름모 투영, 안개는 RunState.revealed
   scenes/        Boot → Town(거점) → Game(필드/보스) → Result
   audio/sfx.ts   효과음 자리 (현재 무음 placeholder)
@@ -160,6 +164,9 @@ docs/screenshots/  Playwright 결과물
 | 선택창 입력 잠금 0.9초 | `src/ui/Overlays.ts` `ARM_MS` |
 | 파괴 오브젝트 종류·내구·방당 개수·등급·위험 비율·드랍 | `src/data/breakables.json` |
 | 미니맵 밝히는 반경·크기·확대 단계 | `src/data/minimap.json` |
+| 분해 재료·재료 비용·고물상 수레·처분형 요청 | `src/data/salvage.json` |
+| 튜토리얼 27종 문구·스포트라이트 대상 | `src/data/tutorials.json` |
+| 카메라 흔들림 단계·기본 세기 35%·쿨다운·상한·줌 | `src/data/fx.json` |
 | 키 설정 기본값 (조작 모드별)·예약 키 | `src/data/keybinds.json` |
 | 빠른 줍기 반경·연속 간격, 주변 패널 반경, 입력 버퍼, 라벨 판정 여유, 흔들림 단계 | `src/data/controls.json` |
 | 궁수 후퇴·근접 당황·피격 경직 | `src/data/monsters.json` 궁수 항목 (`retreat*`, `panicRange`, `hitStagger`) |
@@ -241,6 +248,10 @@ docs/screenshots/  Playwright 결과물
 | 0.10.0 | 파괴 오브젝트는 **몬스터 목록에 넣고 `breakable` 표식**으로 AI·경험치·처치 효과를 건너뜀 | 모든 타격 판정(스킬 모양·투사체·함정)을 재사용 |
 | 0.10.0 | 위험 오브젝트는 흔한 겉모습으로만 위장, 드묾(빛남)은 항상 안전 + 가까이 가면 흔들림 단서 | 억까 금지 (명세) |
 | 0.10.0 | 봇 전·후 비교는 같은 시드로 짝지어 측정 | 맵 운이 차이를 덮음 |
+| 0.11.0 | 분해 재료는 정비 작업대 비용을 골드 **대신** 낼 수 있게 (골드 가격 유지) | 기존 경제 조정을 해치지 않음 |
+| 0.11.0 | 창고가 가득 차면 자동 판매 대신 임시 보관함 + 출발 불가 | 명세 |
+| 0.11.0 | 흔들림은 일반 타격 없음·기본 35%·0.12초 쿨다운·합산 상한. 히트스톱 등 나머지 타격감 유지 | 어지러움 (사용자 피드백) |
+| 0.11.0 | 자동화 스크립트는 `?notut`으로 튜토리얼을 끈다 | 튜토리얼이 게임을 멈추므로 |
 
 ---
 

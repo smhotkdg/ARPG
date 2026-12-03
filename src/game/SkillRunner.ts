@@ -324,7 +324,7 @@ export class SkillRunner {
     w.fx.ring(x, y, r, color, 280, true);
     w.fx.crack(x, y);
     w.fx.dust(x, y, finisher ? 8 : 4, 1.2);
-    w.fx.shake(finisher ? 0.009 : 0.005, 110);
+    if (finisher) w.fx.shake(0.009, 110);   // 일반 타격은 흔들림 없음
     if (finisher) { w.fx.spikes(x, y, 4); w.fx.screenFlash(0xffa040, 0.08, 100); }
   }
   private fxLine(def: SkillDef, x: number, y: number, d: Vec, len: number, color: number, finisher: boolean) {
@@ -338,7 +338,7 @@ export class SkillRunner {
         const px = x + d.x * i * 0.7, py = y + d.y * i * 0.7;
         w.schedule(i * 0.03, () => { w.fx.crack(px, py); if (i % 2) w.fx.spikes(px, py, 2); });
       }
-      w.fx.shake(finisher ? 0.009 : 0.005, 160);
+      if (finisher) w.fx.shake(0.009, 160);
     }
   }
 

@@ -41,16 +41,19 @@ import type { RunResult } from './ResultScene';
 import { VIEW } from '../config';
 import type { NearbyRow } from '../ui/InventoryPanel';
 import { PauseMenu } from '../ui/PauseMenu';
+import { clearTutorialQueue, closeTutorial, showTutorial, tutorialActive, tutorialHooks } from '../ui/Tutorial';
 import { uiStack } from '../ui/UiStack';
 import { CURSORS, type CursorKind } from '../ui/cursors';
 import { actionOfKey, codeToKey, SKILL_ACTIONS } from '../core/keybinds';
 import { currentKeymap } from '../game/keys';
 import { CONTROLS, quickPickTarget, sortNearby } from '../core/controls';
 import { Fx } from '../view/fx';
+import FXCFG from '../data/fx.json';
 import { iconUrlCached } from '../view/icons';
 import { getBase } from '../core/data';
 import { itemSize } from '../core/items';
 import { BreakableSystem } from '../game/Breakables';
+import { maybeJunkCart } from '../core/salvage';
 import { Minimap, MINIMAP, type MinimapIcon } from '../ui/Minimap';
 
 const MAP_NAMES = ['유적 1구역', '유적 2구역', '유적 3구역', '대제사장의 방'];
@@ -103,7 +106,7 @@ export class GameScene extends Phaser.Scene {
     this.modal = null; this.pendingLevelUps = 0; this.leaving = false; this.boss = null; this.exitPortal = null;
     this.sealed = null; this.channel = null; this.traps = null; this.pause = null; this.pickupHeld = false; this.breakables = null; this.mmT = 0;
     uiStack.clear();
-    Fx.shakeScale = CONTROLS.shakeLevels[profile.settings.shake] ?? 1;
+    Fx.shakeScale = FXCFG.levels[profile.settings.shake] ?? 1; Fx.zoomEnabled = profile.settings.zoomFx;
     this.codexAtStart = codexCount(profile);
     if (GameScene.nextSeed !== null) { rng.reseed(GameScene.nextSeed); GameScene.nextSeed = null; }
     const map = this.isBossMap ? generateBossArena() : generateField(rng);
@@ -189,6 +192,10 @@ export class GameScene extends Phaser.Scene {
     this.installDebug();
     this.syncEquipCards();
     this.time.delayedCall(600, () => this.checkResonances());
+    // 튜토리얼: 원정 중에는 게임 일시정지
+    tutorialHooks.onOpen = () => { if (!this.pause) this.setPaused(true); };
+    tutorialHooks.onClose = () => { if (!this.pause) this.setPaused(false); };
+    this.time.delayedCall(1700, () => showTutorial('run_start'));
   }
 
   // ---------------- 무기 · 장비 ----------------
@@ -206,6 +213,7 @@ export class GameScene extends Phaser.Scene {
     if (this.lastMain && main !== this.lastMain) {
       const p = this.world.player;
       this.world.fx.callout(p.x, p.y, p.view.height + 10, `주력: ${getSkillDef(main).name}`, getSkillDef(main).color ?? '#ffffff');
+      showTutorial('weapon_swap');
       p.combo = 0;
     }
     this.lastMain = main;
@@ -283,6 +291,7 @@ export class GameScene extends Phaser.Scene {
   /** ESC: 닫을 수 없는 선택창이면 흔들기 → 맨 위 패널 하나 닫기 → 없으면 일시정지 메뉴 */
   private onEsc() {
     if (this.pause?.isCapturing) return;
+    if (tutorialActive()) { closeTutorial(); return; }
     if (this.modal) {
       this.modal.classList.remove('must-choose'); void this.modal.offsetWidth; this.modal.classList.add('must-choose');
       return;
@@ -309,7 +318,7 @@ export class GameScene extends Phaser.Scene {
   onSettingsChanged() {
     this.hud.refreshKeys();
     this.minimap?.setVisible(profile.settings.minimap); this.minimap?.setSize(profile.settings.minimapSize); this.mmT = 0;
-    Fx.shakeScale = CONTROLS.shakeLevels[profile.settings.shake] ?? 1;
+    Fx.shakeScale = FXCFG.levels[profile.settings.shake] ?? 1; Fx.zoomEnabled = profile.settings.zoomFx;
   }
   private abandonRun() {
     const p = this.world.player;
@@ -319,6 +328,16 @@ export class GameScene extends Phaser.Scene {
   }
   /** 큰 지도 (M): 이동·전투는 계속, M·ESC로 닫기 */
   toggleBigMap() { this.minimap.toggleBig(); }
+
+  /** 근처에 처음 나타난 것에 대한 튜토리얼 (무너진 갱·함정·파괴 오브젝트) */
+  private tutT = 0;
+  private checkTutorials() {
+    this.tutT -= 1; if (this.tutT > 0) return; this.tutT = 20;
+    const p = this.world.player; const near = (x: number, y: number, r: number) => Math.hypot(x - p.x, y - p.y) <= r;
+    if (this.sealed && near(this.sealed.x, this.sealed.y, 6)) showTutorial('sealed');
+    if (this.traps?.defs.some((d) => (d.kind === 'boulder' ? near((d.from.x + d.to.x) / 2, (d.from.y + d.to.y) / 2, 5) : near(d.at.x, d.at.y, 5)))) showTutorial('trap');
+    if (this.breakables?.objects.some((m) => !m.dead && near(m.x, m.y, 4))) showTutorial('breakable');
+  }
 
   // ---------------- v0.10.0 파괴 오브젝트 · 미니맵 ----------------
   private onBreakableBroken(m: Monster) {
@@ -440,6 +459,8 @@ export class GameScene extends Phaser.Scene {
   /** 바닥에서 치운 뒤 공통 처리 (석판 기록) */
   private afterTake(gi: GroundItem) {
     const d = gi.drop;
+    if (d.type === 'item' && d.item.rarity === 'normal' && d.item.sockets > 0) showTutorial('socket');
+    if (d.type === 'item' && d.item.unid) showTutorial('unid');
     if (d.type === 'rune') { run.runesFound.push(d.item.runeId); toast(`${getRune(d.item.runeId).glyph} ${getRune(d.item.runeId).name} 석판 획득`); }
     playSfx('pickup');
     this.loot.remove(gi);
@@ -459,6 +480,7 @@ export class GameScene extends Phaser.Scene {
 
   private cleanup() {
     this.game.canvas.style.cursor = '';
+    clearTutorialQueue(); tutorialHooks.onOpen = null; tutorialHooks.onClose = null;
     this.pause?.root.remove(); this.pause = null;
     uiStack.clear();
     this.minimap?.destroy(); this.breakables?.destroy();
@@ -578,6 +600,7 @@ export class GameScene extends Phaser.Scene {
     if (this.modal) return;
     this.inv.toggle(false); this.codex.toggle(false);
     const next = getDepth(run.depth + 1);
+    setTimeout(() => showTutorial('boss_choice'), 0);
     this.modal = showExtractChoice(
       { depth: run.depth, summary: summarizeHaul(runHaul()), next: { depth: next.depth, monsterMul: next.monsterMul, unlockText: next.unlockText } },
       () => { this.modal = null; this.finishRun('extract', 'boss'); },
@@ -599,6 +622,7 @@ export class GameScene extends Phaser.Scene {
     this.inv.toggle(false); this.codex.toggle(false);
     if (this.channel) { this.channel.gfx.destroy(); this.channel = null; }
     banner('사망', '안전 주머니만 남는다', 1600, '#ff5a5a');
+    showTutorial('death');
     this.time.delayedCall(1400, () => this.finishRun('death'));
   }
 
@@ -614,7 +638,8 @@ export class GameScene extends Phaser.Scene {
     const report: RunReport = { outcome, via, depth: run.depth, elites: run.elitesKilled, bowBoss: run.bossKilledWithBow, runewordWorn, value: haulValue, breakables: run.breakablesBroken, rareOpened: run.rareOpened };
     const questsDone = evaluateQuests(profile, report);
     const records = updateRecords(profile, report);
-    if (outcome === 'extract') { refreshStock(profile, rng); fillRequests(profile, rng); }
+    let junkCart = false;
+    if (outcome === 'extract') { refreshStock(profile, rng); fillRequests(profile, rng); junkCart = maybeJunkCart(profile, rng); }
     fillQuests(profile, rng);
     persist();
     const chip = (it: Item) => ({ name: itemDisplayName(it), color: RARITY_CSS[itemColorKey(it)], value: itemValue(it) });
@@ -626,7 +651,8 @@ export class GameScene extends Phaser.Scene {
       runewords: run.runewordsCompleted, fragments: run.fragmentsFound,
       totalValue: outcome === 'extract' ? haulValue : 0, records, quests: questsDone.map(describeQuest),
       codexNew: codexCount(profile) - codexBefore,
-      unidUids: settle.kept.filter((it) => it.kind === 'equip' && it.unid).map((it) => it.uid),
+      unidUids: settle.kept.filter((it) => it.kind === 'equip' && it.unid && !settle.overflow.includes(it)).map((it) => it.uid),
+      overflow: settle.overflow.length, junkCart,
     };
     this.cameras.main.fadeOut(400, 0, 0, 0);
     this.time.delayedCall(420, () => this.scene.start('Result', result));
@@ -752,10 +778,12 @@ export class GameScene extends Phaser.Scene {
         this.world.markStatsDirty();
       },
     });
+    showTutorial('levelup');
   }
 
   update(time: number, delta: number) {
-    if (this.pause) { this.hud.update(this.world, this.ctrl); return; }
+    if (this.pause || tutorialActive()) { this.hud.update(this.world, this.ctrl); return; }
+    this.checkTutorials();
     this.maybeShowLevelUp();
     if (this.pickupHeld && !this.modal) { this.pickupT -= delta / 1000; if (this.pickupT <= 0) { this.pickupT = CONTROLS.quickPickupRepeat; this.quickPickup(); } }
     if (this.inv.isOpen) { this.nearbyT -= delta / 1000; if (this.nearbyT <= 0) { this.nearbyT = 0.2; this.inv.refreshNearby(); } }

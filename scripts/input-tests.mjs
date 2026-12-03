@@ -23,7 +23,7 @@ async function waitFor(fn, ms = 3000, arg) {
 }
 
 async function boot(clearSave, townCheck) {
-  await page.goto(`http://localhost:${PORT}/`);
+  await page.goto(`http://localhost:${PORT}/?notut`);
   if (clearSave) { await ev(() => localStorage.clear()); await page.reload(); }
   await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town'), null, { timeout: 15000 });
   await sleep(400);
@@ -333,10 +333,12 @@ try {
   check('미니맵 안개: 탐험한 곳만 밝혀짐 (이동하면 늘고, 먼 방은 어둠)', mm1.revealed > mm0.revealed && !farRoom.lit, `${mm0.revealed} → ${mm1.revealed}칸`);
   // 아이콘 방향: 화면에서 오른쪽에 있는 드문 오브젝트는 미니맵에서도 오른쪽
   const pp9 = await dbg('playerPos');
-  await dbg('placeBreakable', 'gilded_jar', 2, -2, 'rare');   // 타일 (+2,-2) = 화면 오른쪽
+  await ev(() => { const s = window.__game.scene.getScene('Game'); s.traps?.destroy(); s.traps = null; });   // 바위가 오브젝트를 깨지 않게
+  const placedId = await dbg('placeBreakable', 'gilded_jar', 1.5, -1.5, 'rare');   // 타일 (+1.5,-1.5) = 화면 오른쪽 (이미 밝혀진 곳)
+  await sleep(150);
   const mm2 = await dbg('minimapIcons');
   const rareIc = mm2.drawn.find((i) => i.kind === 'rare');
-  check('미니맵 아이콘 위치가 실제 방향과 일치 (화면 오른쪽 → 미니맵 오른쪽)', !!rareIc && rareIc.px - mm2.proj.x > 10 && Math.abs(rareIc.py - mm2.proj.y) < 4, rareIc ? `dx=${(rareIc.px - mm2.proj.x).toFixed(1)} dy=${(rareIc.py - mm2.proj.y).toFixed(1)}` : '아이콘 없음');
+  check('미니맵 아이콘 위치가 실제 방향과 일치 (화면 오른쪽 → 미니맵 오른쪽)', !!rareIc && rareIc.px - mm2.proj.x > 10 && Math.abs(rareIc.py - mm2.proj.y) < 4, rareIc ? `dx=${(rareIc.px - mm2.proj.x).toFixed(1)} dy=${(rareIc.py - mm2.proj.y).toFixed(1)}` : `아이콘 없음 ${JSON.stringify(mm2.icons.map((i) => i.kind))} placed=${placedId} obj=${JSON.stringify(await ev((id) => { const m = window.__game.scene.getScene('Game').world.monsters.find((x) => x.id === id); const s = window.__game.scene.getScene('Game'); return m ? { dead: m.dead, x: m.x, y: m.y, lit: s.minimap.isRevealed(m.x, m.y), inObj: s.breakables?.objects.includes(m), p: s.world.player.x + ',' + s.world.player.y } : 'gone'; }, placedId))} st=${JSON.stringify(await dbg('breakableStats'))} lit=${mm2.revealed}`);
   void pp9;
   // 큰 지도 M: 열린 채 이동·전투 가능, M/ESC로 닫힘
   await page.keyboard.press('m'); await sleep(200);
@@ -385,6 +387,104 @@ try {
   await dbg('breakNow', jar2); await sleep(200);
   const k1 = await ev(() => Number(document.querySelector('.hud-info')?.textContent?.match(/처치 (\d+)/)?.[1] ?? -1));
   check('파괴 오브젝트는 처치 수에 들어가지 않음', k0 === k1 && k0 >= 0);
+
+  // ---- 11. v0.11.0 장비 정리 (베이스캠프, 실제 우클릭) ----
+  await page.goto(`http://localhost:${PORT}/?notut`); await ev(() => localStorage.clear()); await page.reload();
+  await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town'), null, { timeout: 15000 }); await sleep(400);
+  await ev(() => window.__debug.stockStash(6)); await sleep(300);
+  const stashItems = page.locator('.inv-grid[data-grid="stash"] .inv-item');
+  const n0 = await stashItems.count();
+  await stashItems.first().click({ button: 'right' }); await sleep(150);
+  const menuOk = (await page.locator('.ctx-menu .ctx-item').count()) >= 5;
+  await page.locator('.ctx-menu .ctx-item', { hasText: '잠금' }).first().click(); await sleep(150);
+  const badge = await page.locator('.inv-grid[data-grid="stash"] .lock-badge').count();
+  await stashItems.first().click({ button: 'right' }); await sleep(150);
+  const sellOff = await page.locator('.ctx-menu .ctx-item.off').filter({ hasText: /^판매/ }).count();
+  await page.keyboard.press('Escape'); await sleep(100);
+  check('우클릭 메뉴: 잠금 → 자물쇠 표시, 잠긴 아이템은 판매 불가, ESC로 메뉴 닫기', menuOk && badge === 1 && sellOff === 1 && (await page.locator('.ctx-menu').count()) === 0);
+  const gold0 = await ev(() => window.__debug.profileSummary().gold);
+  await stashItems.nth(1).click({ button: 'right' }); await sleep(120);
+  await page.locator('.ctx-menu .ctx-item').filter({ hasText: /^판매/ }).click(); await sleep(200);
+  const gold1 = await ev(() => window.__debug.profileSummary().gold);
+  check('우클릭 › 판매 (보급관에 가지 않아도)', (await stashItems.count()) === n0 - 1 && gold1 > gold0, `${gold0} → ${gold1}`);
+  const mat0 = await ev(() => JSON.stringify(window.__debug.materials()));
+  await stashItems.nth(1).click({ button: 'right' }); await sleep(120);
+  await page.locator('.ctx-menu .ctx-item').filter({ hasText: /^분해/ }).click(); await sleep(200);
+  if (await page.locator('.confirm-box').count()) { await page.locator('.confirm-box .btn', { hasText: '분해' }).click(); await sleep(150); }
+  const mat1 = await ev(() => JSON.stringify(window.__debug.materials()));
+  check('우클릭 › 분해 → 재료', mat1 !== mat0 && (await stashItems.count()) === n0 - 2, `${mat0} → ${mat1}`);
+  await stashItems.nth(1).click({ button: 'right' }); await sleep(120);
+  await page.locator('.ctx-menu .ctx-item').filter({ hasText: /^버리기/ }).click(); await sleep(150);
+  const confirmShown = (await page.locator('.confirm-box').count()) === 1;
+  await page.locator('.confirm-box .btn', { hasText: '버리기' }).click(); await sleep(150);
+  check('우클릭 › 버리기 → 확인 창 후 삭제', confirmShown && (await stashItems.count()) === n0 - 3);
+  await ev(() => window.__debug.stockStash(6)); await sleep(200);
+  const stBefore = await stashItems.count();
+  await page.locator('.bulk-btn').click(); await sleep(250);
+  await page.locator('.bulk-box .btn', { hasText: '레어 이하' }).click(); await sleep(150);
+  const targetsText = await page.locator('.bulk-box .town-sec').textContent();
+  await page.locator('.bulk-box .btn.danger, .bulk-box .btn.go').filter({ hasText: /개 (분해|판매)/ }).click(); await sleep(250);
+  const stAfter = await stashItems.count();
+  const lockedLeft = await page.locator('.inv-grid[data-grid="stash"] .lock-badge').count();
+  check('일괄 정리: 미리보기(제외 이유 표시) → 처리, 잠긴 것은 남음', stAfter < stBefore && lockedLeft === 1 && /잠금 1/.test(targetsText), `${stBefore} → ${stAfter} · ${targetsText.trim()}`);
+
+  // ---- 12. v0.11.0 튜토리얼 (주소에 notut 없이) ----
+  await page.goto(`http://localhost:${PORT}/`); await ev(() => localStorage.clear()); await page.reload();
+  await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town'), null, { timeout: 15000 }); await sleep(900);
+  const tut1 = await page.locator('.tutorial .tut-title').textContent().catch(() => '');
+  const spotOn = await page.locator('.tutorial .tut-spot').isVisible().catch(() => false);
+  for (let k = 0; k < 10 && await page.locator('.tutorial').count(); k++) { await page.locator('.tutorial .btn.go').click(); await sleep(250); }
+  check('튜토리얼: 베이스캠프 첫 진입에 자동 표시(스포트라이트) → 끝까지 넘김', /베이스캠프/.test(tut1) && (await page.locator('.tutorial').count()) === 0, tut1);
+  await page.reload(); await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town')); await sleep(900);
+  check('튜토리얼: 두 번째 진입에는 안 나옴', (await page.locator('.tutorial').count()) === 0);
+  await page.locator('.town-stash h2 .tut-help').click(); await sleep(250);
+  const again = await page.locator('.tutorial .tut-title').textContent().catch(() => '');
+  const spotAgain = await page.locator('.tutorial .tut-spot').isVisible().catch(() => false);
+  await page.keyboard.press('Escape'); await sleep(200);
+  check('? 버튼으로 다시 보기, ESC로 건너뛰기', /창고 · 반입/.test(again) && (await page.locator('.tutorial').count()) === 0 && spotAgain, again);
+  await page.locator('.fac-btn', { hasText: '보급관' }).click(); await sleep(300);
+  const vendorTut = await page.locator('.tutorial .tut-title').textContent().catch(() => '');
+  await page.keyboard.press('Escape'); await sleep(150);
+  check('시설 탭 첫 진입 튜토리얼 (보급관)', /보급관/.test(vendorTut));
+  // 원정 첫 출발: 게임 일시정지
+  await ev(() => window.__debug.depart());
+  await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').world?.player, null, { timeout: 15000 });
+  await waitFor(() => !!document.querySelector('.tutorial'), 5000);
+  const tA = (await counters()).time; await sleep(600); const tB = (await counters()).time;
+  const runTut = await page.locator('.tutorial .tut-title').textContent().catch(() => '');
+  await page.keyboard.press('Escape'); await sleep(400);
+  const tC = (await counters()).time;
+  check('원정 첫 출발 튜토리얼: 표시 중엔 게임 정지, ESC로 건너뛰면 재개', /첫 원정/.test(runTut) && tA === tB && tC > tB, `${runTut} ${tA}/${tB}/${tC}`);
+  // 설정 › 초기화
+  await page.keyboard.press('Escape'); await sleep(200);
+  await page.locator('.pause-menu .btn', { hasText: '설정' }).first().click(); await sleep(150);
+  await page.locator('.pause-menu .btn', { hasText: '튜토리얼 전체 다시 보기' }).click(); await sleep(150);
+  const seenAfterReset = await ev(() => JSON.parse(localStorage.getItem('rune-arpg/save/v3')).settings.tutorialsSeen.length);
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(200);
+  check('설정: 튜토리얼 전체 초기화', seenAfterReset === 0);
+
+  // ---- 13. v0.11.0 흔들림 ----
+  const shake = await ev(() => {
+    const s = window.__game.scene.getScene('Game'); const fx = s.world.fx; const cam = s.cameras.main; const out = {};
+    for (const [lv, name] of [[0, '끔'], [1, '약하게'], [2, '보통'], [3, '강하게']]) {
+      window.__debug.setSetting('shake', lv); fx.lastShake = { at: -1, k: 0 }; cam.shakeEffect.reset();
+      fx.shake(0.008, 100); out[name] = cam.shakeEffect.isRunning ? +cam.shakeEffect.intensity.x.toFixed(5) : 0;
+    }
+    window.__debug.setSetting('shake', 1); cam.shakeEffect.reset(); fx.lastShake = { at: -1, k: 0 };
+    fx.shake(0.008, 100); const first = cam.shakeEffect.intensity.x; fx.shake(0.004, 100); const second = cam.shakeEffect.intensity.x;
+    return { out, cooldownKept: first === second, def: JSON.parse(localStorage.getItem('rune-arpg/save/v3')).settings.shake };
+  });
+  check('흔들림 단계: 끔 0 < 약하게 < 보통 < 강하게, 약하게 = 예전의 35%, 0.12초 안 약한 호출 무시', shake.out['끔'] === 0 && shake.out['약하게'] > 0 && shake.out['약하게'] < shake.out['보통'] && shake.out['보통'] < shake.out['강하게'] && Math.abs(shake.out['약하게'] - 0.008 * 0.35) < 1e-4 && shake.cooldownKept, JSON.stringify(shake.out));
+  await dbg('clearMonsters'); await dbg('invuln');
+  const mid13 = await dbg('spawnMonsterAt', 'mummy_laborer', 1.0, 0);
+  await ev((id) => { const s = window.__game.scene.getScene('Game'); const m = s.world.monsters.find((x) => x.id === id); m.stunUntil = 1e9; m.hp = m.maxHp = 1e6; s.world.player.stats.critChance = 0; s.cameras.main.shakeEffect.reset(); }, mid13);
+  let shook = false;
+  for (let k = 0; k < 6; k++) {
+    await ev((id) => { const s = window.__game.scene.getScene('Game'); const w = s.world; const m = w.monsters.find((x) => x.id === id); w.player.stats.critChance = 0; w.player.combo = 0; w.playerHit(m, 1, { main: true }); }, mid13);
+    shook = shook || await ev(() => window.__game.scene.getScene('Game').cameras.main.shakeEffect.isRunning);
+    await sleep(60);
+  }
+  check('기본 공격 일반 타격(치명타 아님)은 흔들림 없음', !shook);
 } catch (e) {
   console.error(e);
   check('스크립트 오류 없음', false, String(e));

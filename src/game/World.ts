@@ -1,5 +1,6 @@
 // 월드: 맵 + 엔티티 + 전투 처리. 한 맵(필드/보스방)마다 새로 만든다.
 import Phaser from 'phaser';
+import FX from '../data/fx.json';
 import { depthOf, dist, tileToScreen, type Vec } from '../core/iso';
 import { decorationSpots, type GameMap } from '../core/mapgen';
 import { sweepCircle } from '../core/collision';
@@ -430,9 +431,9 @@ export class World extends Phaser.Events.EventEmitter {
     const cb = crit ? passiveMod('sharp_blades', 'critBleed') : null;
     if (cb && !killed) this.applyBleed(m, this.rollPlayerDamage(cb.bleed / 100), cb.duration);
     this.hitstop(opts.hitstop ?? (crit ? 95 : 65));
-    // 타격마다 불꽃 + 미세한 화면 흔들림
+    // 타격마다 불꽃 · 흔들림은 치명타만 (v0.11.0)
     this.fx.sparks(m.x, m.y, m.view.height * 0.55, crit ? 0xffe14a : 0xfff0d0, crit ? 14 : 7, crit ? 1.3 : 1);
-    this.fx.shake(crit ? 0.007 : 0.0035, crit ? 110 : 70);
+    if (crit) this.fx.shake(0.007, 110);
     if (crit) { this.fx.zoomPunch(0.025, 70); this.fx.screenFlash(0xffffff, 0.08, 90); }
     if (!killed && elemental) { if (s.fireDamage > 0) this.markElement(m, 'fire'); if (s.coldDamage > 0) this.markElement(m, 'cold'); }
     if (opts.procs !== false && !killed) {
@@ -619,7 +620,7 @@ export class World extends Phaser.Events.EventEmitter {
     p.view.flash(70);
     playSfx('playerHurt');
     this.fx.damageNumber(p.x, p.y, p.view.height, dmg, { player: true });
-    this.fx.shake(0.0025, 70);
+    if (dmg >= p.maxHp * FX.playerHurtShakePct / 100) this.fx.shake(0.006, 90);   // 큰 피격만
     // 반사
     if (source && !source.dead && s.reflectPct > 0) {
       const refl = amount * (s.reflectPct / 100);

@@ -1,0 +1,25 @@
+{
+  "_comment": "v0.11.0 장비 정리. materials: 재료 3종(고철·정제 부품·고대 정수). yield: 분해 시 등급별 재료 [최소,최대] (+품질 보너스는 그 등급의 주 재료에). runes: 박힌 석판은 고대 주문 해체 규칙(절반 내림, 최소 1)으로 회수. smithAlt: 정비 작업대 작업을 골드 대신 재료로 낼 때 비용. junkCart: 탈출 N회마다 오는 고물상 수레(특정 부위·등급을 판매가 × premium으로 매입, 최대 buys개). bulk: 처분형 수집가 요청(아무 등급·부위 N개 납품).",
+  "materials": {
+    "scrap": { "name": "고철", "color": "#b0a090" },
+    "parts": { "name": "정제 부품", "color": "#8fc0e0" },
+    "essence": { "name": "고대 정수", "color": "#e0a0ff" }
+  },
+  "yield": {
+    "normal": { "scrap": [1, 2] },
+    "magic": { "scrap": [2, 4] },
+    "rare": { "parts": [1, 2], "scrap": [1, 1] },
+    "unique": { "essence": [1, 1], "parts": [1, 2] },
+    "runeword": { "essence": [1, 1], "scrap": [1, 2] }
+  },
+  "qualityBonus": { "crude": 0, "normal": 0, "superior": 1, "elite": 2 },
+  "smithAlt": {
+    "socketPunch": { "perSocket": { "scrap": 4 }, "fromSocket2": { "parts": 1 } },
+    "qualityUpgrade": { "crude": { "scrap": 6 }, "normal": { "parts": 3 }, "superior": { "parts": 4, "essence": 1 } },
+    "mainReroll": { "base": { "parts": 2 }, "perReroll": { "parts": 1 } },
+    "dismantle": { "scrap": 5 }
+  },
+  "junkCart": { "everyExtracts": 3, "offers": 3, "premium": 1.8, "buysPerOffer": 2 },
+  "bulk": { "weight": 25, "count": [2, 3], "rarities": ["magic", "rare"], "reward": { "gold": [250, 450], "scrap": 4 } },
+  "overflowBlocksDeparture": true
+}

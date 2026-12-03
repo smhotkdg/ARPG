@@ -1,6 +1,7 @@
 // 계정 영구 저장 (localStorage). v2: 타르코프식 탈출 구조 — 창고(장비 그리드)·은행 골드·안전 주머니·반입 장비.
 // 석판 보관함 · 해독 도감 · 해독 노트 힌트 진행도도 여기에 있다.
 import type { KeybindOverrides } from './keybinds';
+import type { JunkOffer, Materials } from './salvage';
 import facilitiesJson from '../data/facilities.json';
 import { ECONOMY, RUNEWORDS, getBase, getRuneword, getRune, getUnique, runeByOrder } from './data';
 import { rollMainSkill } from './weapons';
@@ -51,6 +52,9 @@ export interface Profile {
   records: { bestExtractValue: number; bestDepthRecorded: number; jackpots: { kind: string; text: string; at: number }[] };
   pity: Partial<Record<GambleKind, number>>;
   museum: { fame: number; donations: { name: string; fame: number; at: number }[] };   // v0.8.0 박물관 (기증은 돌려받을 수 없음)
+  materials: Materials;                   // v0.11.0 분해 재료 (고철·정제 부품·고대 정수)
+  overflow: Item[];                       // v0.11.0 임시 보관함 (창고가 가득 찬 채 탈출한 장비, 출발 전에 비워야 함)
+  junkCart: { offers: JunkOffer[]; arrivedAt: number } | null;   // v0.11.0 고물상 수레
   stats: ProfileStats;
   settings: Settings;
 }
@@ -66,6 +70,7 @@ interface SavedProfile {
   vendor?: { stock: { item: StoredItem; price: number }[]; soldGold: number };
   collector?: CollectorRequest[]; quests?: Quest[]; gallery?: StoredItem[];
   records?: Profile['records']; pity?: Profile['pity']; museum?: Profile['museum'];
+  materials?: Partial<Materials>; overflow?: StoredItem[]; junkCart?: Profile['junkCart'];
 }
 
 /** v0.9.0 설정: 조작 모드 · 자동 줍기 · 라벨 · 흔들림 · 시전 방식 · 키 설정 · 미니맵 */
@@ -73,13 +78,16 @@ export interface Settings {
   controlMode: ControlMode;
   autoPickup: boolean;            // 석판·해독 노트 밟으면 줍기
   alwaysLabels: boolean;          // 바닥 라벨 항상 표시 (끄면 Alt)
-  shake: number;                  // 화면 흔들림 세기 단계 (controls.json shakeLevels 인덱스)
+  shake: number;                  // 화면 흔들림 세기 단계 (fx.json levels 인덱스: 끔·약하게·보통·강하게)
   castMode: 'instant' | 'release';// 즉시 시전 / 누르고 떼서 시전(범위 미리보기)
   keybinds: KeybindOverrides;
   minimap: boolean;
   minimapSize: 's' | 'm' | 'l';
+  tutorialsSeen: string[];        // v0.11.0 본 튜토리얼
+  zoomFx: boolean;                // v0.11.0 줌 효과
+  shakeV11?: boolean;             // v0.11.0 흔들림 기본값 '약하게'로 한 번 맞춤
 }
-export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 2, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm' });
+export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 1, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm', tutorialsSeen: [], zoomFx: true, shakeV11: true });
 
 export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null });
 
@@ -91,7 +99,7 @@ export function defaultProfile(): Profile {
     loadout: emptyEquipment(), stashUpgrades: 0, resonances: [], resonanceHints: {}, title: null,
     crystals: 0, facilities: { stash: 0, blacksmith: 0, appraiser: 0, altar: 0 }, vendor: { stock: [], soldGold: 0 },
     collector: [], quests: [], questRerollUsed: 0, gallery: [],
-    records: { bestExtractValue: 0, bestDepthRecorded: 0, jackpots: [] }, pity: {}, museum: { fame: 0, donations: [] },
+    records: { bestExtractValue: 0, bestDepthRecorded: 0, jackpots: [] }, pity: {}, museum: { fame: 0, donations: [] }, materials: { scrap: 0, parts: 0, essence: 0 }, overflow: [], junkCart: null,
     stats: { runs: 0, bossKills: 0, deaths: 0, maxDepth: 0, extracts: 0 },
     settings: defaultSettings(),
   };
@@ -110,6 +118,7 @@ export function toSaved(p: Profile): SavedProfile {
     crystals: p.crystals, facilities: p.facilities,
     vendor: { stock: p.vendor.stock.map((e) => ({ item: serializeItem(e.item), price: e.price })), soldGold: p.vendor.soldGold },
     collector: p.collector, quests: p.quests, gallery: p.gallery.map(serializeItem), records: p.records, pity: p.pity, museum: p.museum,
+    materials: p.materials, overflow: p.overflow.map(serializeItem), junkCart: p.junkCart,
   };
 }
 
@@ -123,14 +132,17 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
     fragments: s.fragments ?? 0, pouch: [...(s.pouch ?? [])], gold: s.gold ?? 0,
     stash: stash.inv, safePouch: safe.inv, loadout: emptyEquipment(), stashUpgrades: s.stashUpgrades ?? 0,
     resonances: [...(s.resonances ?? [])], resonanceHints: { ...(s.resonanceHints ?? {}) },
-    stats: { ...d.stats, ...(s.stats ?? {}) }, settings: { ...d.settings, ...(s.settings ?? {}), keybinds: { ...(s.settings?.keybinds ?? {}) } },
+    stats: { ...d.stats, ...(s.stats ?? {}) }, settings: { ...d.settings, ...(s.settings ?? {}), keybinds: { ...(s.settings?.keybinds ?? {}) }, tutorialsSeen: [...(s.settings?.tutorialsSeen ?? [])] },
     crystals: s.crystals ?? 0, facilities: { ...d.facilities, ...(s.facilities ?? {}) },
     vendor: { stock: (s.vendor?.stock ?? []).map((e) => ({ item: deserializeItem(e.item), price: e.price })), soldGold: s.vendor?.soldGold ?? 0 },
     collector: [...(s.collector ?? [])], quests: [...(s.quests ?? [])], questRerollUsed: 0,
     gallery: (s.gallery ?? []).map(deserializeItem),
     records: { ...d.records, ...(s.records ?? {}) }, pity: { ...(s.pity ?? {}) },
     museum: { fame: s.museum?.fame ?? 0, donations: [...(s.museum?.donations ?? [])] },
+    materials: { ...d.materials, ...(s.materials ?? {}) }, overflow: (s.overflow ?? []).map(deserializeItem), junkCart: s.junkCart ?? null,
   };
+  // v0.11.0: 흔들림 단계가 4단계(끔/약하게/보통/강하게)로 바뀌며 기존 프로필도 한 번 '약하게'로 맞춘다
+  if (!s.settings?.shakeV11) { p.settings.shake = 1; p.settings.shakeV11 = true; }
   for (const slot of SLOTS) {
     const it = s.loadout?.[slot];
     if (it) p.loadout[slot] = deserializeItem(it) as EquipItem;

@@ -1,5 +1,6 @@
 // 대장간: 각인 홈 파기 · 품질 올리기 · 고대 주문 해체 · 재련 · 창고 확장 (Phaser 비의존 — 단위 테스트 대상)
 import blacksmithJson from '../data/blacksmith.json';
+import { altCost, formatMaterials, payMaterials } from './salvage';
 import facilitiesJson from '../data/facilities.json';
 import { getBase, getRuneword, QUALITIES } from './data';
 import { maxSocketsFor } from './items';
@@ -42,10 +43,11 @@ export function canPunch(item: EquipItem): string | null {
   if (item.sockets >= maxSocketsFor(item)) return `최대 각인 홈(${maxSocketsFor(item)})입니다`;
   return null;
 }
-export function punchSocket(p: Profile, item: EquipItem): SmithResult {
+export function punchSocket(p: Profile, item: EquipItem, useMaterials = false): SmithResult {
   const why = canPunch(item); if (why) return fail(why);
   const cost = socketPunchCost(item, p);
-  if (!pay(p, cost)) return fail(`골드가 부족합니다 (${cost})`);
+  if (useMaterials) { const c = altCost('socketPunch', item)!; if (!payMaterials(p, c)) return fail(`재료가 부족합니다 (${formatMaterials(c)})`); }
+  else if (!pay(p, cost)) return fail(`골드가 부족합니다 (${cost})`);
   item.sockets++;
   return { ok: true, msg: `각인 홈 ${item.sockets}개` };
 }
@@ -60,12 +62,13 @@ export function qualityUpgradeInfo(item: EquipItem, p?: Profile) {
   const next = nextQuality(cur);
   return next ? { next, cost: Math.round((BLACKSMITH.qualityUpgrade.cost[cur] ?? 0) * costMul(p)), chance: Math.min(1, (BLACKSMITH.qualityUpgrade.chance[cur] ?? 0) + qualityBonus(p)) } : null;
 }
-export function upgradeQuality(p: Profile, item: EquipItem, rng: Rng): SmithResult {
+export function upgradeQuality(p: Profile, item: EquipItem, rng: Rng, useMaterials = false): SmithResult {
   if (item.corrupted) return fail('저주받은 장비는 대장간에서 다룰 수 없습니다');
   const info = qualityUpgradeInfo(item, p);
   if (!info) return fail('이미 최고 품질입니다');
-  if (!pay(p, info.cost)) return fail(`골드가 부족합니다 (${info.cost})`);
-  if (!rng.chance(info.chance)) return { ok: true, success: false, msg: '실패 — 골드만 소모되었습니다' };
+  if (useMaterials) { const c = altCost('qualityUpgrade', item); if (!c || !payMaterials(p, c)) return fail(`재료가 부족합니다 (${c ? formatMaterials(c) : '-'})`); }
+  else if (!pay(p, info.cost)) return fail(`골드가 부족합니다 (${info.cost})`);
+  if (!rng.chance(info.chance)) return { ok: true, success: false, msg: `실패 — ${useMaterials ? '재료' : '골드'}만 소모되었습니다` };
   item.quality = info.next;
   return { ok: true, success: true, msg: '품질 상승' };
 }
@@ -77,10 +80,11 @@ export function dismantleRecoverCount(n: number) {
   return Math.max(d.minRunes, Math.floor(n * d.recoverRatio));
 }
 export const dismantleCost = (p?: Profile) => Math.round(BLACKSMITH.dismantle.cost * costMul(p));
-export function dismantle(p: Profile, item: EquipItem, rng: Rng): SmithResult {
+export function dismantle(p: Profile, item: EquipItem, rng: Rng, useMaterials = false): SmithResult {
   if (item.corrupted) return fail('저주받은 장비는 대장간에서 다룰 수 없습니다');
   if (!item.runeword) return fail('고대 주문 아이템이 아닙니다');
-  if (!pay(p, dismantleCost(p))) return fail(`골드가 부족합니다 (${dismantleCost(p)})`);
+  if (useMaterials) { const c = altCost('dismantle', item)!; if (!payMaterials(p, c)) return fail(`재료가 부족합니다 (${formatMaterials(c)})`); }
+  else if (!pay(p, dismantleCost(p))) return fail(`골드가 부족합니다 (${dismantleCost(p)})`);
   const runes = rng.shuffle([...item.socketed]).slice(0, dismantleRecoverCount(item.socketed.length));
   addRunes(p, runes);
   item.runeword = undefined; item.rwRolls = undefined; item.socketed = [];
@@ -124,12 +128,13 @@ export function mainRerollCost(item: EquipItem, p?: Profile) {
   const c = BLACKSMITH.mainReroll;
   return Math.round(c.baseCost * Math.pow(c.growth, item.mainRerolls ?? 0) * costMul(p) * mainRerollMul(p));
 }
-export function rerollMainSkill(p: Profile, item: EquipItem, rng: Rng): SmithResult {
+export function rerollMainSkill(p: Profile, item: EquipItem, rng: Rng, useMaterials = false): SmithResult {
   const t = weaponTypeOf(item);
   if (item.corrupted) return fail('저주받은 장비는 대장간에서 다룰 수 없습니다');
   if (!t) return fail('무기만 주력 스킬을 다시 굴릴 수 있습니다');
   const cost = mainRerollCost(item, p);
-  if (!pay(p, cost)) return fail(`골드가 부족합니다 (${cost})`);
+  if (useMaterials) { const c = altCost('mainReroll', item)!; if (!payMaterials(p, c)) return fail(`재료가 부족합니다 (${formatMaterials(c)})`); }
+  else if (!pay(p, cost)) return fail(`골드가 부족합니다 (${cost})`);
   item.mainSkill = rollMainSkill(rng, t, item.mainSkill);
   item.mainRerolls = (item.mainRerolls ?? 0) + 1;
   return { ok: true, msg: '주력 스킬이 바뀌었습니다' };

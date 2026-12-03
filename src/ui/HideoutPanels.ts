@@ -25,6 +25,8 @@ import { itemTooltipHtml, tooltip } from './Tooltip';
 import { toast } from './Notify';
 import { jackpotFx } from './Jackpot';
 import { showIdentify } from './Identify';
+import { helpButton, showTutorial } from './Tutorial';
+import { bulkCandidates, junkMatch, junkPrice, sellToCart, SALVAGE } from '../core/salvage';
 
 export interface HideoutCtx {
   rerender: () => void;
@@ -77,7 +79,24 @@ export function renderVendor(body: HTMLElement, ctx: HideoutCtx) {
       persist(); playSfx('gold'); toast(`구매: ${itemDisplayName(r.item)}`); ctx.rerender();
     });
   });
-  el('div', 'town-sec', body, `판매 <span class="hint">(창고·반입 장비에서 클릭해 선택 · 추정 가치의 ${HIDEOUT.vendor.sellPct}%)</span>`);
+  // v0.11.0 고물상 수레: 탈출 N회마다, 특정 부위·등급을 웃돈 주고 매입
+  const cart = p().junkCart;
+  if (cart && cart.offers.some((o) => o.left > 0)) {
+    el('div', 'town-sec junk-sec', body, `고물상 수레 <span class="hint">— 판매가 ×${SALVAGE.junkCart.premium}로 매입 (잠긴 것 제외)</span>`);
+    cart.offers.forEach((o, oi) => {
+      if (o.left <= 0) return;
+      const card = el('div', 'hx-card', body);
+      el('div', 'hx-title', card, `${({ normal: '일반', magic: '마법', rare: '레어' })[o.rarity]} ${SLOT_NAMES[o.slot]} · 남은 ${o.left}개`);
+      const row = el('div', 'hx-row', card);
+      const cands = p().stash.items().filter((x) => junkMatch(o, x)).slice(0, 4) as EquipItem[];
+      if (!cands.length) el('div', 'hint', row, '창고에 맞는 장비가 없다');
+      for (const it of cands) {
+        itemChip(row, it);
+        btn(row, `${junkPrice(it)} 골드`, null, () => { const g = sellToCart(p(), oi, it); if (g !== null) { persist(); playSfx('gold'); toast(`고물상 수레에 판매 +${g} 골드`); ctx.rerender(); } });
+      }
+    });
+  }
+  el('div', 'town-sec', body, `판매 <span class="hint">(창고·반입 장비에서 클릭해 선택, 또는 아이템 우클릭 › 판매 · 추정 가치의 ${HIDEOUT.vendor.sellPct}%)</span>`);
   const it = ctx.selected();
   const row = el('div', 'hx-row', body);
   if (!it) el('div', 'hint', row, '선택한 아이템 없음');
@@ -98,9 +117,20 @@ export function renderCollector(body: HTMLElement, ctx: HideoutCtx) {
   p().collector.forEach((r, i) => {
     const card = el('div', 'hx-card', body);
     el('div', 'hx-title', card, describeRequest(r));
-    const spec = HIDEOUT.collector.types.find((t) => t.type === r.type)!.reward;
-    el('div', 'hint', card, `보상: ${Object.entries(spec).map(([k, v]) => `${({ gold: '골드', crystals: '심연 파편', runes: '중급 석판', socketBase: '최대 각인 홈 우수 베이스' } as Record<string, string>)[k] ?? k} ${Array.isArray(v) ? `${v[0]}~${v[1]}` : v}`).join(' · ')}`);
-    const match = r.type === 'runes' ? null : (p().stash.items().find((x) => x.kind === 'equip' && requestMatches(r, x)) as EquipItem | undefined);
+    const spec = (r.type === 'bulk' ? SALVAGE.bulk.reward : HIDEOUT.collector.types.find((t) => t.type === r.type)!.reward) as Record<string, number | number[]>;
+    el('div', 'hint', card, `보상: ${Object.entries(spec).map(([k, v]) => `${({ gold: '골드', crystals: '심연 파편', runes: '중급 석판', socketBase: '최대 각인 홈 우수 베이스', scrap: '고철' } as Record<string, string>)[k] ?? k} ${Array.isArray(v) ? `${v[0]}~${v[1]}` : v}`).join(' · ')}`);
+    if (r.type === 'bulk') {
+      const c = bulkCandidates(p(), r);
+      const row = el('div', 'hx-row', card);
+      for (const it of c) itemChip(row, it);
+      btn(row, `자동 납품 (${c.length}/${r.count})`, c.length < r.count ? '창고에 맞는 장비가 부족합니다 (잠긴 것 제외)' : null, () => {
+        const res = fulfillRequest(p(), i, rng);
+        if (!res.ok) { toast(res.reason); return; }
+        persist(); playSfx('runeword'); toast(`납품 완료 — ${rewardText(res.reward)}`, 3500); ctx.rerender();
+      });
+      return;
+    }
+    const match = r.type === 'runes' ? null : (p().stash.items().find((x) => x.kind === 'equip' && !x.locked && requestMatches(r, x)) as EquipItem | undefined);
     const can = r.type === 'runes' ? (p().runeStorage[r.rune] ?? 0) >= r.count : !!match;
     const row = el('div', 'hx-row', card);
     if (match) itemChip(row, match);
@@ -195,6 +225,8 @@ export function renderGamble(body: HTMLElement, ctx: HideoutCtx) {
     t.onclick = () => { gambleTab = k; playSfx('ui'); ctx.rerender(); };
   }
   const page = el('div', 'gamble-page', body);
+  helpButton(tabs, `gamble_${gambleTab}`);
+  setTimeout(() => showTutorial(`gamble_${gambleTab}`), 0);
   if (gambleTab === 'sealedChest') {
     const chests = p().stash.items().filter((x): x is ConsumableItem => x.kind === 'consumable' && x.cid === 'sealed_chest');
     el('div', 'hx-sub', page, '판 중에 주운 봉인된 석관을 골드를 내고 연다. 석관은 가방 2×2 — 죽으면 잃는다 (안전 주머니에 넣으면 지킨다).');
