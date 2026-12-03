@@ -15,6 +15,7 @@ import { buildLinks } from '../core/itemSkills';
 import { mainSkillOf } from '../core/weapons';
 import { run } from './RunState';
 import { skillGlyph } from '../ui/Hud';
+import { LABELS, layoutLabels, spreadDrops, type LabelInput, type LayoutResult } from '../core/labelLayout';
 
 export interface GroundItem {
   id: number; x: number; y: number; drop: Drop;
@@ -40,21 +41,33 @@ export class LootManager {
   private hovered: GroundItem | null = null;
   private alwaysLabels = false;
   private dirty = true;
+  // ---- v0.13.0 라벨 시스템: hover는 강조만, 배치는 정해진 때만 ----
+  /** 근처 공개 중인 더미 id */
+  revealed: number | null = null;
+  private hideT = 0;
+  private layoutCam = { x: Number.NaN, y: Number.NaN };
+  layout: LayoutResult = { piles: [], labels: [], collapsed: [] };
+  private pileOf = new Map<number, number>();
+  private collapsedTexts = new Map<number, Phaser.GameObjects.Text>();
+  private lines!: Phaser.GameObjects.Graphics;
+  private cursor = { x: -1e9, y: -1e9 };
+  /** 검증용: 배치 횟수 */
+  layoutCount = 0;
 
   constructor(private scene: Phaser.Scene, private w: World) {
     const kb = scene.input.keyboard!;
     kb.on('keydown-ALT', (e: KeyboardEvent) => { e.preventDefault?.(); if (!this.altHeld) { this.altHeld = true; this.dirty = true; } });
     kb.on('keyup-ALT', () => { this.altHeld = false; this.dirty = true; });
     window.addEventListener('blur', this.onBlur);
+    this.lines = scene.add.graphics().setDepth(LABEL_DEPTH - 1);
   }
   private onBlur = () => { this.altHeld = false; this.dirty = true; };
 
   /** 드랍 목록을 (x,y) 주변에 흩뿌린다 */
   spawnDrops(x: number, y: number, drops: Drop[]) {
-    drops.forEach((d, i) => {
-      const spot = this.findSpot(x, y, i);
-      this.spawn(d, spot, { x, y });
-    });
+    // v0.13.0 나선형 분산: 서로·기존 아이템과 최소 0.45타일 (벽 밖으로 안 나감)
+    const spots = spreadDrops(x, y, drops.length, this.items.map((g) => ({ x: g.x, y: g.y })), (px, py) => this.w.map.walkableR(px, py, 0.2));
+    drops.forEach((d, i) => this.spawn(d, spots[i], { x, y }));
   }
 
   private findSpot(x: number, y: number, i: number): Vec {
@@ -80,12 +93,13 @@ export class LootManager {
         tex = ensureIconTexture(scene, drop.item);
         colorKey = itemColorKey(drop.item);
         text = itemDisplayName(drop.item);
-        if (drop.type === 'item' && drop.item.sockets > 0) text += ` [${drop.item.sockets}홈]`;
+        if (drop.type === 'item' && drop.item.sockets > 0) text += ` ${'●'.repeat(drop.item.socketed.length)}${'○'.repeat(drop.item.sockets - drop.item.socketed.length)}`;
         // v0.12.0 지금 빌드(주력·보유 스킬)와 연결되는 옵션: ★ + 스킬 글리프 / 미감정 레어: ?
         if (drop.type === 'item' && drop.item.unid) text = `? ${text}`;
         else if (drop.type === 'item') { const bl = buildLinks(drop.item, { main: mainSkillOf(run.equipment), skills: run.skills }); if (bl.length) text = `★${skillGlyph(bl[0].skill)} ${text}`; }
         color = RARITY_CSS[colorKey];
-        notable = colorKey !== 'normal';
+        // v0.13.0 항상 보이는 것: 희귀 이상·석판 (일반·마법·각인 홈 일반 장비는 Alt·항상 표시·근처 공개)
+        notable = ['rare', 'unique', 'runeword', 'rune'].includes(colorKey);
         break;
       }
       case 'gold': tex = 'gold'; text = `${drop.amount} 골드`; color = '#e8d070'; notable = true; break;
@@ -147,6 +161,7 @@ export class LootManager {
   }
 
   remove(gi: GroundItem) {
+    this.scene.tweens.killTweensOf(gi.label); this.scene.tweens.killTweensOf(gi.sprite);
     gi.sprite.destroy(); gi.label.destroy(); gi.extras.forEach((e) => e.destroy());
     this.items = this.items.filter((x) => x !== gi);
     if (this.hovered === gi) this.hovered = null;
@@ -158,7 +173,7 @@ export class LootManager {
    * mode 'label': 보이는 라벨만 (라벨 사각형 + 상하 labelPadY) / 'sprite': 라벨이 숨겨진 아이템의 스프라이트 (반경 spritePickRadius)
    */
   itemAtScreen(sx: number, sy: number, mode: 'label' | 'sprite' | 'any' = 'any'): GroundItem | null {
-    const pad = CONTROLS.labelPadY;
+    const pad = LABELS.clickPadY;
     if (mode !== 'sprite') {
       for (const gi of this.items) {
         if (gi.drop.type === 'globe' || gi.drop.type === 'crystal' || !gi.label.visible) continue;
@@ -187,15 +202,34 @@ export class LootManager {
   }
   byId(id: number) { return this.items.find((g) => g.id === id) ?? null; }
 
+  /** hover = 강조만 (라벨을 보이거나 숨기거나 옮기지 않는다) */
   setHovered(gi: GroundItem | null) {
     if (gi === this.hovered) return;
-    if (this.hovered) this.hovered.label.setBackgroundColor('rgba(0,0,0,0.78)');
+    if (this.hovered && this.hovered.label.active) this.hovered.label.setBackgroundColor('rgba(0,0,0,0.78)');
     this.hovered = gi;
-    if (gi) gi.label.setBackgroundColor('rgba(60,50,90,0.92)');
-    this.dirty = true;
+    if (gi) gi.label.setBackgroundColor('rgba(70,58,110,0.95)');
   }
+  /** 커서 위치 (월드 px) — 근처 공개 판정용 */
+  setCursor(x: number, y: number) { this.cursor = { x, y }; }
+  /** 가방이 가득 찼을 때: 라벨이 붉게 한 번 흔들림 */
+  rejectFlash(gi: GroundItem) {
+    const l = gi.label; if (!l.active) return;
+    l.setBackgroundColor('rgba(140,20,20,0.92)');
+    const x0 = l.x;
+    this.scene.tweens.add({ targets: l, x: { from: x0 - 4, to: x0 + 4 }, duration: 50, yoyo: true, repeat: 2, onComplete: () => { if (!l.active) return; l.x = x0; l.setBackgroundColor(gi === this.hovered ? 'rgba(70,58,110,0.95)' : 'rgba(0,0,0,0.78)'); } });
+  }
+  /** 접힌 더미 라벨 아래의 더미 */
+  pileAtScreen(sx: number, sy: number): { id: number; x: number; y: number } | null {
+    const pad = LABELS.clickPadY;
+    for (const c of this.layout.collapsed) if (sx >= c.x && sx <= c.x + c.w && sy >= c.y - pad && sy <= c.y + c.h + pad) {
+      const pile = this.layout.piles.find((p) => p.id === c.id)!;
+      return { id: c.id, x: pile.cx, y: pile.cy };
+    }
+    return null;
+  }
+  pileMembers(id: number) { return this.layout.piles.find((p) => p.id === id)?.members ?? []; }
 
-  update() {
+  update(dt = 1 / 60) {
     // 골드 자동 줍기
     const p = this.w.player;
     for (const gi of [...this.items]) {
@@ -229,32 +263,74 @@ export class LootManager {
       }
     }
     if (this.alwaysLabels !== profile.settings.alwaysLabels) { this.alwaysLabels = profile.settings.alwaysLabels; this.dirty = true; }
-    if (this.dirty) this.layoutLabels();
+    this.updateReveal(dt);
+    const v = this.scene.cameras.main.worldView;
+    if (!(Math.hypot(v.x - this.layoutCam.x, v.y - this.layoutCam.y) < LABELS.relayoutCameraPx)) this.dirty = true;
+    if (this.dirty) this.relayout();
   }
 
-  /** 라벨 표시 여부 + 겹치지 않게 위로 쌓기 */
-  private layoutLabels() {
-    this.dirty = false;
-    const placed: Phaser.Geom.Rectangle[] = [];
-    const sorted = [...this.items].sort((a, b) => b.sprite.y - a.sprite.y);
-    for (const gi of sorted) {
-      const show = gi.drop.type !== 'globe' && gi.landed && (this.altHeld || this.alwaysLabels || gi.notable || gi === this.hovered);
-      gi.label.setVisible(show);
-      if (!show) continue;
+  /** 근처 공개: 커서가 아이템 스프라이트 revealRadius 안 → 그 더미 공개. 라벨 영역 + 여백 밖으로 hideDelay 이상 → 숨김 */
+  private updateReveal(dt: number) {
+    const R = LABELS.revealRadius; const c = this.cursor;
+    let near: GroundItem | null = null; let bd = R * R;
+    for (const gi of this.items) {
+      if (!gi.landed || gi.drop.type === 'globe' || gi.drop.type === 'crystal') continue;
+      const dx = gi.sprite.x - c.x, dy = gi.sprite.y - c.y; const d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; near = gi; }
+    }
+    const pile = near ? this.pileOf.get(near.id) ?? null : null;
+    if (pile !== null && pile !== this.revealed) { this.revealed = pile; this.hideT = 0; this.dirty = true; return; }
+    if (this.revealed === null) return;
+    if (pile === this.revealed) { this.hideT = 0; return; }
+    // 공개된 더미의 라벨 영역 + 여백 안이면 유지
+    const pad = LABELS.hidePad;
+    const inside = this.layout.labels.some((l) => l.pile === this.revealed && c.x >= l.x - pad && c.x <= l.x + l.w + pad && c.y >= l.y - pad && c.y <= l.y + l.h + pad);
+    if (inside) { this.hideT = 0; return; }
+    this.hideT += dt;
+    if (this.hideT >= LABELS.hideDelay) { this.revealed = null; this.hideT = 0; this.dirty = true; }
+  }
+
+  /** 배치 (정해진 때만): 아이템 추가·제거·착지, Alt/항상 표시, 근처 공개 전환, 카메라 이동 */
+  private relayout() {
+    this.dirty = false; this.layoutCount++;
+    const cam = this.scene.cameras.main; const v = cam.worldView;
+    this.layoutCam = { x: v.x, y: v.y };
+    const inputs: LabelInput[] = [];
+    for (const gi of this.items) {
+      if (!gi.landed || gi.drop.type === 'globe' || !gi.label.text) continue;
       const p = tileToScreen(gi.x, gi.y);
-      let y = p.y - 12;
-      const w = gi.label.width, h = gi.label.height;
-      let rect = new Phaser.Geom.Rectangle(p.x - w / 2, y - h, w, h);
-      for (let guard = 0; guard < 30 && placed.some((r) => Phaser.Geom.Rectangle.Overlaps(r, rect)); guard++) {
-        y -= h + 1;
-        rect = new Phaser.Geom.Rectangle(p.x - w / 2, y - h, w, h);
-      }
-      placed.push(rect);
-      gi.label.setPosition(p.x, y);
+      inputs.push({ id: gi.id, tx: gi.x, ty: gi.y, sx: p.x, sy: p.y, w: gi.label.width, h: gi.label.height, rank: this.candidate(gi).rank, notable: gi.notable });
+    }
+    const res = layoutLabels(inputs, { showAll: this.altHeld || this.alwaysLabels, revealed: this.revealed, collapsedSize: { w: 150, h: 19 }, viewport: { x: v.x, y: v.y, w: v.width, h: v.height } });
+    this.layout = res;
+    this.pileOf = new Map(res.piles.flatMap((p) => p.members.map((m) => [m, p.id] as [number, number])));
+    if (this.revealed !== null && !res.piles.some((p) => p.id === this.revealed)) this.revealed = null;
+    const pos = new Map(res.labels.map((l) => [l.id, l]));
+    for (const gi of this.items) {
+      const l = pos.get(gi.id);
+      gi.label.setVisible(!!l);
+      if (l) gi.label.setPosition(l.x + l.w / 2, l.y + l.h);   // 원점 (0.5, 1)
+    }
+    // 접힌 더미 라벨
+    const keep = new Set(res.collapsed.map((c) => c.id));
+    for (const [id, t] of this.collapsedTexts) if (!keep.has(id)) { t.destroy(); this.collapsedTexts.delete(id); }
+    for (const c of res.collapsed) {
+      let t = this.collapsedTexts.get(c.id);
+      const text = `유물 더미 · ${c.count}개${c.notable ? ` (희귀 ${c.notable})` : ''} ▾`;
+      if (!t) { t = this.scene.add.text(0, 0, text, { fontFamily: '"Malgun Gothic", sans-serif', fontSize: '13px', color: '#e8d8b0', backgroundColor: 'rgba(30,22,12,0.9)', padding: { x: 6, y: 2 } }).setOrigin(0, 0).setDepth(LABEL_DEPTH); this.collapsedTexts.set(c.id, t); }
+      t.setText(text).setPosition(c.x, c.y);
+    }
+    // 연결선 (라벨 → 아이템)
+    const g = this.lines; g.clear(); g.lineStyle(1, 0xd8c8a0, 0.45);
+    for (const l of [...res.labels, ...res.collapsed]) {
+      const fx = l.x + l.w / 2, fy = l.y + l.h;
+      if (Math.hypot(fx - l.anchorX, fy - l.anchorY) > 16) g.lineBetween(fx, fy, l.anchorX, l.anchorY - 4);
     }
   }
 
   destroy() {
+    for (const t of this.collapsedTexts.values()) t.destroy();
+    this.collapsedTexts.clear(); this.lines.destroy();
     window.removeEventListener('blur', this.onBlur);
     for (const gi of [...this.items]) this.remove(gi);
   }

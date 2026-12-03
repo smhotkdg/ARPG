@@ -522,3 +522,26 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .si-src:hover { text-decoration: underline; }
 .inv-item.flash { animation: invFlash 1.2s ease-out 2; }
 @keyframes invFlash { 0%, 100% { box-shadow: none; } 40% { box-shadow: 0 0 0 3px #9fd0ff, 0 0 18px #9fd0ff; } }
+
+/* ================= v0.13.0 각인 홈 그림 표시 · 라벨 ================= */
+.sock-ov { position: absolute; inset: 0; pointer-events: none; }
+.sock-ov.only-hover { opacity: 0; transition: opacity .12s; }
+.inv-item:hover .sock-ov.only-hover, .tt-icon .sock-ov.only-hover { opacity: 1; }
+.sk-hole { position: absolute; border-radius: 50%; background: radial-gradient(circle at 45% 40%, rgba(40,30,22,.85), rgba(6,4,2,.9)); border: 1.5px solid rgba(216,200,160,.75); box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; color: #f0e0b0; text-shadow: 0 0 3px #000; line-height: 1; opacity: .92; }
+.sk-hole.full { background: radial-gradient(circle at 45% 40%, rgba(90,70,40,.9), rgba(20,14,8,.95)); border-width: 2px; }
+.sk-hole.next { animation: sockNext .5s ease-in-out infinite alternate; border-color: #ffd84a; color: #ffd84a; font-weight: bold; }
+@keyframes sockNext { from { box-shadow: 0 0 2px #ffd84a; } to { box-shadow: 0 0 10px #ffd84a, inset 0 0 6px #ffd84a; } }
+.sock-lines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.sock-lines polyline { fill: none; stroke: #ffd860; stroke-width: 1.5; opacity: .75; filter: drop-shadow(0 0 2px #ffd860); }
+.inv-item.rw-glow, .tt-icon.rw-glow { box-shadow: inset 0 0 10px rgba(212,175,55,.55), 0 0 6px rgba(212,175,55,.45); }
+.inv-item.sock-target { outline: 2px solid #ffd84a; outline-offset: -1px; }
+.inv-item.sock-bad { outline: 2px solid #e04030; outline-offset: -1px; }
+.sock-preview { position: absolute; z-index: 61; pointer-events: none; padding: 3px 9px; font-size: 12px; background: rgba(10,8,6,.92); border: 1px solid #8a6e46; color: #e8d8b0; white-space: nowrap; }
+.sock-preview.done { color: #ffd860; border-color: #d4af37; box-shadow: 0 0 10px rgba(212,175,55,.6); }
+.sock-preview.progress { color: #f0d890; }
+.sock-preview.unknown { color: #c8a0ff; }
+.sock-preview.mismatch, .sock-preview.plain { color: #9a9a9a; }
+.sock-preview.bad { color: #ff9080; border-color: #a04030; }
+.tt-icon { position: relative; margin: 0 auto 6px; background: radial-gradient(circle, rgba(60,50,40,.5), rgba(0,0,0,.2)); border: 1px solid #3a2e22; }
+.tt-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sock-dots { font-size: 10px; letter-spacing: 1px; color: #d8c8a0; margin-left: 4px; }

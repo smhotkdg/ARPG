@@ -2,7 +2,9 @@
 import { equipSlotFor } from '../core/types';
 import { getBase, getQuality, getRune, getRuneword, getSkill, getUnique, WEAPON_TYPES } from '../core/data';
 import { describeCard, describeSkill } from '../core/skills';
-import { itemColorKey, itemDisplayName, maxSocketsFor, RARITY_NAMES } from '../core/items';
+import { itemColorKey, itemDisplayName, itemSize, maxSocketsFor, RARITY_NAMES } from '../core/items';
+import { CELL, iconUrlCached } from '../view/icons';
+import { socketLayerHtml } from './SocketOverlay';
 import { isPerfectRuneword, rollRange } from '../core/runewords';
 import { baseStats, computeStats, describeEffect, diffStats } from '../core/stats';
 import type { Equipment, Item } from '../core/types';
@@ -46,6 +48,11 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   const ck = itemColorKey(item);
   const color = RARITY_CSS[ck];
   const h: string[] = [];
+  // v0.13.0 툴팁 맨 위에 아이템 그림 (크게) + 각인 홈
+  if (item.kind === 'equip') {
+    const sz = itemSize(item); const px = Math.round(CELL * 1.5);
+    h.push(`<div class="tt-icon ${item.runeword ? 'rw-glow' : ''}" style="width:${sz.w * px}px;height:${sz.h * px}px"><img src="${iconUrlCached(item)}" alt="">${socketLayerHtml(item, px)}</div>`);
+  }
   h.push(`<div class="tt-name" style="color:${color}">${escapeHtml(itemDisplayName(item))}</div>`);
   if (item.kind === 'rune') {
     const r = getRune(item.runeId);
@@ -112,7 +119,7 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
       const r = item.socketed[i];
       slots.push(r ? `<span class="tt-sock full" title="${getRune(r).name}">${getRune(r).glyph}</span>` : `<span class="tt-sock"></span>`);
     }
-    h.push(`<div class="tt-socks">${slots.join('')}</div>`);
+    void slots;   // v0.13.0 홈은 맨 위 그림에 표시
     const table = b.slot === 'weapon' ? 'weapon' : 'armor';
     for (const r of item.socketed) for (const e of getRune(r)[table]) h.push(`<div class="tt-mod rune">${getRune(r).name}: ${describeEffect(e)}</div>`);
   }

@@ -458,6 +458,37 @@ try {
     await ev(() => window.__debug.levelUp()); await sleep(1200);
     await shot('v012-levelup-synergy');
   }
+  if (which === 'v013' || which === 'all') {
+    await boot();
+    await enterGame();
+    await ev(() => { window.__debug.clearMonsters(); window.__debug.invuln(); window.__debug.gotoOpen(4); window.__debug.socketShowcase(); });
+    await page.keyboard.press('i'); await sleep(350);
+    await shot('v013-sockets-bag');
+    const rw = page.locator('.inv-panel .inv-grid[data-grid="bag"] .inv-item.rw-glow').first();
+    const rb = await rw.boundingBox(); await page.mouse.move(rb.x + 10, rb.y + 20); await sleep(300);
+    await shot('v013-tooltip-sockets');
+    // 석판을 끌어 3홈 장비 위로 (태양신의 불씨 진행도 / 홈 가득)
+    const runeEl = page.locator('.inv-panel .inv-grid[data-grid="bag"] .inv-item.rune').first();
+    const rr = await runeEl.boundingBox();
+    const target = page.locator('.inv-panel .inv-grid[data-grid="bag"] .inv-item').nth(1);
+    const tb = await target.boundingBox();
+    await page.mouse.move(rr.x + 10, rr.y + 10); await page.mouse.down(); await page.mouse.move(tb.x + 15, tb.y + 30, { steps: 6 }); await sleep(400);
+    await shot('v013-drag-preview');
+    const full = page.locator('.inv-panel .inv-grid[data-grid="bag"] .inv-item.rw-glow').first(); const fb = await full.boundingBox();
+    await page.mouse.move(fb.x + 15, fb.y + 30, { steps: 4 }); await sleep(300);
+    await shot('v013-drag-bad');
+    await page.mouse.move(rr.x + 10, rr.y + 10, { steps: 4 }); await page.mouse.up(); await sleep(150);
+    await page.keyboard.press('i'); await sleep(200);
+    // 더미: 접힘 → 근처 공개
+    await ev(() => { window.__debug.pileAt(2.0, 0.2, 6); window.__debug.pileAt(-1.6, 1.4, 2); });
+    await sleep(1200);
+    await page.mouse.move(80, 600); await sleep(600);
+    await shot('v013-pile-collapsed');
+    const aim = () => ev(() => { const s = window.__game.scene.getScene('Game'); const g = s.loot.items.find((x) => s.loot.layout.collapsed.length && x.id === s.loot.layout.collapsed[0].id) ?? s.loot.items[0]; return window.__debug.worldToClient(g.sprite.x, g.sprite.y); });
+    for (let k = 0; k < 5; k++) { const a = await aim(); await page.mouse.move(a.x, a.y); await sleep(300); }
+    await sleep(300);
+    await shot('v013-pile-revealed');
+  }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }
   await browser.close();

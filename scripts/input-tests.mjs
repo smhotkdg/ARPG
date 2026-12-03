@@ -9,7 +9,7 @@ const server = await preview({ preview: { port: PORT, strictPort: true }, logLev
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
+page.on('pageerror', (e) => { errors.push(String(e)); console.log('PAGEERROR', (e.stack ?? '').split(String.fromCharCode(10)).slice(0, 6).join(' | ')); });
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
 const results = [];
@@ -550,6 +550,86 @@ try {
   const marks = await ev(() => [...document.querySelectorAll('.overlay.levelup .choice')].map((c) => ({ skill: c.dataset.skill, badge: !!c.querySelector('.synergy-badge') })));
   await dbg('pickFirstChoice'); await sleep(200);
   check('레벨업: 장비가 강화하는 스킬의 선택지에만 "장비 시너지" 배지', marks.length === 3 && marks.every((m) => m.badge === syn.includes(m.skill)), JSON.stringify(marks));
+  }
+
+  // ---- 15. v0.13.0 바닥 라벨 · 줍기 · 각인 홈 (실제 마우스) ----
+  {
+    await fresh(); await sleep(300);
+    const spriteClient = (gid) => ev((id) => { const s = window.__game.scene.getScene('Game'); const g = s.loot.byId(id); return g ? window.__debug.worldToClient(g.sprite.x, g.sprite.y) : null; }, gid);
+    // 떨림: 일반·마법 8개 한 지점, 커서로 원을 그려도 라벨이 안 움직임
+    const pile = await dbg('pileAt', 2.2, 0.2, 8);
+    await sleep(1000);
+    let c = await aimAt(() => spriteClient(pile[0]));
+    await sleep(300);
+    const snap = () => ev(() => window.__game.scene.getScene('Game').loot.items.map((g) => `${g.id}:${g.label.visible ? 1 : 0}:${Math.round(g.label.x)},${Math.round(g.label.y)}`).join('|'));
+    let prev = await snap(); let changes = 0;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 3000) { const a = ((Date.now() - t0) / 3000) * Math.PI * 2; await page.mouse.move(c.x + Math.cos(a) * 22, c.y + Math.sin(a) * 14); await sleep(50); const cur = await snap(); if (cur !== prev) changes++; prev = cur; }
+    const lay = await dbg('lootLayout');
+    check('라벨 떨림 없음: 8개 더미 위에서 3초 원을 그려도 라벨 위치·표시 변화 0회 (더미 전체 공개 유지)', changes === 0 && lay.labels.length >= 8, `변화 ${changes}회, 공개 라벨 ${lay.labels.length}`);
+    // 근처 공개 → 라벨 클릭 → 범위 밖이면 걸어가서 줍기
+    const targetGid = lay.labels.find((l) => pile.includes(l.id)).id;
+    const lc0 = await aimAt(() => dbg('labelClient', targetGid));
+    const pos0 = await dbg('playerPos');
+    await page.mouse.click(lc0.x, lc0.y);
+    const pickedFar = await waitFor((g) => !window.__debug.ground().includes(g), 4000, targetGid);
+    const pos1 = await dbg('playerPos');
+    check('라벨 클릭: 범위(1.6타일) 밖이면 걸어가서 줍기', pickedFar && Math.hypot(pos1.x - pos0.x, pos1.y - pos0.y) > 0.3);
+    // 범위 안이면 걷지 않고 바로
+    await fresh(); await sleep(200);
+    const near1 = await dbg('dropAt', 1.0, 0.2, 'rare'); const near2 = await dbg('dropAt', 0.2, 1.1, 'rare');
+    await sleep(900);
+    const l1 = await aimAt(() => dbg('labelClient', near1));
+    const q0 = await dbg('playerPos'); const cc0 = await counters();
+    await page.mouse.click(l1.x, l1.y); await sleep(150);
+    const q1 = await dbg('playerPos');
+    check('라벨 클릭: 범위 안이면 걷지 않고 바로 줍기', !(await ground()).includes(near1) && Math.hypot(q1.x - q0.x, q1.y - q0.y) < 0.05);
+    // 연속 줍기: 라벨을 누른 채 다른 라벨 위로
+    const n3 = await dbg('dropAt', -0.9, 0.3, 'rare'); const n4 = await dbg('dropAt', 0.3, -1.0, 'unique');
+    await sleep(900);
+    const a1 = await aimAt(() => dbg('labelClient', near2));
+    await page.mouse.down();
+    for (const g of [n3, n4]) { const lc = await dbg('labelClient', g); if (lc) { await page.mouse.move(lc.x, lc.y, { steps: 8 }); await sleep(120); } }
+    await page.mouse.up(); await sleep(150);
+    const left3 = (await ground()).filter((g) => [near2, n3, n4].includes(g));
+    const cc1 = await counters();
+    check('연속 줍기: 라벨을 누른 채 다른 라벨 위로 끌면 차례로 줍고 공격으로 안 바뀜', left3.length === 0 && cc1.swings === cc0.swings, `남은 ${left3.length}, 휘두름 ${cc1.swings - cc0.swings}`);
+    void a1;
+    // 접힌 더미 → 공개 → 클릭
+    await fresh(); await sleep(200);
+    const pile2 = await dbg('pileAt', 3.0, 0.4, 6);
+    await page.mouse.move(60, 560); await sleep(900);
+    const lay2 = await dbg('lootLayout');
+    const collapsedOk = lay2.collapsed.some((x) => x.count === 6);
+    await aimAt(() => spriteClient(pile2[1])); await sleep(200);
+    const lay3 = await dbg('lootLayout');
+    const lc2 = await aimAt(() => dbg('labelClient', pile2[2]));
+    await page.mouse.click(lc2.x, lc2.y);
+    const got2 = await waitFor((g) => !window.__debug.ground().includes(g), 4000, pile2[2]);
+    check('접힌 더미("유물 더미 · 6개") → 커서를 가져가면 펼침 → 라벨 클릭으로 줍기', collapsedOk && lay3.labels.filter((l) => pile2.includes(l.id)).length === 6 && got2);
+    // 가방 가득: 라벨 붉게 흔들림, 메시지 1초에 한 번
+    await fresh(); await dbg('fillBag'); await sleep(100);
+    const fg = await dbg('dropAt', 0.9, 0.3, 'rare'); await sleep(900);
+    const fl = await aimAt(() => dbg('labelClient', fg));
+    await page.mouse.click(fl.x, fl.y); await sleep(40);
+    const red = await ev((id) => window.__game.scene.getScene('Game').loot.byId(id).label.style.backgroundColor, fg);
+    await page.mouse.click(fl.x, fl.y); await sleep(60); await page.mouse.click(fl.x, fl.y); await sleep(100);
+    const msgs = await ev(() => window.__game.scene.getScene('Game').children.list.filter((o) => o.type === 'Text' && o.text === '가방이 가득 찼다').length);
+    check('가방 가득: 라벨이 붉게 흔들리고, 연속 클릭해도 메시지는 1초에 한 번', /140,\s*20,\s*20/.test(red) && msgs === 1, `색 ${red}, 메시지 ${msgs}`);
+    await dbg('emptyBag');
+    // 각인 홈: 아이템 그림 위 홈, 고대 주문 금빛, 석판 끌기 미리보기
+    await ev(() => window.__debug.socketShowcase());
+    await page.keyboard.press('i'); await sleep(300);
+    const holes = await ev(() => [...document.querySelectorAll('.inv-panel .inv-grid[data-grid="bag"] .inv-item')].map((e) => e.querySelectorAll('.sk-hole').length));
+    const glow = await page.locator('.inv-panel .inv-item.rw-glow .sock-lines').count();
+    const runeEl = page.locator('.inv-panel .inv-grid[data-grid="bag"] .inv-item.rune').first(); const rr = await runeEl.boundingBox();
+    const tgt = await page.locator('.inv-panel .inv-grid[data-grid="bag"] .inv-item').nth(2).boundingBox();
+    await page.mouse.move(rr.x + 10, rr.y + 10); await page.mouse.down(); await page.mouse.move(tgt.x + 15, tgt.y + 40, { steps: 6 }); await sleep(250);
+    const prevText = await page.locator('.sock-preview').textContent().catch(() => '');
+    const nextHole = await page.locator('.inv-item.sock-target .sk-hole.next').count();
+    await page.mouse.move(rr.x + 10, rr.y + 10, { steps: 4 }); await page.mouse.up(); await sleep(150);
+    await page.keyboard.press('i'); await sleep(150);
+    check('각인 홈: 그림 위 홈 1~6개, 고대 주문 금빛 선, 석판 끌면 다음 홈 번호·진행도', holes.slice(0, 6).join(',') === '1,2,3,4,5,3' && holes.includes(6) && glow >= 1 && nextHole === 1 && /\d\/\d/.test(prevText ?? ''), `홈 ${holes.join(',')} · "${prevText}"`);
   }
 } catch (e) {
   console.error(e);

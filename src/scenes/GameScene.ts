@@ -58,6 +58,7 @@ import { maybeJunkCart } from '../core/salvage';
 import { ProcSystem } from '../game/Procs';
 import { buildLinks, equipSourcesFor, equipSpecials, itemSkillLinks } from '../core/itemSkills';
 import { SkillInfoPanel } from '../ui/SkillInfo';
+import { LABELS } from '../core/labelLayout';
 import { Minimap, MINIMAP, type MinimapIcon } from '../ui/Minimap';
 
 const MAP_NAMES = ['유적 1구역', '유적 2구역', '유적 3구역', '대제사장의 방'];
@@ -171,7 +172,10 @@ export class GameScene extends Phaser.Scene {
     this.ctrl.clickResolver = (wx, wy, hidden) => {
       if (hidden) { const gi = this.loot.itemAtScreen(wx, wy, 'sprite'); return gi ? () => this.walkPickup(gi) : null; }
       const gi = this.loot.itemAtScreen(wx, wy, 'label');
-      if (gi) return () => this.walkPickup(gi);
+      if (gi) return () => { this.dragPicked.clear(); this.dragPicked.add(gi.id); this.walkPickup(gi); };
+      // v0.13.0 접힌 더미 라벨: 걸어가서 주변 패널(Tab)을 연다
+      const pile = this.loot.pileAtScreen(wx, wy);
+      if (pile) return () => { const p = this.world.player; const open = () => { if (!this.inv.isOpen) this.inv.toggle(true); }; if (Math.hypot(pile.x - p.x, pile.y - p.y) <= LABELS.reachRadius) open(); else this.ctrl.moveTo(pile, open, 1.4); };
       return this.interactAt(wx, wy);
     };
     this.loot.onAutoPickup = (gi) => this.tryPickup(gi, 'bag', true);
@@ -443,7 +447,8 @@ export class GameScene extends Phaser.Scene {
   }
   /** 걸어가서 줍기 (몬스터가 다가와도 이동을 끝내고 줍는다. 새 클릭·스킬·구르기·WASD가 들어오면 취소) */
   private walkPickup(gi: GroundItem) {
-    if (dist(this.world.player, gi) <= 1.3) { this.tryPickup(gi); return; }
+    // v0.13.0 집어 올리기 거리: reachRadius 안이면 걷지 않고 바로
+    if (dist(this.world.player, gi) <= LABELS.reachRadius) { this.tryPickup(gi, 'bag', true); return; }
     this.ctrl.moveTo(gi, () => this.tryPickup(gi));
   }
   /** G 빠른 줍기: 반경 안 → 이동 없이 바로 (희귀 등급 우선), 밖 → 가장 가까운 것으로 걸어가서 */
@@ -503,14 +508,40 @@ export class GameScene extends Phaser.Scene {
     this.onEquipmentChanged(); this.inv.render(); playSfx('pickup');
     return true;
   }
-  private bagFull() {
+  private bagFullAt = -9;
+  /** 가방이 가득 찼을 때: 라벨이 붉게 흔들리고, 메시지는 1초에 한 번만 */
+  private bagFull(gi?: GroundItem) {
+    if (gi) this.loot.rejectFlash(gi);
+    const now = this.time.now / 1000;
+    if (now - this.bagFullAt < 1) return;
+    this.bagFullAt = now;
     const p = this.world.player;
     this.world.fx.floatingText(p.x, p.y, p.view.height + 8, '가방이 가득 찼다', '#ff6060', 15);
     playSfx('fail');
   }
+  // ---- v0.13.0 주운 결과: 머리 위 정해진 칸에 한 줄씩 ----
+  private feed: { t: Phaser.GameObjects.Text; until: number; slot: number }[] = [];
+  private dragPicked = new Set<number>();
+  private pushFeed(text: string, color: string) {
+    const used = new Set(this.feed.map((f) => f.slot));
+    let slot = 0; while (used.has(slot) && slot < LABELS.feedLines - 1) slot++;
+    const old = this.feed.find((f) => f.slot === slot); if (old) { old.t.destroy(); this.feed = this.feed.filter((f) => f !== old); }
+    const t = this.add.text(0, 0, text, { fontFamily: '"Malgun Gothic", sans-serif', fontSize: '12px', color, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(1e7 - 5);
+    this.feed.push({ t, until: this.time.now / 1000 + LABELS.feedSec, slot });
+  }
+  private updateFeed() {
+    const p = this.world.player; const sp = tileToScreen(p.x, p.y); const now = this.time.now / 1000;
+    for (const f of this.feed) {
+      f.t.setPosition(sp.x, sp.y - p.view.height - 26 - f.slot * 15);
+      const left = f.until - now; f.t.setAlpha(Math.max(0, Math.min(1, left / 0.3)));
+    }
+    for (const f of this.feed) if (f.until <= now) f.t.destroy();
+    this.feed = this.feed.filter((f) => f.until > now);
+  }
   /** 바닥에서 치운 뒤 공통 처리 (석판 기록) */
   private afterTake(gi: GroundItem) {
     const d = gi.drop;
+    if (d.type === 'item' || d.type === 'rune' || d.type === 'consumable') this.pushFeed(itemDisplayName(d.item), RARITY_CSS[itemColorKey(d.item)]);
     if (d.type === 'item' && d.item.rarity === 'normal' && d.item.sockets > 0) showTutorial('socket');
     if (d.type === 'item' && d.item.unid) showTutorial('unid');
     if (d.type === 'item') { const bl = buildLinks(d.item, { main: mainSkillOf(run.equipment), skills: run.skills }); if (bl.length) toast(`★ ${[...new Set(bl.map((l) => getSkillDef(l.skill).name))].join(' · ')} 강화 장비`, 2400); }
@@ -523,7 +554,7 @@ export class GameScene extends Phaser.Scene {
     const wx = this.ctrl.pointerWorld.x, wy = this.ctrl.pointerWorld.y;
     let k: CursorKind = 'default';
     if (!this.modal && !this.pause) {
-      if (this.loot.itemAtScreen(wx, wy, 'label')) k = 'item';
+      if (this.loot.itemAtScreen(wx, wy, 'label') || this.loot.pileAtScreen(wx, wy)) k = 'item';
       else if (this.interactAt(wx, wy)) k = 'interact';
       else if (this.ctrl.hovered) k = 'attack';
       else if (this.loot.itemAtScreen(wx, wy, 'sprite')) k = 'item';
@@ -721,7 +752,7 @@ export class GameScene extends Phaser.Scene {
     const d = gi.drop;
     if (d.type === 'item' || d.type === 'rune' || d.type === 'consumable') {
       const inv = to === 'safe' ? run.safePouch : run.inventory;
-      if (!inv.add(d.item)) { if (!quiet) { if (to === 'safe') toast('안전 주머니에 공간이 없다'); else this.bagFull(); } return false; }
+      if (!inv.add(d.item)) { if (!quiet) { if (to === 'safe') toast('안전 주머니에 공간이 없다'); else this.bagFull(gi); } return false; }
       this.afterTake(gi);
       this.inv.render();
       return true;
@@ -851,9 +882,16 @@ export class GameScene extends Phaser.Scene {
     this.updateTargetRing(time);
     this.updateLookAhead(delta / 1000);
     const wx = this.ctrl.pointerWorld.x, wy = this.ctrl.pointerWorld.y;
+    this.loot.setCursor(wx, wy);
+    // v0.13.0 연속 줍기: 라벨을 누른 채 다른 라벨 위로 끌면 범위 안의 것을 차례로
+    if (this.ctrl.pointerDown && this.ctrl.pressKind === 'item') {
+      const over = this.loot.itemAtScreen(wx, wy, 'label');
+      if (over && !this.dragPicked.has(over.id)) { this.dragPicked.add(over.id); if (dist(this.world.player, over) <= LABELS.reachRadius) this.tryPickup(over, 'bag', true); }
+    } else if (!this.ctrl.pointerDown) this.dragPicked.clear();
+    this.updateFeed();
     this.loot.setHovered(this.loot.itemAtScreen(wx, wy, 'label') ?? (this.ctrl.hovered ? null : this.loot.itemAtScreen(wx, wy, 'sprite')));
     this.updateCursor();
-    this.loot.update();
+    this.loot.update(Math.min(0.1, delta / 1000));
     this.hud.update(this.world, this.ctrl);
     if (this.isBossMap && this.exitPortal?.open && !this.modal && !this.leaving && dist(this.world.player, this.exitPortal) < 0.9) this.openReturnStone();
     else if (!this.isBossMap) this.checkExit();
@@ -1015,6 +1053,19 @@ export class GameScene extends Phaser.Scene {
       startChannel() { self.startChannel(); return !!self.channel; },
       depth() { return run.depth; },
       putInSafe(n = 1) { for (let i = 0; i < n; i++) run.safePouch.add(createRune('flame')); self.inv.render(); },
+      // ---- v0.13.0 각인 홈 · 더미 ----
+      socketShowcase() {
+        run.inventory.entries.length = 0;
+        const mk = (b: string, n: number, runes: string[] = []) => { const it = createItem(b, 'normal', n); for (const r of runes) socketRune(it, r); run.inventory.add(it); return it; };
+        mk('rusty_machete', 1); mk('field_machete', 2, ['flame']); mk('officers_sabre', 3, ['scarab', 'bull']);
+        mk('great_cleaver', 4, ['scorpion']); mk('great_pickaxe', 5, ['flame', 'moon']); const sh = createItem('leaders_pith', 'normal', 3); sh.quality = 'elite'; run.inventory.add(sh);
+        mk('rusty_machete', 2, ['flame', 'falcon']);   // 고대 주문 완성 (태양신의 불씨)
+        run.inventory.add(createRune('flame')); run.inventory.add(createRune('falcon'));
+        const six = createItem('expedition_cleaver', 'normal', 6); six.quality = 'elite'; run.inventory.add(six);
+        self.inv.render(); return run.inventory.entries.length;
+      },
+      pileAt(dx: number, dy: number, n: number) { const p = self.world.player; const ids: number[] = []; for (let i = 0; i < n; i++) ids.push(self.loot.spawn({ type: 'item', item: generateItem(rng, { rarity: i === 0 ? 'rare' : i % 2 ? 'magic' : 'normal' }) }, { x: p.x + dx + (i % 3) * 0.1, y: p.y + dy + Math.floor(i / 3) * 0.1 }).id); return ids; },
+      lootLayout() { return { revealed: self.loot.revealed, labels: self.loot.layout.labels.map((l) => ({ id: l.id, x: Math.round(l.x), y: Math.round(l.y) })), collapsed: self.loot.layout.collapsed.map((c) => ({ id: c.id, count: c.count })), count: self.loot.layoutCount }; },
       // ---- v0.12.0 장신구 ----
       equipShowcase() {
         const mk = (id: string) => { const u = UNIQUES.find((x) => x.id === id)!; const it = createItem(u.base, 'unique'); it.uniqueId = u.id; it.name = u.name; return it; };

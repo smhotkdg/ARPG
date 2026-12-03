@@ -26,6 +26,7 @@ import { toast } from './Notify';
 import { jackpotFx } from './Jackpot';
 import { showIdentify } from './Identify';
 import { helpButton, showTutorial } from './Tutorial';
+import { socketDotsHtml } from './SocketOverlay';
 import { bulkCandidates, junkMatch, junkPrice, sellToCart, SALVAGE } from '../core/salvage';
 
 export interface HideoutCtx {
@@ -43,7 +44,7 @@ const tip = (node: HTMLElement, item: Item) => {
 const itemChip = (parent: HTMLElement, item: Item) => {
   const c = el('div', 'hx-item', parent);
   const img = el('img', '', c); img.src = iconUrlCached(item);
-  el('span', '', c, escapeHtml(itemDisplayName(item))).style.color = RARITY_CSS[itemColorKey(item)];
+  el('span', '', c, escapeHtml(itemDisplayName(item)) + socketDotsHtml(item)).style.color = RARITY_CSS[itemColorKey(item)];
   tip(c, item);
   return c;
 };

@@ -96,6 +96,7 @@ npm run dist:win     # Windows 설치 파일(NSIS) → release/
 | `skills.json` · `skillCards.json` | 스킬 42종, 강화 카드 194장, 레벨업 가중치 |
 | `depths.json` · `traps.json` | 유적 층별 배율·드랍·바이옴 색, 함정 개수·주기·피해 |
 | `breakables.json` · `minimap.json` | 파괴 오브젝트 15종·드랍·위험 비율·배치, 미니맵 반경·크기 |
+| `labels.json` | 바닥 라벨 더미·근처 공개·배치·드랍 간격·집어 올리기 거리 |
 | `salvage.json` · `tutorials.json` · `fx.json` | 분해 재료·고물상 수레·처분형 요청, 튜토리얼 문구, 흔들림·줌 세기 |
 | `keybinds.json` · `controls.json` | 키 설정 기본값, 줍기·버퍼·흔들림 수치 |
 | `droptables.json` · `economy.json` | 드랍 카테고리, 창고·주머니 크기, 아이템 가치 |
@@ -129,6 +130,12 @@ scripts/       Playwright 스크린샷
 스프라이트로 바꿀 때는 `src/view/textures.ts`가 만드는 텍스처 키(`warrior`, `mummy_laborer`, `floor_b0_0`, `wall_b0`, `decor_sarcophagus` …)와 같은 키로 이미지를 로드하면 됩니다.
 
 ## 업데이트 노트
+
+### v0.13.0 — 바닥 라벨 떨림 수정 · 줍기 · 각인 홈 그림
+- **라벨 떨림 수정:** 마우스를 올리면 강조만 합니다.
+  - 겹친 아이템은 **더미**로 묶어 세로 목록으로 보여 줍니다. 4개 이상은 "유물 더미 · N개"로 접혔다가, 커서를 가져가면 펼칩니다.
+- **줍기:** 1.6타일 안은 걷지 않고 바로 줍고, 라벨을 누른 채 끌면 연속으로 줍습니다. 머리 위에 주운 목록이 뜹니다.
+- **각인 홈:** 아이템 그림 위에 디아블로 2처럼 홈·박힌 석판·주문 금빛을 그립니다. 석판을 끌면 다음 홈 번호와 주문 진행도를 보여 줍니다.
 
 ### v0.12.0 — 장신구 · 아이템↔스킬 연결
 - **새 장비 칸:** 목걸이·반지 2·벨트·신발을 추가했습니다. 베이스 55종, 옵션 44종, 유니크 20종(모두 스킬 동작을 바꾸는 효과)입니다.
@@ -253,3 +260,4 @@ scripts/       Playwright 스크린샷
 | ![드문 오브젝트](docs/screenshots/v0100-breakable-rare.png) | ![독가스 단지](docs/screenshots/v0100-hazard-gas.png) |
 | ![우클릭 메뉴](docs/screenshots/v011-context-menu.png) | ![튜토리얼](docs/screenshots/v011-tutorial-camp.png) |
 | ![장신구 장비창](docs/screenshots/v012-equipment.png) | ![스킬 정보 창](docs/screenshots/v012-skill-info.png) |
+| ![각인 홈 표시](docs/screenshots/v013-sockets-bag.png) | ![더미 라벨](docs/screenshots/v013-pile-revealed.png) |

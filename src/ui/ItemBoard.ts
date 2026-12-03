@@ -11,6 +11,9 @@ import { clear, el, toUi, uiRoot } from './dom';
 import { itemTooltipHtml, tooltip } from './Tooltip';
 import { isTwoHanded } from '../core/weapons';
 import { toast } from './Notify';
+import { socketLayerHtml } from './SocketOverlay';
+import { socketPreview } from '../core/runewords';
+import { profile } from '../game/profile';
 
 /** 장비 슬롯 배치 (equip-box 내부 px) */
 /** 장비 슬롯 배치 (equip-box 내부 px) — v0.12.0 디아블로식: 가운데 축 대칭, 장신구 5칸 */
@@ -138,10 +141,9 @@ export class ItemBoard {
     const img = el('img', '', d);
     img.src = iconUrlCached(it); img.draggable = false;
     if (it.locked) el('div', 'lock-badge', d, '🔒');
-    if (it.kind === 'equip' && it.sockets > 0) {
-      const socks = el('div', 'socks', d);
-      for (let i = 0; i < it.sockets; i++) el('span', it.socketed[i] ? 'sock full' : 'sock', socks);
-    }
+    // v0.13.0 각인 홈을 그림 위에 (디아블로 2 방식)
+    if (it.kind === 'equip' && it.sockets > 0) d.insertAdjacentHTML('beforeend', socketLayerHtml(it, CELL));
+    if (it.kind === 'equip' && it.runeword) d.classList.add('rw-glow');
     d.addEventListener('mouseenter', (e) => {
       if (this.drag) return;
       const p = toUi(e.clientX, e.clientY);
@@ -204,7 +206,45 @@ export class ItemBoard {
     Object.assign(this.ghost.style, { width: `${s.w * CELL}px`, height: `${s.h * CELL}px` });
     this.onMove(e);
   }
+  // ---- v0.13.0 석판 끌어다 놓기 미리보기 ----
+  private previewEl: HTMLDivElement | null = null;
+  private previewTarget: HTMLElement | null = null;
+  private clearSocketPreview() {
+    this.previewEl?.remove(); this.previewEl = null;
+    if (this.previewTarget) { this.previewTarget.classList.remove('sock-target', 'sock-bad'); for (const n of this.previewTarget.querySelectorAll('.sk-hole.next')) { n.classList.remove('next'); n.textContent = ''; } }
+    this.previewTarget = null;
+  }
+  /** 석판을 들고 각인 홈 아이템 위: 다음 홈 깜빡임 + 번호, 알려진 주문 진행도. 박을 수 없으면 붉은 테두리 */
+  private showSocketPreview(e: MouseEvent) {
+    this.clearSocketPreview();
+    if (!this.drag || this.drag.item.kind !== 'rune') return;
+    const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+    const itemEl = under?.closest('.inv-item') as HTMLElement | null;
+    if (!itemEl || itemEl === this.dragEl) return;
+    const uid = Number(itemEl.dataset.uid);
+    const eqItems = Object.values(this.hooks.equipment()).filter(Boolean) as EquipItem[];
+    const target = [...eqItems, ...this.grids.flatMap((g) => g.inv.items())].find((x) => x.uid === uid);
+    if (!target || target.kind !== 'equip' || (target.sockets <= 0 && !target.runeword)) return;
+    this.previewTarget = itemEl;
+    const p = toUi(e.clientX, e.clientY);
+    this.previewEl = el('div', 'sock-preview', uiRoot());
+    Object.assign(this.previewEl.style, { left: `${p.x + 18}px`, top: `${p.y - 30}px` });
+    if (!canTakeRune(target)) {
+      itemEl.classList.add('sock-bad');
+      this.previewEl.textContent = target.runeword ? '이미 고대 주문이 완성되었다' : target.rarity !== 'normal' ? '일반 등급만 석판을 박을 수 있다' : '각인 홈이 가득 찼다';
+      this.previewEl.classList.add('bad');
+      return;
+    }
+    itemEl.classList.add('sock-target');
+    const next = itemEl.querySelector(`.sk-hole[data-i="${target.socketed.length}"]`) as HTMLElement | null;
+    if (next) { next.classList.add('next'); next.textContent = String(target.socketed.length + 1); }
+    const pv = socketPreview(target, this.drag.item.runeId, profile.codex, profile.hints);
+    this.previewEl.textContent = pv.text;
+    this.previewEl.classList.add(pv.kind);
+  }
+
   cancelDrag() {
+    this.clearSocketPreview();
     this.ghost?.remove(); this.ghost = null;
     this.dragEl?.classList.remove('dragging'); this.dragEl = null;
     this.drag = null;
@@ -231,6 +271,7 @@ export class ItemBoard {
     this.ghost.style.left = `${p.x - (s.w * CELL) / 2}px`;
     this.ghost.style.top = `${p.y - (s.h * CELL) / 2}px`;
     for (const g of this.grids) if (g.highlight) g.highlight.style.display = 'none';
+    this.showSocketPreview(e);
     const g = this.gridUnder(e);
     if (!g?.highlight) return;
     const target = this.socketTarget(e);

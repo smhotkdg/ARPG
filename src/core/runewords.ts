@@ -44,3 +44,21 @@ export function socketRune(item: EquipItem, runeId: string, r: Rng = globalRng):
   if (rw) { item.runeword = rw.id; item.name = rw.name; rollRunewordValues(item, r); }
   return { ok: true, runeword: rw };
 }
+
+/**
+ * v0.13.0 석판을 끌어다 놓을 때 미리보기: 지금 순서 + 이 석판이 알려진 고대 주문과 맞는가.
+ * 아는 주문(도감)은 이름과 진행도, 모르는 주문은 힌트 단계만큼만, 어긋나면 '알려진 주문과 맞지 않음'.
+ */
+export function socketPreview(item: EquipItem, runeId: string, codex: string[], hints: Record<string, number>):
+  { kind: 'done' | 'progress' | 'unknown' | 'mismatch' | 'plain'; text: string } {
+  const slot = getBase(item.baseId).slot;
+  const seq = [...item.socketed, runeId];
+  const cands = RUNEWORDS.filter((rw) => rw.slot === slot && rw.sockets === item.sockets && seq.every((r, i) => rw.runes[i] === r));
+  const known = cands.find((rw) => codex.includes(rw.id));
+  if (known) return seq.length === known.sockets ? { kind: 'done', text: `${known.name} ${seq.length}/${known.sockets} — 완성!` } : { kind: 'progress', text: `${known.name} ${seq.length}/${known.sockets}` };
+  const hinted = cands.map((rw) => ({ rw, lv: hints[rw.id] ?? 0 })).filter((x) => x.lv > 0).sort((a, b) => b.lv - a.lv)[0];
+  if (hinted) return { kind: 'unknown', text: hinted.lv >= 3 ? `미지의 주문 ${seq.length}/${hinted.rw.sockets}` : `미지의 주문 (힌트 ${hinted.lv}단계)` };
+  const anyKnownForSlot = RUNEWORDS.some((rw) => rw.slot === slot && rw.sockets === item.sockets && codex.includes(rw.id));
+  if (anyKnownForSlot) return { kind: 'mismatch', text: '알려진 주문과 맞지 않음' };
+  return { kind: 'plain', text: `각인 홈 ${seq.length}/${item.sockets}` };
+}

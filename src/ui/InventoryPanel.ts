@@ -7,6 +7,7 @@ import { run } from '../game/RunState';
 import { ItemBoard, canTakeRune, type BoardGrid } from './ItemBoard';
 import { uiStack } from './UiStack';
 import { helpButton } from './Tutorial';
+import { socketDotsHtml } from './SocketOverlay';
 import { clear } from './dom';
 
 /** v0.9.0 '주변' 목록 한 줄 (바닥 아이템) */
@@ -114,7 +115,7 @@ export class InventoryPanel {
       row.dataset.gid = String(r.id);
       const ic = el('div', 'nearby-ic', row);
       if (r.icon) { const img = el('img', '', ic); img.src = r.icon; img.draggable = false; } else ic.textContent = r.glyph ?? '·';
-      el('div', 'nearby-name', row, r.name).style.color = r.color;
+      el('div', 'nearby-name', row, r.name + (r.item ? socketDotsHtml(r.item) : '')).style.color = r.color;
       el('div', 'nearby-size hint', row, r.size);
       row.addEventListener('mousedown', (e) => {
         if (e.button !== 0) return;

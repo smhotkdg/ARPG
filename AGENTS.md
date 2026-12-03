@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.12.0**
+> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.13.0**
 
 ---
 
@@ -39,13 +39,14 @@ npm install
 npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
 npm run app          # 빌드 후 Electron 데스크톱 앱
 npm run app:dev      # Vite 핫 리로드 + Electron
-npm test             # Vitest (현재 175개)
+npm test             # Vitest (현재 185개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
 node scripts/archer-chase.mjs   # 전사가 궁수에게 붙는 시간 10회 측정 (build 필요)
 node scripts/input-tests.mjs    # 실제 마우스·키 입력 테스트 (build 필요)
 node scripts/bot-breakables.mjs # 파괴 오브젝트 끔/켬 같은 시드 짝 비교 (클리어 시간·골드·아이템)
+node scripts/label-jitter.mjs after  # 바닥 라벨 떨림 재현 (변화 횟수 + docs/videos 영상)
 npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
 ```
 
@@ -87,6 +88,8 @@ src/
     idmap.ts        v0.8.0 기존 id → 새 id 매핑 + v2→v3 세이브 변환
     keybinds.ts     v0.9.0 키 설정 (기본값·사용자 값 합치기, 맞바꿈, 예약 키, KeyboardEvent.code → 키 이름)
     controls.ts     v0.9.0 빠른 줍기 대상·자동 줍기 대상·주변 목록 정렬
+    labelLayout.ts  v0.13.0 바닥 라벨 배치 순수 함수 (더미·세로 목록·접힘·겹침 해소·화면 안으로) + 드랍 분산
+    socketLayout.ts v0.13.0 각인 홈 위치·지름 (디아블로 2 배치)
     itemSkills.ts   v0.12.0 장비의 발동·변환·변형 부여·벨트 칸 모으기(equipSpecials), 아이템→연결 스킬, 빌드 연결 판정
     salvage.ts      v0.11.0 판매·분해(재료)·잠금, 일괄 정리 대상·제외, 고물상 수레, 처분형 요청, 재료로 작업대 비용, 임시 보관함
     breakables.ts   v0.10.0 파괴 오브젝트 배치(방 가장자리)·등급·위험 오브젝트·드랍 굴림
@@ -109,6 +112,7 @@ src/
     cursors.ts      v0.9.0 상황별 CSS 커서 (기본·검·손·문)
     ContextMenu.ts  v0.11.0 우클릭 메뉴·확인 창
     BulkCleanup.ts  v0.11.0 일괄 정리 창
+    SocketOverlay.ts v0.13.0 아이템 그림 위 각인 홈 레이어·목록용 ●○ 점
     SkillInfo.ts    v0.12.0 스킬 정보 창 (기본→카드→장비→최종)
     skillIcon.ts    v0.12.0 스킬 아이콘·보유 스킬 판정
     Tutorial.ts     v0.11.0 튜토리얼(스포트라이트·? 버튼·대기열). 자동화는 주소에 ?notut
@@ -169,6 +173,7 @@ docs/screenshots/  Playwright 결과물
 | 파괴 오브젝트 종류·내구·방당 개수·등급·위험 비율·드랍 | `src/data/breakables.json` |
 | 미니맵 밝히는 반경·크기·확대 단계 | `src/data/minimap.json` |
 | 분해 재료·재료 비용·고물상 수레·처분형 요청 | `src/data/salvage.json` |
+| 바닥 라벨 더미 거리·접힘 개수·근처 공개 반경·숨김 지연·배치 간격·드랍 간격·집어 올리기 거리 | `src/data/labels.json` |
 | 장신구 베이스·벨트 구급 상자 칸 | `src/data/items.json` (`slot`: amulet/ring/belt/boots, `potionSlots`) |
 | 발동·변환·구르기·구급 상자 옵션 | `src/data/affixes.json` (`proc`, `convert` 메타) |
 | 유니크 스킬 변화 (`grantVariant` → 변형 카드 id, `__` 전용 효과) | `src/data/uniques.json` |
@@ -264,6 +269,8 @@ docs/screenshots/  Playwright 결과물
 | 0.12.0 | 유니크의 스킬 동작 변화 = 기존 변형 카드를 장비로 부여 (`SkillRunner.mod`가 장비 카드도 본다) | 검증된 변형 코드 재사용 |
 | 0.12.0 | 반지 베이스 1종 → 장비 칸 ring1/ring2 (`equipSlotFor`·`fitsSlot`) | 반지 2개 착용 |
 | 0.12.0 | 다음 버전은 사용자 최우선 요청(바닥 라벨·각인 홈)으로, 전투 재미·스킬 확장은 v0.14·v0.15 | 사용자 지시 |
+| 0.13.0 | **hover는 강조만**, 라벨 배치는 순수 함수(hover 입력 없음)로 정해진 때만 다시 계산 | 떨림의 근본 원인(hover ↔ 배치 순환) 제거 |
+| 0.13.0 | 겹친 아이템은 더미(0.6타일) 단위로 공개·접힘 | 겹침·줍기 어려움 |
 
 ---
 

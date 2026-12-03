@@ -1,0 +1,16 @@
+{
+  "_comment": "v0.13.0 바닥 라벨. pileTiles: 이 거리(타일) 안의 아이템은 한 더미. collapseAt: 이 개수 이상 더미는 접힌 라벨. revealRadius: 커서가 아이템 스프라이트에서 이 px 안이면 더미 전체 공개. hidePad/hideDelay: 공개 라벨 영역 + 여백 밖으로 이 시간(초) 이상 나가면 숨김(히스테리시스). gap: 라벨 사이 간격(px). lift: 더미 중심에서 첫 라벨까지 높이(px). relayoutCameraPx: 카메라가 이만큼 움직이면 다시 배치. clickPadY: 라벨 클릭 판정 위아래 여유. dropSpacing: 드랍 최소 간격(타일). reachRadius: 이 거리 안의 아이템은 걷지 않고 바로 줍기. feedLines/feedSec: 머리 위 주운 아이템 알림 줄 수·표시 시간.",
+  "pileTiles": 0.6,
+  "collapseAt": 4,
+  "revealRadius": 40,
+  "hidePad": 24,
+  "hideDelay": 0.25,
+  "gap": 2,
+  "lift": 14,
+  "relayoutCameraPx": 48,
+  "clickPadY": 3,
+  "dropSpacing": 0.45,
+  "reachRadius": 1.6,
+  "feedLines": 5,
+  "feedSec": 1.6
+}
