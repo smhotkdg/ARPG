@@ -9,6 +9,8 @@ import { ensureIconTexture } from '../view/icons';
 import { FX_DEPTH } from '../view/fx';
 import { playSfx } from '../audio/sfx';
 import type { World } from './World';
+import { CONTROLS, PICK_RANK, autoPickKinds, type PickCandidate } from '../core/controls';
+import { profile } from './profile';
 
 export interface GroundItem {
   id: number; x: number; y: number; drop: Drop;
@@ -17,6 +19,8 @@ export interface GroundItem {
   extras: Phaser.GameObjects.GameObject[];
   notable: boolean;
   landed: boolean;
+  /** 자동 줍기 실패(가방 가득) 후 플레이어가 벗어날 때까지 다시 시도하지 않음 */
+  autoBlocked?: boolean;
 }
 
 let gid = 1;
@@ -25,7 +29,10 @@ const LABEL_DEPTH = FX_DEPTH - 10;
 export class LootManager {
   items: GroundItem[] = [];
   altHeld = false;
+  /** 자동 줍기 처리기 (석판·해독 노트). GameScene.tryPickup */
+  onAutoPickup: ((gi: GroundItem) => boolean) | null = null;
   private hovered: GroundItem | null = null;
+  private alwaysLabels = false;
   private dirty = true;
 
   constructor(private scene: Phaser.Scene, private w: World) {
@@ -137,20 +144,39 @@ export class LootManager {
     this.dirty = true;
   }
 
-  /** 화면 좌표 아래의 바닥 아이템 (라벨 우선) */
-  itemAtScreen(sx: number, sy: number): GroundItem | null {
+  /**
+   * 화면 좌표 아래의 바닥 아이템.
+   * mode 'label': 보이는 라벨만 (라벨 사각형 + 상하 labelPadY) / 'sprite': 라벨이 숨겨진 아이템의 스프라이트 (반경 spritePickRadius)
+   */
+  itemAtScreen(sx: number, sy: number, mode: 'label' | 'sprite' | 'any' = 'any'): GroundItem | null {
+    const pad = CONTROLS.labelPadY;
+    if (mode !== 'sprite') {
+      for (const gi of this.items) {
+        if (gi.drop.type === 'globe' || gi.drop.type === 'crystal' || !gi.label.visible) continue;
+        const b = gi.label.getBounds();
+        if (sx >= b.x && sx <= b.right && sy >= b.y - pad && sy <= b.bottom + pad) return gi;
+      }
+      if (mode === 'label') return null;
+    }
+    const R = CONTROLS.spritePickRadius;
+    let best: GroundItem | null = null, bd = R * R;
     for (const gi of this.items) {
       if (gi.drop.type === 'globe' || gi.drop.type === 'crystal') continue;
-      if (gi.label.visible && gi.label.getBounds().contains(sx, sy)) return gi;
-    }
-    let best: GroundItem | null = null, bd = 18 * 18;
-    for (const gi of this.items) {
-      if (gi.drop.type === 'globe') continue;
+      if (mode === 'sprite' && gi.label.visible) continue;
       const dx = gi.sprite.x - sx, dy = gi.sprite.y - sy; const d = dx * dx + dy * dy;
       if (d < bd) { bd = d; best = gi; }
     }
     return best;
   }
+
+  /** 줍기 우선순위 계산용 요약 */
+  candidate(gi: GroundItem): PickCandidate {
+    const d = gi.drop;
+    const kind = d.type === 'item' ? 'item' : d.type;
+    const rank = d.type === 'item' || d.type === 'rune' || d.type === 'consumable' ? PICK_RANK[itemColorKey(d.item)] ?? 1 : PICK_RANK[d.type] ?? 0;
+    return { id: gi.id, x: gi.x, y: gi.y, kind, rank };
+  }
+  byId(id: number) { return this.items.find((g) => g.id === id) ?? null; }
 
   setHovered(gi: GroundItem | null) {
     if (gi === this.hovered) return;
@@ -180,12 +206,19 @@ export class LootManager {
         this.remove(gi);
         continue;
       }
+      // 자동 줍기 (설정): 석판 · 해독 노트
+      if (gi.landed && !p.dead && this.onAutoPickup && autoPickKinds(profile.settings.autoPickup).includes(this.candidate(gi).kind)) {
+        const d = Math.hypot(gi.x - p.x, gi.y - p.y);
+        if (gi.autoBlocked) { if (d > 1.6) gi.autoBlocked = false; }
+        else if (d < CONTROLS.autoPickupRadius) { if (!this.onAutoPickup(gi)) gi.autoBlocked = true; continue; }
+      }
       if (gi.drop.type === 'gold' && gi.landed && Math.hypot(gi.x - p.x, gi.y - p.y) < 1.0) {
         this.w.emit('goldPicked', gi.drop.amount);
         this.w.fx.floatingText(gi.x, gi.y, 10, `+${gi.drop.amount}`, '#e8d070', 13);
         this.remove(gi);
       }
     }
+    if (this.alwaysLabels !== profile.settings.alwaysLabels) { this.alwaysLabels = profile.settings.alwaysLabels; this.dirty = true; }
     if (this.dirty) this.layoutLabels();
   }
 
@@ -195,7 +228,7 @@ export class LootManager {
     const placed: Phaser.Geom.Rectangle[] = [];
     const sorted = [...this.items].sort((a, b) => b.sprite.y - a.sprite.y);
     for (const gi of sorted) {
-      const show = gi.drop.type !== 'globe' && gi.landed && (this.altHeld || gi.notable || gi === this.hovered);
+      const show = gi.drop.type !== 'globe' && gi.landed && (this.altHeld || this.alwaysLabels || gi.notable || gi === this.hovered);
       gi.label.setVisible(show);
       if (!show) continue;
       const p = tileToScreen(gi.x, gi.y);

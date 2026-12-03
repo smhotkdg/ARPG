@@ -7,7 +7,8 @@ import { clear, el, uiRoot } from './dom';
 import type { World } from '../game/World';
 import type { PlayerController } from '../game/PlayerController';
 import { run } from '../game/RunState';
-import { isActionMode, SKILL_KEYS } from '../game/PlayerController';
+import type { FailReason } from '../game/PlayerController';
+import { keyOf, skillKeyLabels } from '../game/keys';
 
 /** 스킬 아이콘 글리프 (skills.json의 icon 키 기준) */
 const ICON_GLYPH: Record<string, string> = {
@@ -51,14 +52,14 @@ export class Hud {
     this.xpText = el('div', 'xp-text', xp);
     this.skillRow = el('div', 'skill-row', mid);
     this.lmb = el('div', 'skill-slot lmb', this.skillRow);
-    for (const k of SKILL_KEYS[isActionMode() ? 'action' : 'classic']) {
+    for (const k of skillKeyLabels()) {
       const box = el('div', 'skill-slot', this.skillRow);
       const cd = el('div', 'sk-cd', box);
       this.slots.push({ box, cd, id: '__init__', key: '' });
       box.dataset.key = k;
     }
     this.inactive = el('div', 'inactive-cards', mid);
-    this.dashBox = el('div', 'skill-slot dash', this.skillRow, '<div class="sk-glyph">»</div><div class="sk-key">Space</div>');
+    this.dashBox = el('div', 'skill-slot dash', this.skillRow, `<div class="sk-glyph">»</div><div class="sk-key">${keyOf('dash')}</div>`);
     this.dashBox.title = '회피 구르기 (무적)';
     this.dashCd = el('div', 'sk-cd', this.dashBox);
     this.buffs = el('div', 'buff-row', mid);
@@ -79,6 +80,28 @@ export class Hud {
     this.boss.style.display = 'none';
 
     this.info = el('div', 'hud-info', this.root);
+    this.failBox = el('div', 'skill-fail-msg', this.root);
+  }
+  private failBox: HTMLDivElement;
+  private failTimer = 0;
+
+  /** 키 설정이 바뀌면 슬롯의 키 이름을 다시 쓴다 */
+  refreshKeys() {
+    const labels = skillKeyLabels();
+    this.slots.forEach((s, i) => { s.box.dataset.key = labels[i]; });
+    const dk = this.dashBox.querySelector('.sk-key'); if (dk) dk.textContent = keyOf('dash');
+    this.invalidateSlots();
+  }
+
+  /** 스킬 실패 이유: 재사용 대기 / 기력 부족 / 대상 없음 / 무기 잠금을 같은 자리·같은 모양으로 */
+  showFail(id: string, reason: FailReason, extra?: number) {
+    const name = id === '__dash' ? '구르기' : getSkill(id).name;
+    const text = reason === 'cd' ? `${name} — 재사용 대기${extra ? ` ${extra.toFixed(1)}초` : ''}` : reason === 'mana' ? `${name} — 기력 부족`
+      : reason === 'target' ? `${name} — 대상 없음` : `${name} — 지금 무기로는 쓸 수 없음`;
+    this.failBox.textContent = text;
+    this.failBox.className = `skill-fail-msg show r-${reason}`;
+    window.clearTimeout(this.failTimer);
+    this.failTimer = window.setTimeout(() => { this.failBox.className = 'skill-fail-msg'; }, 1100);
   }
 
   private renderSlots(ctrl: PlayerController) {

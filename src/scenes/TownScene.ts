@@ -42,6 +42,10 @@ import { playSfx } from '../audio/sfx';
 import { VIEW } from '../config';
 import { ensureBiomeTextures } from '../view/textures';
 import { isDesktop, quitGame, toggleFullscreen } from '../platform';
+import { uiStack } from '../ui/UiStack';
+import { PauseMenu } from '../ui/PauseMenu';
+import { actionOfKey, codeToKey } from '../core/keybinds';
+import { currentKeymap, keyOf, skillKeyLabels } from '../game/keys';
 
 export class TownScene extends Phaser.Scene {
   private root!: HTMLDivElement;
@@ -57,9 +61,17 @@ export class TownScene extends Phaser.Scene {
     fillQuests(profile, rng); if (profile.stats.extracts > 0) fillRequests(profile, rng);
     this.codex = new CodexPanel();
     this.render();
-    this.input.keyboard!.on('keydown-K', () => this.codex.toggle());
-    this.input.keyboard!.on('keydown-ESC', () => this.codex.toggle(false));
-    this.events.once('shutdown', () => { this.board?.destroy(); this.root.remove(); this.codex.destroy(); tooltip.hide(); });
+    uiStack.clear();
+    let last = { code: '', ts: -1 };
+    this.input.keyboard!.on('keydown', (e: KeyboardEvent) => {
+      if (e.code === last.code && e.timeStamp === last.ts) return;   // 같은 이벤트 중복 처리 방지
+      last = { code: e.code, ts: e.timeStamp };
+      const key = codeToKey(e.code);
+      if (key === 'ESCAPE') { this.onEsc(); return; }
+      if (this.pause || e.repeat) return;
+      if (actionOfKey(currentKeymap(), key) === 'codex') this.codex.toggle();
+    });
+    this.events.once('shutdown', () => { this.board?.destroy(); this.root.remove(); this.codex.destroy(); this.pause?.root.remove(); this.pause = null; uiStack.clear(); tooltip.hide(); });
     (window as unknown as { __debug: Record<string, unknown> }).__debug = Object.assign(
       (window as unknown as { __debug?: Record<string, unknown> }).__debug ?? {},
       {
@@ -146,7 +158,7 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.8.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.9.0</small>');
     const st = profile.stats;
     el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 지하 ${st.maxDepth}층 · 도감 ${codexCount(profile)}/${codexTotal()}`);
 
@@ -186,6 +198,8 @@ export class TownScene extends Phaser.Scene {
       t.onclick = () => { if (this.tab !== id) { this.tab = id; this.selected = null; playSfx('ui'); this.render(); } };
     }
     el('h2', '', panel, TOWN_TABS.find((x) => x[0] === this.tab)![2]);
+    if (this.tab !== 'runes') uiStack.push({ id: 'town-tab', close: () => { this.tab = 'runes'; this.selected = null; this.render(); } });
+    else uiStack.remove('town-tab');
     const tabBody = el('div', 'town-tab-body', panel);
     const ctx: HideoutCtx = { rerender: () => this.render(), selected: () => this.selected, select: (it) => { this.selected = it; } };
     if (this.tab === 'smith') this.renderSmith(tabBody);
@@ -245,9 +259,18 @@ export class TownScene extends Phaser.Scene {
       const q = el('button', 'btn small', sys, '게임 종료');
       q.onclick = () => quitGame();
     }
+    const sk = skillKeyLabels().join('/');
     el('div', 'hint town-help', panel, action
-      ? '조작: WASD 이동 · 좌클릭(유지) 공격 · Space 구르기 · Q/E/R/F 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름'
-      : '조작: 좌클릭 이동/공격 · Space 구르기 · Q/W/E/R 스킬 · I 인벤토리 · K 도감 · Alt 아이템 이름');
+      ? `조작: WASD 이동 · 좌클릭(유지) 공격 · ${keyOf('dash')} 구르기 · ${sk} 스킬 · ${keyOf('pickup')} 줍기 · ${keyOf('nearby')} 주변 · ${keyOf('inventory')} 가방 · ${keyOf('codex')} 도감 · Esc 메뉴`
+      : `조작: 좌클릭 이동/공격 · Shift+클릭 제자리 공격 · ${keyOf('dash')} 구르기 · ${sk} 스킬 · ${keyOf('pickup')} 줍기 · ${keyOf('nearby')} 주변 · ${keyOf('inventory')} 가방 · ${keyOf('codex')} 도감 · Esc 메뉴`);
+  }
+
+  private pause: PauseMenu | null = null;
+  /** ESC: 맨 위 패널(도감·감정 연출·시설 탭) 하나 닫기 → 없으면 일시정지 메뉴 */
+  private onEsc() {
+    if (this.pause?.isCapturing) return;
+    if (uiStack.closeTop()) { playSfx('ui'); return; }
+    this.pause = new PauseMenu({ inRun: false, onResume: () => { this.pause = null; }, onSettingsChanged: () => this.render() });
   }
 
   private btnBox: HTMLDivElement | null = null;
@@ -318,7 +341,7 @@ export class TownScene extends Phaser.Scene {
     const btns = this.btnBox;
     if (!btns) return;
     clear(btns);
-    const codexBtn = el('button', 'btn', btns, '도감 (K)');
+    const codexBtn = el('button', 'btn', btns, `도감 (${keyOf('codex')})`);
     codexBtn.onclick = () => this.codex.toggle();
     const action = profile.settings.controlMode === 'action';
     const modeBtn = el('button', 'btn', btns, `조작: ${action ? '액션' : '클래식'} ⇄`);

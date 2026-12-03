@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-02 · 현재 버전 **v0.8.0**
+> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.9.0**
 
 ---
 
@@ -39,11 +39,12 @@ npm install
 npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
 npm run app          # 빌드 후 Electron 데스크톱 앱
 npm run app:dev      # Vite 핫 리로드 + Electron
-npm test             # Vitest (현재 40개)
+npm test             # Vitest (현재 140개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
 node scripts/archer-chase.mjs   # 전사가 궁수에게 붙는 시간 10회 측정 (build 필요)
+node scripts/input-tests.mjs    # v0.9.0 실제 마우스·키 입력 테스트 (build 필요, 32항목)
 npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
 ```
 
@@ -51,7 +52,8 @@ Playwright를 처음 쓸 때는 `npx playwright install chromium`을 먼저 실�
 
 **디버그 훅:** 게임 씬에서 `window.__debug`로 사용합니다(`src/scenes/GameScene.ts` 하단).
 - `levelUp()`, `pickFirstChoice()`, `chooseReturn()`, `giveSkill(id)`, `depart()` 등
-- 자동화 스크립트는 화면 클릭 대신 이 훅을 씁니다.
+- 자동화 스크립트는 화면 클릭 대신 이 훅을 씁니다. 단, **입력 관련 변경은 `scripts/input-tests.mjs`처럼 실제 클릭·키로 검증**합니다.
+  - 그때 훅은 상황 준비와 판정에만 씁니다: `toClient`, `labelClient`, `dropAt`, `uiState`, `counters`, `setSetting` 등.
 
 ---
 
@@ -82,6 +84,8 @@ src/
     relic.ts        진품 감정(미확인 유물 3단계·암시장 매입가) · 박물관 명성·기증
     traps.ts        함정 배치 (바위·화살 구멍·꺼지는 바닥)
     idmap.ts        v0.8.0 기존 id → 새 id 매핑 + v2→v3 세이브 변환
+    keybinds.ts     v0.9.0 키 설정 (기본값·사용자 값 합치기, 맞바꿈, 예약 키, KeyboardEvent.code → 키 이름)
+    controls.ts     v0.9.0 빠른 줍기 대상·자동 줍기 대상·주변 목록 정렬
     mapgen.ts       방+통로 생성, 보스 아레나, decorationSpots
     pathfinding.ts  A* + 경로 다듬기
     collision.ts    원 vs 타일 충돌 (resolveWalls, sweepCircle)
@@ -94,6 +98,9 @@ src/
     MonsterAI.ts / BossAI.ts / spawner.ts / Loot.ts / RunState.ts / profile.ts / actors.ts
   view/          렌더링 — 코드로 그린 도형을 텍스처로 구움 (★ 스프라이트 교체 지점)
   ui/            DOM 오버레이 UI (HUD, 인벤토리, 툴팁, 도감, 선택창) — 1280×720 기준 좌표
+    UiStack.ts      v0.9.0 열린 패널 스택 — ESC는 맨 위 하나만 닫는다 (선택창은 넣지 않음)
+    PauseMenu.ts    v0.9.0 일시정지 메뉴 · 설정 · 키 설정 · 조작 안내
+    cursors.ts      v0.9.0 상황별 CSS 커서 (기본·검·손·문)
   scenes/        Boot → Town(거점) → Game(필드/보스) → Result
   audio/sfx.ts   효과음 자리 (현재 무음 placeholder)
   data/*.json    ★ 모든 밸런스 수치
@@ -147,6 +154,8 @@ docs/screenshots/  Playwright 결과물
 | 플레이어 충돌 반경 0.28 | `src/game/World.ts` |
 | 렌더 해상도·줌·룩어헤드 | `src/config.ts` `VIEW` |
 | 선택창 입력 잠금 0.9초 | `src/ui/Overlays.ts` `ARM_MS` |
+| 키 설정 기본값 (조작 모드별)·예약 키 | `src/data/keybinds.json` |
+| 빠른 줍기 반경·연속 간격, 주변 패널 반경, 입력 버퍼, 라벨 판정 여유, 흔들림 단계 | `src/data/controls.json` |
 | 궁수 후퇴·근접 당황·피격 경직 | `src/data/monsters.json` 궁수 항목 (`retreat*`, `panicRange`, `hitStagger`) |
 
 ---
@@ -218,6 +227,10 @@ docs/screenshots/  Playwright 결과물
 | 0.8.0 | 시스템 구조는 그대로, 이름·문구·데이터 id·플레이스홀더 색·연출만 전환. 새 메커닉은 함정·진품 감정·박물관 기증 3개뿐 | 명세 |
 | 0.8.0 | **코드 식별자(`rune`·`runeword`·`depth`·`shield` 슬롯 등)는 그대로**, 데이터 id와 표시 문구만 전환 | 100곳 넘는 교차 참조·세이브 키를 건드리는 위험 대비 이득이 작음. 부록 A 대응표로 관리 |
 | 0.8.0 | 박물관 명성은 의뢰 보상·재고 품질·전시 칸만 올림 | 영구 성장은 장비로만 (0.3.0 원칙) |
+| 0.9.0 | 좌클릭은 **누른 순간 한 번 판정**하고 뗄 때까지 유지 (라벨 → 상호작용 → 몬스터 → 숨은 아이템 → 바닥) | 줍기 클릭이 공격으로 바뀌는 문제의 근본 원인 |
+| 0.9.0 | 키는 `KeyboardEvent.code` 기준, 조작 모드마다 따로 저장, 겹치면 맞바꿈 | 한글 입력 상태에서도 동작, 액션 모드 WASD 보호 |
+| 0.9.0 | ESC는 UI 스택 맨 위 하나만 닫고, 닫을 수 없는 선택창은 흔들기만. 빈 스택이면 일시정지 | 명세 |
+| 0.9.0 | Tab 패널이 열려도 월드는 멈추지 않음 (WASD만 허용) / ESC 일시정지는 멈춤 | 탈출 게임 긴장 유지 (명세) |
 
 ---
 
@@ -230,7 +243,7 @@ docs/screenshots/  Playwright 결과물
 - **Steam 연동:** 실제 앱 ID로 테스트한 적이 없습니다.
 - **배포 설정**
   - GitHub Pages 웹 배포 워크플로(`.github/workflows/deploy.yml`)는 **플레이테스트 공유용으로 유지**합니다(2026-12-02 결정).
-  - 배포가 404로 실패하면 저장소 Settings → Pages → Source를 "GitHub Actions"로 켜야 합니다. 코드로는 해결할 수 없습니다.
+  - 저장소 Settings → Pages → Source를 "GitHub Actions"로 켜 두었습니다(2026-12-03 사용자). 이제 `main`에 push하면 https://smhotkdg.github.io/ARPG/ 가 갱신됩니다.
   - 패키지 용량은 약 231MB이고, 대부분 Electron 런타임입니다.
   - JS 번들이 약 1.6MB라 Vite가 chunk 크기 경고를 냅니다(기능 문제 없음).
 - **석판 효과:** 24종 전부 구현했습니다. 상급 석판은 지하 4층 이상에서 극저확률로만 나옵니다.

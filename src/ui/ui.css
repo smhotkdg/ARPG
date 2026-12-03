@@ -396,3 +396,56 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .jp-row.don { color: #c8e0a0; }
 .facility-bar { gap: 4px; }
 .fac-btn { width: 68px; }
+
+/* ================= v0.9.0 조작·편의 ================= */
+/* 스킬 실패 이유: 스킬 바 위 같은 자리 · 같은 모양 */
+.skill-fail-msg { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); padding: 3px 12px; font-size: 14px; color: #ffd0c0;
+  background: rgba(20,8,8,.78); border: 1px solid #8a3a2a; border-radius: 3px; opacity: 0; transition: opacity .15s; pointer-events: none; white-space: nowrap; }
+.skill-fail-msg.show { opacity: 1; }
+.skill-fail-msg.r-mana { color: #b8c8ff; border-color: #3a4a8a; }
+.skill-fail-msg.r-locked, .skill-fail-msg.r-target { color: #d0d0d0; border-color: #666; }
+/* 닫을 수 없는 선택창에서 ESC: 흔들림 */
+.overlay.must-choose > * { animation: mustChoose .32s linear; }
+@keyframes mustChoose { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+/* 주변 아이템 패널 (Tab) */
+.inv-panel.with-nearby { width: 1000px; }
+.inv-panel.with-nearby .inv-body { display: flex; gap: 14px; }
+.nearby-col { width: 220px; flex: none; display: flex; flex-direction: column; border-right: 1px solid #3a2e22; padding-right: 10px; }
+.nearby-title { color: var(--gold); font-size: 14px; margin-bottom: 6px; }
+.nearby-list { flex: 1; min-height: 300px; max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.nearby-row { display: flex; align-items: center; gap: 6px; padding: 3px 5px; background: rgba(255,255,255,.04); border: 1px solid #2e2418; cursor: pointer; user-select: none; }
+.nearby-row:hover { background: rgba(212,175,55,.12); border-color: #6a5636; }
+.nearby-row.dragging { opacity: .35; }
+.nearby-ic { width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; color: #e8d070; font-size: 16px; }
+.nearby-ic img { max-width: 28px; max-height: 28px; }
+.nearby-name { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nearby-size { font-size: 11px; }
+.nearby-empty { padding: 20px 4px; text-align: center; }
+.nearby-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; gap: 6px; }
+.nearby-skip { font-size: 12px; color: var(--muted); cursor: pointer; }
+.nearby-help { margin-top: 6px; font-size: 11px; line-height: 1.5; }
+/* 일시정지 메뉴 */
+.overlay.pause-menu { z-index: 90; background: rgba(0,0,0,.66); }
+.pause-box { min-width: 380px; max-width: 760px; max-height: 640px; overflow-y: auto; background: var(--panel); border: 2px solid var(--panel-border); padding: 18px 26px 20px; box-shadow: 0 0 40px rgba(0,0,0,.8); }
+.pause-box h1 { text-align: center; font-size: 24px !important; margin-bottom: 14px !important; }
+.pause-col { display: flex; flex-direction: column; gap: 8px; align-items: stretch; min-width: 260px; }
+.pause-col .btn { padding: 8px 18px; font-size: 15px; }
+.btn.danger { border-color: #8a3a2a; color: #ffb0a0; }
+.pause-back { margin-top: 14px; }
+.guide-table, .keys-table { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 22px; margin-bottom: 10px; }
+.key-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; padding: 2px 0; border-bottom: 1px solid #2a2218; }
+.guide-row kbd { min-width: 48px; text-align: center; padding: 1px 6px; background: #2a2218; border: 1px solid #6a5636; border-radius: 3px; color: #f0d890; font-family: inherit; font-size: 12px; }
+.btn.keycap { min-width: 92px; }
+.btn.keycap.capturing { border-color: #ffd84a; color: #ffd84a; animation: capBlink 1s infinite; }
+@keyframes capBlink { 50% { opacity: .55; } }
+.cursor-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; margin-bottom: 10px; }
+.cursor-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.cursor-item img { width: 32px; height: 32px; background: #3a3028; border: 1px solid #5a4a36; padding: 2px; }
+.settings { display: flex; flex-direction: column; gap: 8px; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 4px 0; border-bottom: 1px solid #2a2218; }
+.set-label { font-size: 14px; display: flex; flex-direction: column; }
+.set-label .hint { font-size: 11px; }
+.set-opts { display: flex; gap: 4px; flex: none; }
+.set-opts .btn.on { border-color: var(--gold); color: var(--gold); background: rgba(212,175,55,.14); }
+.guide-row { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 2px 0; border-bottom: 1px solid #2a2218; }
+.guide-row span { flex: 1; }

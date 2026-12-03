@@ -4,6 +4,7 @@ import { getRuneword } from '../core/data';
 import { el, escapeHtml, uiRoot } from '../ui/dom';
 import { profile } from '../game/profile';
 import { showIdentify } from '../ui/Identify';
+import { uiStack } from '../ui/UiStack';
 import type { EquipItem } from '../core/types';
 
 /** 창고·반입 장비에서 uid로 찾기 */
@@ -25,6 +26,7 @@ export class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
   create(data: RunResult) {
     this.cameras.main.setBackgroundColor('#07060a');
+    this.input.keyboard!.on('keydown-ESC', () => { uiStack.closeTop(); });   // 감정 연출 건너뛰기 · 닫기
     for (const b of document.querySelectorAll('#ui-root > .banner')) b.remove();   // 판 중 배너가 정산 화면을 가리지 않게
     const o = el('div', 'overlay result', uiRoot());
     const title = data.outcome === 'extract' ? (data.via === 'sealed' ? '탈출 성공 — 무너진 갱' : '탈출 성공') : '사망';

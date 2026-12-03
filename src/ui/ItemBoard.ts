@@ -49,7 +49,9 @@ export interface BoardHooks {
   extraTooltip?: (item: Item, where: 'grid' | 'equip') => string;
 }
 
-export type Src = { item: Item; from: 'grid'; grid: BoardGrid } | { item: EquipItem; from: 'equip'; slot: Slot };
+export type Src = { item: Item; from: 'grid'; grid: BoardGrid } | { item: EquipItem; from: 'equip'; slot: Slot }
+  /** v0.9.0 보드 밖(바닥 '주변' 목록)에서 끌어온 아이템. take: 바닥에서 치우기, equip: 바로 장착 */
+  | { item: Item; from: 'ext'; onClick: (e: MouseEvent) => void; take: () => void; equip: () => boolean };
 
 export class ItemBoard {
   grids: BoardGrid[] = [];
@@ -176,6 +178,8 @@ export class ItemBoard {
   }
 
   // ---------------- 드래그 ----------------
+  /** 보드 밖 목록(주변 아이템)에서 드래그 시작 */
+  startExternalDrag(src: Extract<Src, { from: 'ext' }>, elx: HTMLElement, e: MouseEvent) { this.startDrag(src, elx, e); }
   private startDrag(src: Src, elx: HTMLElement, e: MouseEvent) {
     e.preventDefault();
     tooltip.hide();
@@ -249,26 +253,32 @@ export class ItemBoard {
     if (!this.drag) return;
     const src = this.drag;
     const moved = this.downAt ? Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y) : 99;
-    if (moved < 4 && this.hooks.onPick) { this.cancelDrag(); this.hooks.onPick(src.item); return; }
+    if (src.from === 'ext' && moved < 4) { this.cancelDrag(); src.onClick(e); return; }
+    if (moved < 4 && this.hooks.onPick && src.from !== 'ext') { this.cancelDrag(); this.hooks.onPick(src.item); return; }
     const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
     let changed = false;
     const sockTarget = this.socketTarget(e);
     const slotEl = under?.closest('.equip-slot') as HTMLElement | null;
     const g = this.gridUnder(e);
-    const removeFromSrc = () => { if (src.from === 'grid') src.grid.inv.remove(src.item.uid); else this.hooks.equipment()[src.slot] = null; };
+    const removeFromSrc = () => { if (src.from === 'grid') src.grid.inv.remove(src.item.uid); else if (src.from === 'ext') src.take(); else this.hooks.equipment()[src.slot] = null; };
 
     if (sockTarget && src.item.kind !== 'equip' && this.hooks.onSocket) {
       if (this.hooks.onSocket(src.item, sockTarget)) { removeFromSrc(); changed = true; }
     } else if (slotEl && this.equipBox?.contains(slotEl) && src.item.kind === 'equip') {
       const slot = slotEl.dataset.slot as Slot;
       if (getBase(src.item.baseId).slot === slot && src.from === 'grid') changed = this.equipFrom(src.grid, src.item);
+      else if (getBase(src.item.baseId).slot === slot && src.from === 'ext') changed = src.equip();
     } else if (g) {
       const c = this.cellAt(e, g, src.item);
       if (g.accept && !g.accept(src.item)) changed = false;
       else if (src.from === 'equip') changed = this.unequipTo(src.slot, g, { x: c.x, y: c.y });
+      else if (src.from === 'ext') { if (g.inv.canPlace(src.item, c.x, c.y)) { g.inv.entries.push({ item: src.item, x: c.x, y: c.y }); src.take(); changed = true; } }
       else if (src.grid === g) changed = g.inv.place(src.item, c.x, c.y);
       else if (g.inv.canPlace(src.item, c.x, c.y)) { src.grid.inv.remove(src.item.uid); g.inv.entries.push({ item: src.item, x: c.x, y: c.y }); changed = true; }
-    } else if (!under?.closest(this.hooks.panelSelector) && this.hooks.onDropOutside) {
+    } else if (src.from !== 'ext' && under?.closest('.nearby-col') && this.hooks.onDropOutside) {
+      // 가방 아이템을 '주변' 목록으로 → 바닥에 버리기
+      if (this.hooks.onDropOutside(src.item, src)) { removeFromSrc(); changed = true; }
+    } else if (src.from !== 'ext' && !under?.closest(this.hooks.panelSelector) && this.hooks.onDropOutside) {
       if (this.hooks.onDropOutside(src.item, src)) { removeFromSrc(); changed = true; }
     }
     this.cancelDrag();

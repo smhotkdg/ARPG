@@ -7,6 +7,7 @@ import { playSfx } from '../audio/sfx';
 import { el, uiRoot } from './dom';
 import { itemTooltipHtml } from './Tooltip';
 import { jackpotFx } from './Jackpot';
+import { uiStack } from './UiStack';
 
 export function showIdentify(items: EquipItem[], onDone: () => void, title = '감정') {
   const o = el('div', 'overlay identify', uiRoot());
@@ -41,9 +42,14 @@ export function showIdentify(items: EquipItem[], onDone: () => void, title = '�
     for (; i < cards.length; i++) { const { it, c, front } = cards[i]; appraise(profile, it); front.innerHTML = itemTooltipHtml(it); c.classList.add('flipped', `q-${identifyQuality(it)}`); }
     persist();
     btn.textContent = '베이스캠프로 ▶';
-    btn.onclick = () => { o.remove(); onDone(); };
+    btn.onclick = close;
+    // ESC 한 번 더: 닫기
+    uiStack.push({ id: 'identify', close, el: o });
   };
+  const close = () => { uiStack.remove('identify'); o.remove(); onDone(); };
   btn.onclick = finish;
+  // 연출 중 ESC: 연출을 건너뛰고 결과 표시
+  uiStack.push({ id: 'identify', close: finish, el: o });
   let timer = window.setTimeout(flip, 600);
   return o;
 }

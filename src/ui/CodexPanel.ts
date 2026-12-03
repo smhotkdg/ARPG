@@ -6,6 +6,7 @@ import { codexCount, codexTotal, MILESTONES, nextMilestone, RESONANCES } from '.
 import { clear, el, toUi, uiRoot } from './dom';
 import { profile } from '../game/profile';
 import { tooltip, itemTooltipHtml } from './Tooltip';
+import { uiStack } from './UiStack';
 
 type Tab = 'runewords' | 'resonance' | 'runes';
 
@@ -25,9 +26,11 @@ export class CodexPanel {
   }
 
   toggle(v = !this.isOpen) {
+    if (v === this.isOpen) { if (v) uiStack.push({ id: 'codex', close: () => this.toggle(false), el: this.root }); return; }
     this.isOpen = v;
     this.root.style.display = v ? 'block' : 'none';
-    if (v) this.render(); else tooltip.hide();
+    if (v) { uiStack.push({ id: 'codex', close: () => this.toggle(false), el: this.root }); this.render(); }
+    else { uiStack.remove('codex'); tooltip.hide(); }
   }
 
   render() {
@@ -117,5 +120,5 @@ export class CodexPanel {
     }
   }
 
-  destroy() { this.root.remove(); }
+  destroy() { uiStack.remove('codex'); this.root.remove(); }
 }

@@ -331,6 +331,39 @@ try {
     await sleep(300);
     await shot('v080-tablets');
   }
+  if (which === 'v090' || which === 'all') {
+    await boot();
+    await enterGame();
+    await ev(() => { window.__debug.clearMonsters(); window.__debug.invuln(); window.__debug.gotoOpen(4); });
+    await sleep(500);
+    await ev(() => {
+      const d = window.__debug;
+      d.dropAt(1.2, 0, 'rare', 'officers_sabre'); d.dropAt(0, 1.2, 'unique'); d.dropAt(-1, 0.3, 'magic'); d.dropAt(0.8, 0.9, 'normal');
+      d.dropAt(-0.5, -1, 'rune'); d.dropAt(1.6, -0.6, 'magic'); d.dropAt(-1.4, 1.1, 'fragment');
+    });
+    await sleep(1000);
+    await page.keyboard.press('Tab'); await sleep(400);
+    await shot('v090-nearby');
+    await page.keyboard.press('Tab'); await sleep(200);
+    await page.keyboard.press('Escape'); await sleep(400);
+    await shot('v090-pause');
+    await page.locator('.pause-menu .btn', { hasText: '설정' }).first().click(); await sleep(250);
+    await shot('v090-settings');
+    await page.keyboard.press('Escape'); await sleep(150);
+    await page.locator('.pause-menu .btn', { hasText: '키 설정' }).click(); await sleep(200);
+    await page.locator('.keycap[data-action="pickup"]').click(); await sleep(200);
+    await shot('v090-keybinds');
+    await page.keyboard.press('Escape'); await sleep(150);   // 지정 취소
+    await page.keyboard.press('Escape'); await sleep(150);   // 메인으로
+    await page.locator('.pause-menu .btn', { hasText: '조작 안내' }).click(); await sleep(250);
+    await shot('v090-guide-cursors');
+    await page.keyboard.press('Escape'); await sleep(100); await page.keyboard.press('Escape'); await sleep(300);
+    // 실패 이유 표시
+    await ev(() => window.__debug.giveSkill('battle_cry'));
+    await ev(() => { const p = window.__game.scene.getScene('Game').world.player; p.mana = 0; });
+    await page.keyboard.press('q'); await sleep(200);
+    await shot('v090-fail-msg');
+  }
 } finally {
   if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors) console.log('  ', e); }
   await browser.close();

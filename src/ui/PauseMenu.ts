@@ -1,0 +1,162 @@
+// v0.9.0 일시정지 메뉴 (ESC): 계속하기 / 조작 안내 / 설정 / 키 설정 / 원정 포기 / 게임 종료
+import { BIND_ACTIONS, BIND_NAMES, codeToKey, keyLabel, keymapOf, rebind, resetKeybinds, type BindAction } from '../core/keybinds';
+import { persist, profile } from '../game/profile';
+import { currentKeymap } from '../game/keys';
+import { playSfx } from '../audio/sfx';
+import { isDesktop, quitGame } from '../platform';
+import { clear, el, uiRoot } from './dom';
+import { toast } from './Notify';
+import { uiStack } from './UiStack';
+import { CURSOR_ICONS, CURSOR_NAMES, type CursorKind } from './cursors';
+
+export interface PauseOpts {
+  inRun: boolean;
+  onResume: () => void;
+  onAbandon?: () => void;
+  /** 설정이 바뀌면 (HUD 키 이름 등 갱신) */
+  onSettingsChanged: () => void;
+}
+
+type Page = 'main' | 'guide' | 'settings' | 'keys' | 'abandon';
+const PAGE_TITLES: Record<Page, string> = { main: '일시정지', guide: '조작 안내', settings: '설정', keys: '키 설정', abandon: '원정 포기' };
+
+export class PauseMenu {
+  readonly root: HTMLDivElement;
+  private box: HTMLDivElement;
+  private page: Page = 'main';
+  private capturing: BindAction | null = null;
+  private onCapture = (e: KeyboardEvent) => {
+    if (!this.capturing) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    const key = codeToKey(e.code);
+    const action = this.capturing;
+    this.capturing = null;
+    window.removeEventListener('keydown', this.onCapture, true);
+    if (key === 'ESCAPE') { this.render(); return; }   // 지정 취소
+    const mode = profile.settings.controlMode;
+    const r = rebind(profile.settings.keybinds, mode, action, key);
+    if (!r.ok) toast(r.reason);
+    else { persist(); playSfx('ui'); if (r.swappedWith) toast(`${BIND_NAMES[r.swappedWith]}과(와) 키를 맞바꿨습니다`); this.opts.onSettingsChanged(); }
+    this.render();
+  };
+
+  constructor(private opts: PauseOpts) {
+    this.root = el('div', 'overlay pause-menu', uiRoot());
+    this.box = el('div', 'pause-box', this.root);
+    uiStack.push({ id: 'pause', close: () => this.close() });
+    this.render();
+  }
+
+  get isCapturing() { return this.capturing !== null; }
+
+  private go(p: Page) {
+    this.page = p;
+    if (p !== 'main') uiStack.push({ id: 'pause-sub', close: () => this.go('main') });
+    else uiStack.remove('pause-sub');
+    playSfx('ui');
+    this.render();
+  }
+
+  close() {
+    window.removeEventListener('keydown', this.onCapture, true);
+    uiStack.remove('pause-sub'); uiStack.remove('pause');
+    this.root.remove();
+    this.opts.onResume();
+  }
+
+  private render() {
+    const b = this.box; clear(b);
+    b.dataset.page = this.page;
+    el('h1', '', b, PAGE_TITLES[this.page]);
+    if (this.page === 'main') this.renderMain(b);
+    else if (this.page === 'guide') this.renderGuide(b);
+    else if (this.page === 'settings') this.renderSettings(b);
+    else if (this.page === 'keys') this.renderKeys(b);
+    else this.renderAbandon(b);
+    if (this.page !== 'main') {
+      const back = el('button', 'btn small pause-back', b, '← 뒤로 (Esc)');
+      back.onclick = () => this.go('main');
+    }
+  }
+
+  private renderMain(b: HTMLElement) {
+    const col = el('div', 'pause-col', b);
+    const btn = (label: string, fn: () => void, cls = '') => { const x = el('button', `btn ${cls}`, col, label); x.onclick = fn; return x; };
+    btn('계속하기', () => this.close(), 'go');
+    btn('조작 안내', () => this.go('guide'));
+    btn('설정', () => this.go('settings'));
+    btn('키 설정', () => this.go('keys'));
+    if (this.opts.inRun && this.opts.onAbandon) btn('원정 포기 (사망 처리)', () => this.go('abandon'), 'danger');
+    if (isDesktop) btn('게임 종료', () => quitGame());
+    el('div', 'hint', col, this.opts.inRun ? '일시정지 중 — 월드가 멈춰 있다' : '베이스캠프');
+  }
+
+  private renderGuide(b: HTMLElement) {
+    const km = currentKeymap();
+    const action = profile.settings.controlMode === 'action';
+    const rows: [string, string][] = action
+      ? [['WASD', '이동'], ['좌클릭 (유지)', '커서 방향 공격 · 아이템/출구 위에서는 줍기·이동']]
+      : [['좌클릭', '이동 · 공격 · 줍기'], ['Shift+좌클릭', '제자리 공격']];
+    for (const a of BIND_ACTIONS) rows.push([keyLabel(km[a]), BIND_NAMES[a]]);
+    rows.push(['Alt (누르고 있기)', '바닥 아이템 이름 모두 보기'], ['Esc', '맨 위 창 닫기 · 일시정지']);
+    const t = el('div', 'guide-table', b);
+    for (const [k, v] of rows) el('div', 'guide-row', t, `<kbd>${k}</kbd><span>${v}</span>`);
+    el('div', 'town-sec', b, '커서');
+    const cur = el('div', 'cursor-legend', b);
+    for (const k of Object.keys(CURSOR_ICONS) as CursorKind[]) el('div', 'cursor-item', cur, `<img src="${CURSOR_ICONS[k]}" alt=""><span>${CURSOR_NAMES[k]}</span>`);
+    el('div', 'hint', b, '클릭 우선순위: 바닥 아이템 라벨 → 출구·무너진 갱 → 몬스터·파괴 오브젝트 → 빈 바닥. 누른 순간 정해지고 뗄 때까지 바뀌지 않는다.');
+  }
+
+  private renderSettings(b: HTMLElement) {
+    const s = profile.settings;
+    const box = el('div', 'settings', b);
+    const row = (label: string, opts: [string, () => boolean, () => void][], hint = '') => {
+      const r = el('div', 'set-row', box);
+      el('div', 'set-label', r, `${label}${hint ? `<span class="hint">${hint}</span>` : ''}`);
+      const g = el('div', 'set-opts', r);
+      for (const [name, on, fn] of opts) {
+        const x = el('button', `btn small ${on() ? 'on' : ''}`, g, name);
+        x.onclick = () => { fn(); persist(); playSfx('ui'); this.opts.onSettingsChanged(); this.render(); };
+      }
+    };
+    row('조작 모드', [['액션', () => s.controlMode === 'action', () => { s.controlMode = 'action'; }], ['클래식', () => s.controlMode === 'classic', () => { s.controlMode = 'classic'; }]],
+      '액션: WASD 이동 + 좌클릭 유지 공격 / 클래식: 클릭 이동·공격');
+    row('자동 줍기', [['켬', () => s.autoPickup, () => { s.autoPickup = true; }], ['끔', () => !s.autoPickup, () => { s.autoPickup = false; }]], '석판·해독 노트를 밟으면 줍는다 (골드·구급 상자·심연 파편은 항상)');
+    row('바닥 라벨 항상 표시', [['켬', () => s.alwaysLabels, () => { s.alwaysLabels = true; }], ['끔 (Alt)', () => !s.alwaysLabels, () => { s.alwaysLabels = false; }]]);
+    row('화면 흔들림', [['끔', () => s.shake === 0, () => { s.shake = 0; }], ['약하게', () => s.shake === 1, () => { s.shake = 1; }], ['보통', () => s.shake === 2, () => { s.shake = 2; }]]);
+    row('스킬 시전', [['즉시', () => s.castMode === 'instant', () => { s.castMode = 'instant'; }], ['누르고 떼서', () => s.castMode === 'release', () => { s.castMode = 'release'; }]], '누르고 떼서: 누르는 동안 바닥에 범위 표시');
+    row('미니맵', [['켬', () => s.minimap, () => { s.minimap = true; }], ['끔', () => !s.minimap, () => { s.minimap = false; }]]);
+    row('미니맵 크기', [['작게', () => s.minimapSize === 's', () => { s.minimapSize = 's'; }], ['보통', () => s.minimapSize === 'm', () => { s.minimapSize = 'm'; }], ['크게', () => s.minimapSize === 'l', () => { s.minimapSize = 'l'; }]]);
+    const k = el('button', 'btn', box, '키 설정 ▶');
+    k.onclick = () => this.go('keys');
+  }
+
+  private renderKeys(b: HTMLElement) {
+    const mode = profile.settings.controlMode;
+    const km = keymapOf(mode, profile.settings.keybinds);
+    el('div', 'hint', b, `${mode === 'action' ? '액션' : '클래식'} 모드 키 — 버튼을 누른 뒤 새 키를 누르세요. 다른 행동이 쓰던 키면 서로 맞바꿉니다.${mode === 'action' ? ' (WASD는 이동 전용)' : ''}`);
+    const t = el('div', 'keys-table', b);
+    for (const a of BIND_ACTIONS) {
+      const r = el('div', 'key-row', t);
+      el('span', '', r, BIND_NAMES[a]);
+      const x = el('button', `btn small keycap ${this.capturing === a ? 'capturing' : ''}`, r, this.capturing === a ? '키를 누르세요…' : keyLabel(km[a]));
+      x.dataset.action = a;
+      x.onclick = () => {
+        this.capturing = a;
+        window.addEventListener('keydown', this.onCapture, true);
+        this.render();
+      };
+    }
+    const reset = el('button', 'btn small', b, '기본값으로');
+    reset.onclick = () => { resetKeybinds(profile.settings.keybinds, mode); persist(); playSfx('ui'); this.opts.onSettingsChanged(); toast('키 설정을 기본값으로 되돌렸습니다'); this.render(); };
+  }
+
+  private renderAbandon(b: HTMLElement) {
+    el('div', 'desc', b, '원정을 포기하면 <b style="color:#ff6a6a">사망과 똑같이 처리</b>됩니다 — 가방·반입 장비를 잃고 안전 주머니만 남습니다.');
+    const row = el('div', 'pause-col', b);
+    const yes = el('button', 'btn danger', row, '포기한다');
+    yes.onclick = () => { const f = this.opts.onAbandon; this.close(); f?.(); };
+    const no = el('button', 'btn', row, '취소');
+    no.onclick = () => this.go('main');
+  }
+}

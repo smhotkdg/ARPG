@@ -1,5 +1,6 @@
 // 계정 영구 저장 (localStorage). v2: 타르코프식 탈출 구조 — 창고(장비 그리드)·은행 골드·안전 주머니·반입 장비.
 // 석판 보관함 · 해독 도감 · 해독 노트 힌트 진행도도 여기에 있다.
+import type { KeybindOverrides } from './keybinds';
 import facilitiesJson from '../data/facilities.json';
 import { ECONOMY, RUNEWORDS, getBase, getRuneword, getRune, getUnique, runeByOrder } from './data';
 import { rollMainSkill } from './weapons';
@@ -51,7 +52,7 @@ export interface Profile {
   pity: Partial<Record<GambleKind, number>>;
   museum: { fame: number; donations: { name: string; fame: number; at: number }[] };   // v0.8.0 박물관 (기증은 돌려받을 수 없음)
   stats: ProfileStats;
-  settings: { controlMode: ControlMode };
+  settings: Settings;
 }
 
 /** 저장 형식 (JSON) */
@@ -67,6 +68,19 @@ interface SavedProfile {
   records?: Profile['records']; pity?: Profile['pity']; museum?: Profile['museum'];
 }
 
+/** v0.9.0 설정: 조작 모드 · 자동 줍기 · 라벨 · 흔들림 · 시전 방식 · 키 설정 · 미니맵 */
+export interface Settings {
+  controlMode: ControlMode;
+  autoPickup: boolean;            // 석판·해독 노트 밟으면 줍기
+  alwaysLabels: boolean;          // 바닥 라벨 항상 표시 (끄면 Alt)
+  shake: number;                  // 화면 흔들림 세기 단계 (controls.json shakeLevels 인덱스)
+  castMode: 'instant' | 'release';// 즉시 시전 / 누르고 떼서 시전(범위 미리보기)
+  keybinds: KeybindOverrides;
+  minimap: boolean;
+  minimapSize: 's' | 'm' | 'l';
+}
+export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 2, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm' });
+
 export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null });
 
 export function defaultProfile(): Profile {
@@ -79,7 +93,7 @@ export function defaultProfile(): Profile {
     collector: [], quests: [], questRerollUsed: 0, gallery: [],
     records: { bestExtractValue: 0, bestDepthRecorded: 0, jackpots: [] }, pity: {}, museum: { fame: 0, donations: [] },
     stats: { runs: 0, bossKills: 0, deaths: 0, maxDepth: 0, extracts: 0 },
-    settings: { controlMode: 'action' },
+    settings: defaultSettings(),
   };
 }
 
@@ -109,7 +123,7 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
     fragments: s.fragments ?? 0, pouch: [...(s.pouch ?? [])], gold: s.gold ?? 0,
     stash: stash.inv, safePouch: safe.inv, loadout: emptyEquipment(), stashUpgrades: s.stashUpgrades ?? 0,
     resonances: [...(s.resonances ?? [])], resonanceHints: { ...(s.resonanceHints ?? {}) },
-    stats: { ...d.stats, ...(s.stats ?? {}) }, settings: { ...d.settings, ...(s.settings ?? {}) },
+    stats: { ...d.stats, ...(s.stats ?? {}) }, settings: { ...d.settings, ...(s.settings ?? {}), keybinds: { ...(s.settings?.keybinds ?? {}) } },
     crystals: s.crystals ?? 0, facilities: { ...d.facilities, ...(s.facilities ?? {}) },
     vendor: { stock: (s.vendor?.stock ?? []).map((e) => ({ item: deserializeItem(e.item), price: e.price })), soldGold: s.vendor?.soldGold ?? 0 },
     collector: [...(s.collector ?? [])], quests: [...(s.quests ?? [])], questRerollUsed: 0,

@@ -39,6 +39,17 @@ import { persist, profile } from '../game/profile';
 import { playSfx } from '../audio/sfx';
 import type { RunResult } from './ResultScene';
 import { VIEW } from '../config';
+import type { NearbyRow } from '../ui/InventoryPanel';
+import { PauseMenu } from '../ui/PauseMenu';
+import { uiStack } from '../ui/UiStack';
+import { CURSORS, type CursorKind } from '../ui/cursors';
+import { actionOfKey, codeToKey, SKILL_ACTIONS } from '../core/keybinds';
+import { currentKeymap } from '../game/keys';
+import { CONTROLS, quickPickTarget, sortNearby } from '../core/controls';
+import { Fx } from '../view/fx';
+import { iconUrlCached } from '../view/icons';
+import { getBase } from '../core/data';
+import { itemSize } from '../core/items';
 
 const MAP_NAMES = ['유적 1구역', '유적 2구역', '유적 3구역', '대제사장의 방'];
 const BOSS_MAP = 3;
@@ -64,6 +75,12 @@ export class GameScene extends Phaser.Scene {
   /** 무너진 갱 (필드 맵) */
   private sealed: { x: number; y: number; ring: Phaser.GameObjects.Image; glyph: Phaser.GameObjects.Text; label: Phaser.GameObjects.Text } | null = null;
   private channel: { start: number; gfx: Phaser.GameObjects.Graphics } | null = null;
+  /** v0.9.0 일시정지 메뉴 */
+  private pause: PauseMenu | null = null;
+  private pickupHeld = false;
+  private pickupT = 0;
+  private nearbyT = 0;
+  private cursor: CursorKind = 'default';
   static readonly CHANNEL_TIME = 3;
 
   constructor() { super('Game'); }
@@ -73,13 +90,16 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.targetRing = null;
     this.modal = null; this.pendingLevelUps = 0; this.leaving = false; this.boss = null; this.exitPortal = null;
-    this.sealed = null; this.channel = null; this.traps = null;
+    this.sealed = null; this.channel = null; this.traps = null; this.pause = null; this.pickupHeld = false;
+    uiStack.clear();
+    Fx.shakeScale = CONTROLS.shakeLevels[profile.settings.shake] ?? 1;
     this.codexAtStart = codexCount(profile);
     const map = this.isBossMap ? generateBossArena() : generateField(rng);
     this.world = new World(this, map);
     const p = this.world.spawnPlayer(map.start);
     this.ctrl = new PlayerController(this, this.world);
-    this.ctrl.inputBlocked = () => !!this.modal;
+    this.ctrl.inputBlocked = () => !!this.modal || !!this.pause;
+    this.ctrl.attackBlocked = () => this.inv.isOpen || this.codex.isOpen;
     this.loot = new LootManager(this, this.world);
     this.hud = new Hud();
     this.hud.mapName = `지하 ${run.depth}층 · ${MAP_NAMES[run.mapIndex]}`;
@@ -89,6 +109,12 @@ export class GameScene extends Phaser.Scene {
       onDropToGround: (item) => this.dropItemToGround(item),
       getStats: () => this.world.player.stats,
       onSocket: (rune, target) => this.socket(rune, target),
+    }, {
+      rows: () => this.nearbyRows(),
+      click: (id, e) => this.nearbyClick(id, e),
+      take: (id) => { const gi = this.loot.byId(id); if (gi) this.afterTake(gi); },
+      equip: (id) => { const gi = this.loot.byId(id); return !!gi && this.equipFromGround(gi); },
+      pickAll: (skip) => this.pickAllNearby(skip),
     });
     this.codex = new CodexPanel();
 
@@ -111,19 +137,14 @@ export class GameScene extends Phaser.Scene {
     this.look = { x: 0, y: 0 };
     cam.fadeIn(300);
 
-    this.ctrl.clickInterceptor = (wx, wy) => {
-      const gi = this.loot.itemAtScreen(wx, wy);
-      if (gi) { this.ctrl.moveTo(gi, () => this.tryPickup(gi)); return true; }
-      const ex = this.exitPortal;
-      if (ex?.open && ex.sprite && Math.hypot(ex.sprite.x - wx, ex.sprite.y - 40 - wy) < 40) { this.ctrl.moveTo(ex); return true; }
-      const se = this.sealed;
-      if (se && Math.hypot(se.ring.x - wx, se.ring.y - wy) < 36) {
-        if (dist(this.world.player, se) <= 1.2) this.startChannel();
-        else this.ctrl.moveTo(se, () => this.startChannel());
-        return true;
-      }
-      return false;
+    // 좌클릭 판정 (v0.9.0): 보이는 라벨 → 상호작용 대상 → (몬스터는 컨트롤러가) → 숨은 아이템
+    this.ctrl.clickResolver = (wx, wy, hidden) => {
+      if (hidden) { const gi = this.loot.itemAtScreen(wx, wy, 'sprite'); return gi ? () => this.walkPickup(gi) : null; }
+      const gi = this.loot.itemAtScreen(wx, wy, 'label');
+      if (gi) return () => this.walkPickup(gi);
+      return this.interactAt(wx, wy);
     };
+    this.loot.onAutoPickup = (gi) => this.tryPickup(gi, 'bag', true);
     // E: 무너진 갱 위에서는 스킬 대신 탈출 채널링
     this.ctrl.keyInterceptor = (k) => {
       if (k !== 'E' || !this.sealed || this.channel) return false;
@@ -134,15 +155,15 @@ export class GameScene extends Phaser.Scene {
 
     this.world.on('monsterKilled', (m: Monster) => this.onMonsterKilled(m));
     this.world.on('skillCast', (id: string) => this.hud.pulseSlot(id));
-    this.world.on('skillFail', (id: string) => this.hud.pulseSlot(id, true));
+    this.world.on('skillFail', (id: string, reason?: 'cd' | 'mana' | 'target' | 'locked', extra?: number) => { this.hud.pulseSlot(id, true); if (reason) this.hud.showFail(id, reason, extra); });
     this.world.on('goldPicked', (n: number) => { run.gold += n; });
     this.world.on('crystalPicked', (n: number) => { run.crystals += n; });
     this.world.on('playerDied', () => this.onPlayerDied());
     this.world.on('playerDamaged', () => { if (this.channel) this.cancelChannel('피격 — 탈출 취소'); });
     const kb = this.input.keyboard!;
-    kb.on('keydown-I', () => { if (this.modal) return; this.codex.toggle(false); this.inv.toggle(); });
-    kb.on('keydown-K', () => { if (this.modal) return; this.inv.toggle(false); this.codex.toggle(); });
-    kb.on('keydown-ESC', () => { this.inv.toggle(false); this.codex.toggle(false); });
+    kb.addCapture('TAB');
+    kb.on('keydown', (e: KeyboardEvent) => this.onKeyDown(e));
+    kb.on('keyup', (e: KeyboardEvent) => this.onKeyUp(e));
     this.events.once('shutdown', () => this.cleanup());
     banner(`${MAP_NAMES[run.mapIndex]} · 지하 ${run.depth}층`, this.isBossMap ? '저주받은 대제사장이 잠들어 있다…' : run.depth > 1 ? `몬스터 ×${getDepth(run.depth).monsterMul.toFixed(1)} — 무너진 갱으로 언제든 나갈 수 있다` : '아래로 이어진 계단을 찾아라 · 무너진 갱으로 중간 탈출 가능', 1800, this.isBossMap ? '#c080ff' : '#e8d8b0');
     this.installDebug();
@@ -209,7 +230,177 @@ export class GameScene extends Phaser.Scene {
     for (const m of opened) this.time.delayedCall(3600, () => toast(`📖 도감 마일스톤 ${m.count}종 달성 — ${m.text}`, 4000));
   }
 
+  // ---------------- v0.9.0 키 설정 디스패처 · ESC · 일시정지 ----------------
+  private lastKey = { code: '', ts: -1 };
+  private onKeyDown(e: KeyboardEvent) {
+    // 같은 이벤트가 두 번 처리되지 않게 (토글 키가 열렸다 바로 닫히는 것 방지)
+    if (e.code === this.lastKey.code && e.timeStamp === this.lastKey.ts) return;
+    this.lastKey = { code: e.code, ts: e.timeStamp };
+    const key = codeToKey(e.code);
+    if (key === 'ESCAPE') { this.onEsc(); return; }
+    if (key === 'TAB') e.preventDefault?.();
+    if (this.pause || this.leaving) return;
+    const action = actionOfKey(currentKeymap(), key);
+    if (!action) return;
+    const si = SKILL_ACTIONS.indexOf(action);
+    if (si >= 0) { if (!e.repeat && !this.modal) this.ctrl.skillDown(si, key); return; }
+    if (e.repeat || this.modal) return;
+    switch (action) {
+      case 'dash': this.ctrl.dashKey(); break;
+      case 'pickup': this.pickupHeld = true; this.pickupT = CONTROLS.quickPickupRepeat; this.ctrl.cancelPickup(); this.quickPickup(); break;
+      case 'inventory': case 'nearby': this.inv.toggle(); break;
+      case 'codex': this.codex.toggle(); break;
+      case 'map': this.toggleBigMap(); break;
+    }
+  }
+  private onKeyUp(e: KeyboardEvent) {
+    const key = codeToKey(e.code);
+    const action = actionOfKey(currentKeymap(), key);
+    if (action === 'pickup') this.pickupHeld = false;
+    const si = action ? SKILL_ACTIONS.indexOf(action) : -1;
+    if (si >= 0) this.ctrl.skillUp(si);
+  }
+  /** ESC: 닫을 수 없는 선택창이면 흔들기 → 맨 위 패널 하나 닫기 → 없으면 일시정지 메뉴 */
+  private onEsc() {
+    if (this.pause?.isCapturing) return;
+    if (this.modal) {
+      this.modal.classList.remove('must-choose'); void this.modal.offsetWidth; this.modal.classList.add('must-choose');
+      return;
+    }
+    if (uiStack.closeTop()) { playSfx('ui'); return; }
+    if (this.leaving || this.world.player.dead) return;
+    this.openPause();
+  }
+  private openPause() {
+    if (this.pause) return;
+    this.setPaused(true);
+    this.pause = new PauseMenu({
+      inRun: true,
+      onResume: () => { this.pause = null; this.setPaused(false); },
+      onAbandon: () => this.abandonRun(),
+      onSettingsChanged: () => this.onSettingsChanged(),
+    });
+  }
+  /** 월드·트윈·타이머 정지 */
+  private setPaused(v: boolean) {
+    this.ctrl.pointerDown = false; this.ctrl.pressKind = null; this.pickupHeld = false;
+    if (v) { this.tweens.pauseAll(); this.time.paused = true; } else { this.tweens.resumeAll(); this.time.paused = false; }
+  }
+  onSettingsChanged() {
+    this.hud.refreshKeys();
+    Fx.shakeScale = CONTROLS.shakeLevels[profile.settings.shake] ?? 1;
+  }
+  private abandonRun() {
+    const p = this.world.player;
+    if (p.dead || this.leaving) return;
+    p.hp = 0; p.dead = true;
+    this.world.emit('playerDied');
+  }
+  /** v0.10.0 큰 지도 (M) — 미니맵 단계에서 연결 */
+  toggleBigMap() { /* v0.10.0 */ }
+
+  // ---------------- v0.9.0 줍기 · 주변 패널 ----------------
+  /** 커서 아래 상호작용 대상 (출구 · 무너진 갱) → 클릭 동작 */
+  private interactAt(wx: number, wy: number): (() => void) | null {
+    const ex = this.exitPortal;
+    if (ex?.open && ex.sprite && Math.hypot(ex.sprite.x - wx, ex.sprite.y - 40 - wy) < 40) return () => this.ctrl.moveTo(ex);
+    const se = this.sealed;
+    if (se && Math.hypot(se.ring.x - wx, se.ring.y - wy) < 36) {
+      return () => { if (dist(this.world.player, se) <= 1.2) this.startChannel(); else this.ctrl.moveTo(se, () => this.startChannel()); };
+    }
+    return null;
+  }
+  /** 걸어가서 줍기 (몬스터가 다가와도 이동을 끝내고 줍는다. 새 클릭·스킬·구르기·WASD가 들어오면 취소) */
+  private walkPickup(gi: GroundItem) {
+    if (dist(this.world.player, gi) <= 1.3) { this.tryPickup(gi); return; }
+    this.ctrl.moveTo(gi, () => this.tryPickup(gi));
+  }
+  /** G 빠른 줍기: 반경 안 → 이동 없이 바로 (희귀 등급 우선), 밖 → 가장 가까운 것으로 걸어가서 */
+  private quickPickup() {
+    if (this.modal || this.pause || this.world.player.dead) return;
+    const p = this.world.player;
+    if (this.sealed && !this.channel && dist(p, this.sealed) <= 1.2) { this.startChannel(); return; }
+    const t = quickPickTarget(this.loot.items.filter((g) => g.landed).map((g) => this.loot.candidate(g)), p);
+    if (!t) return;
+    const gi = this.loot.byId(t.id)!;
+    if (t.walk) this.ctrl.moveTo(gi, () => this.tryPickup(gi));
+    else this.tryPickup(gi, 'bag', true);
+  }
+  private nearbyRows(): NearbyRow[] {
+    const p = this.world.player;
+    const byId = new Map(this.loot.items.map((g) => [g.id, g]));
+    return sortNearby(this.loot.items.filter((g) => g.landed).map((g) => this.loot.candidate(g)), p).map((c) => {
+      const gi = byId.get(c.id)!; const d = gi.drop;
+      if (d.type === 'item' || d.type === 'rune' || d.type === 'consumable') {
+        const sz = itemSize(d.item);
+        return { id: gi.id, name: itemDisplayName(d.item), color: RARITY_CSS[itemColorKey(d.item)], size: `${sz.w}×${sz.h}`, icon: iconUrlCached(d.item), item: d.item, equip: d.type === 'item' };
+      }
+      if (d.type === 'gold') return { id: gi.id, name: `${d.amount} 골드`, color: '#e8d070', size: '', icon: null, glyph: '◎', item: null, equip: false };
+      return { id: gi.id, name: '해독 노트', color: '#e0c890', size: '', icon: null, glyph: '✎', item: null, equip: false };
+    });
+  }
+  private nearbyClick(id: number, e: MouseEvent) {
+    const gi = this.loot.byId(id); if (!gi) return;
+    if (e.ctrlKey && gi.drop.type === 'item') { this.equipFromGround(gi); return; }
+    this.tryPickup(gi, e.shiftKey ? 'safe' : 'bag', true);
+  }
+  private pickAllNearby(skipEquip: boolean) {
+    for (const r of this.nearbyRows()) {
+      if (skipEquip && r.equip) continue;
+      const gi = this.loot.byId(r.id);
+      if (gi && !this.tryPickup(gi, 'bag', true, true)) { this.bagFull(); break; }
+    }
+    this.inv.render();
+  }
+  /** 바닥 장비를 바로 장착 (기존 장비는 가방, 가방이 가득 차면 바닥으로) */
+  equipFromGround(gi: GroundItem): boolean {
+    if (gi.drop.type !== 'item') return false;
+    const it = gi.drop.item;
+    const board = this.inv.itemBoard; const bag = board.grids.find((g) => g.id === 'bag');
+    if (bag && run.inventory.add(it)) {
+      if (board.equipFrom(bag, it)) { this.loot.remove(gi); this.onEquipmentChanged(); this.inv.render(); playSfx('pickup'); return true; }
+      run.inventory.remove(it.uid);
+      return false;
+    }
+    const slot = getBase(it.baseId).slot;
+    const prev = run.equipment[slot];
+    if (isTwoHandedItem(it) && run.equipment.shield) { this.dropItemToGround(run.equipment.shield); run.equipment.shield = null; }
+    if (slot === 'shield' && isTwoHandedItem(run.equipment.weapon)) { toast('양손 무기를 든 상태에서는 보조구를 장착할 수 없습니다'); return false; }
+    run.equipment[slot] = it;
+    this.loot.remove(gi);
+    if (prev) this.dropItemToGround(prev);
+    this.onEquipmentChanged(); this.inv.render(); playSfx('pickup');
+    return true;
+  }
+  private bagFull() {
+    const p = this.world.player;
+    this.world.fx.floatingText(p.x, p.y, p.view.height + 8, '가방이 가득 찼다', '#ff6060', 15);
+    playSfx('fail');
+  }
+  /** 바닥에서 치운 뒤 공통 처리 (석판 기록) */
+  private afterTake(gi: GroundItem) {
+    const d = gi.drop;
+    if (d.type === 'rune') { run.runesFound.push(d.item.runeId); toast(`${getRune(d.item.runeId).glyph} ${getRune(d.item.runeId).name} 석판 획득`); }
+    playSfx('pickup');
+    this.loot.remove(gi);
+  }
+  /** 커서 모양: 라벨(손) → 상호작용(문) → 몬스터·파괴 오브젝트(검) → 숨은 아이템(손) → 기본 */
+  private updateCursor() {
+    const wx = this.ctrl.pointerWorld.x, wy = this.ctrl.pointerWorld.y;
+    let k: CursorKind = 'default';
+    if (!this.modal && !this.pause) {
+      if (this.loot.itemAtScreen(wx, wy, 'label')) k = 'item';
+      else if (this.interactAt(wx, wy)) k = 'interact';
+      else if (this.ctrl.hovered) k = 'attack';
+      else if (this.loot.itemAtScreen(wx, wy, 'sprite')) k = 'item';
+    }
+    if (k !== this.cursor) { this.cursor = k; this.game.canvas.style.cursor = CURSORS[k]; }
+  }
+
   private cleanup() {
+    this.game.canvas.style.cursor = '';
+    this.pause?.root.remove(); this.pause = null;
+    uiStack.clear();
     this.traps?.destroy();
     this.hud.destroy(); this.inv.destroy(); this.codex.destroy(); this.loot.destroy(); this.world.destroy();
     this.modal?.remove(); this.modal = null;
@@ -381,15 +572,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ---------------- 줍기 / 각인 홈 ----------------
-  tryPickup(gi: GroundItem) {
+  /** 줍기. to: 가방/안전 주머니. force: 거리 확인 생략 (주변 패널·빠른 줍기). quiet: 가득 참 메시지 생략 */
+  tryPickup(gi: GroundItem, to: 'bag' | 'safe' = 'bag', force = false, quiet = false): boolean {
     const p = this.world.player;
-    if (!this.loot.items.includes(gi) || dist(p, gi) > 1.3) return;
+    if (!this.loot.items.includes(gi) || (!force && dist(p, gi) > 1.3)) return false;
     const d = gi.drop;
     if (d.type === 'item' || d.type === 'rune' || d.type === 'consumable') {
-      if (!run.inventory.add(d.item)) { this.world.fx.floatingText(p.x, p.y, p.view.height, '인벤토리 공간 부족', '#ff6060', 14); return; }
-      if (d.type === 'rune') { run.runesFound.push(d.item.runeId); toast(`${getRune(d.item.runeId).glyph} ${getRune(d.item.runeId).name} 석판 획득`); }
-      playSfx('pickup');
+      const inv = to === 'safe' ? run.safePouch : run.inventory;
+      if (!inv.add(d.item)) { if (!quiet) { if (to === 'safe') toast('안전 주머니에 공간이 없다'); else this.bagFull(); } return false; }
+      this.afterTake(gi);
       this.inv.render();
+      return true;
     } else if (d.type === 'fragment') {
       run.fragmentsFound++;
       playSfx('pickup');
@@ -406,8 +599,10 @@ export class GameScene extends Phaser.Scene {
         toast(`📜 해독 노트 — 미지의 고대 주문 힌트 (${r.level}/3) · ${what}  [K: 도감]`, 3500);
       } else toast('📜 해독 노트 — 모든 고대 주문과 공명을 이미 알고 있다');
       this.codex.render();
-    } else if (d.type === 'gold') run.gold += d.amount;
+    } else if (d.type === 'gold') { run.gold += d.amount; this.world.fx.floatingText(gi.x, gi.y, 10, `+${d.amount}`, '#e8d070', 13); playSfx('gold'); }
     this.loot.remove(gi);
+    this.inv.render();
+    return true;
   }
 
   socket(rune: Item, target: EquipItem): boolean {
@@ -499,11 +694,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number) {
+    if (this.pause) { this.hud.update(this.world, this.ctrl); return; }
     this.maybeShowLevelUp();
+    if (this.pickupHeld && !this.modal) { this.pickupT -= delta / 1000; if (this.pickupT <= 0) { this.pickupT = CONTROLS.quickPickupRepeat; this.quickPickup(); } }
+    if (this.inv.isOpen) { this.nearbyT -= delta / 1000; if (this.nearbyT <= 0) { this.nearbyT = 0.2; this.inv.refreshNearby(); } }
     if (!this.modal) { this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt)); if (!this.world.frozen) this.traps?.update(Math.min(delta / 1000, 0.05)); }
     this.updateTargetRing(time);
     this.updateLookAhead(delta / 1000);
-    this.loot.setHovered(this.ctrl.hovered ? null : this.loot.itemAtScreen(this.ctrl.pointerWorld.x, this.ctrl.pointerWorld.y));
+    const wx = this.ctrl.pointerWorld.x, wy = this.ctrl.pointerWorld.y;
+    this.loot.setHovered(this.loot.itemAtScreen(wx, wy, 'label') ?? (this.ctrl.hovered ? null : this.loot.itemAtScreen(wx, wy, 'sprite')));
+    this.updateCursor();
     this.loot.update();
     this.hud.update(this.world, this.ctrl);
     if (this.isBossMap && this.exitPortal?.open && !this.modal && !this.leaving && dist(this.world.player, this.exitPortal) < 0.9) this.openReturnStone();
@@ -537,7 +737,7 @@ export class GameScene extends Phaser.Scene {
   // ---------------- 디버그 (스크린샷/테스트용) ----------------
   private installDebug() {
     const self = this;
-    const dbg = {
+    const dbg: Record<string, unknown> & Record<string, (...a: never[]) => unknown> = {
       spawnLoot(n = 8) {
         const p = self.world.player;
         const rar = ['normal', 'magic', 'rare', 'unique', 'normal', 'magic'] as const;
@@ -666,6 +866,50 @@ export class GameScene extends Phaser.Scene {
       startChannel() { self.startChannel(); return !!self.channel; },
       depth() { return run.depth; },
       putInSafe(n = 1) { for (let i = 0; i < n; i++) run.safePouch.add(createRune('flame')); self.inv.render(); },
+      // ---- v0.9.0 입력 테스트용 ----
+      /** 타일 좌표 → 브라우저(클라이언트) 좌표 */
+      toClient(tx: number, ty: number, lift = 0) {
+        const sp = tileToScreen(tx, ty); const cam = self.cameras.main; const r = self.game.canvas.getBoundingClientRect();
+        const k = r.width / cam.width;
+        return { x: r.left + ((sp.x - cam.worldView.x) * cam.zoom) * k, y: r.top + ((sp.y - lift - cam.worldView.y) * cam.zoom) * k };
+      },
+      /** 월드 픽셀 → 클라이언트 */
+      worldToClient(wx: number, wy: number) {
+        const cam = self.cameras.main; const r = self.game.canvas.getBoundingClientRect(); const k = r.width / cam.width;
+        return { x: r.left + (wx - cam.worldView.x) * cam.zoom * k, y: r.top + (wy - cam.worldView.y) * cam.zoom * k };
+      },
+      /** 바닥 아이템 라벨 중심 (클라이언트 좌표). 라벨이 숨겨져 있으면 null */
+      labelClient(gid: number) {
+        const gi = self.loot.byId(gid); if (!gi || !gi.label.visible) return null;
+        const b = gi.label.getBounds();
+        return (dbg.worldToClient as (x: number, y: number) => { x: number; y: number })(b.centerX, b.centerY);
+      },
+      clearMonsters() { for (const m of self.world.monsters) { m.dead = true; m.view.destroy(); } self.world.monsters = []; },
+      spawnMonsterAt(id: string, dx: number, dy: number) { const p = self.world.player; const m = self.world.spawnMonster(id, { x: p.x + dx, y: p.y + dy }); return m.id; },
+      /** 플레이어 기준 (dx,dy)에 아이템 떨어뜨리기 → 바닥 id */
+      dropAt(dx: number, dy: number, rarity: 'normal' | 'magic' | 'rare' | 'unique' | 'rune' | 'fragment' = 'rare', baseId?: string) {
+        const p = self.world.player;
+        const d: Drop = rarity === 'rune' ? { type: 'rune', item: createRune('flame') } : rarity === 'fragment' ? { type: 'fragment' } : { type: 'item', item: generateItem(rng, { rarity, baseId }) };
+        return self.loot.spawn(d, { x: p.x + dx, y: p.y + dy }).id;
+      },
+      ground() { return self.loot.items.map((g) => g.id); },
+      bagCount() { return run.inventory.entries.length; },
+      safeCount() { return run.safePouch.entries.length; },
+      equipped(slot: string) { const it = (run.equipment as Record<string, EquipItem | null>)[slot]; return it ? it.uid : null; },
+      counters() { return { swings: self.ctrl.swingCount, casts: self.ctrl.castCount, time: self.world.time }; },
+      playerPos() { const p = self.world.player; return { x: p.x, y: p.y }; },
+      setPlayer(x: number, y: number) { const p = self.world.player; p.x = x; p.y = y; p.path = []; },
+      invuln() { self.world.player.invulnUntil = self.world.time + 9999; },
+      setSetting(k: string, v: unknown) { (profile.settings as unknown as Record<string, unknown>)[k] = v; persist(); self.onSettingsChanged(); },
+      uiState() { return { stack: uiStack.ids(), inv: self.inv.isOpen, codex: self.codex.isOpen, paused: !!self.pause, modal: !!self.modal, cursor: self.cursor }; },
+      fillBag() { while (run.inventory.add(createRune('scarab'))); self.inv.render(); },
+      emptyBag() { run.inventory.entries.length = 0; self.inv.render(); },
+      /** 빈 바닥 찾기: 플레이어 주변에서 반경 r 안이 다 바닥인 곳으로 이동 */
+      gotoOpen(r = 3) {
+        const m = self.world.map; const p = self.world.player;
+        for (const room of m.rooms) { const c = m.roomCenter(room); let ok = true; for (let y = -r; y <= r && ok; y++) for (let x = -r; x <= r && ok; x++) if (!m.isFloor(c.x + x, c.y + y)) ok = false; if (ok) { p.x = c.x; p.y = c.y; return c; } }
+        return null;
+      },
     };
     const wnd = window as unknown as { __debug: Record<string, unknown> };
     wnd.__debug = Object.assign(wnd.__debug ?? {}, dbg);

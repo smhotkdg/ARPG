@@ -117,7 +117,9 @@ export class Fx {
     return [beam, glow];
   }
 
-  shake(intensity = 0.004, ms = 90) { this.scene.cameras.main.shake(ms, intensity); }
+  /** 화면 흔들림 세기 배율 (설정: 끔/약하게/보통) */
+  static shakeScale = 1;
+  shake(intensity = 0.004, ms = 90) { if (Fx.shakeScale > 0) this.scene.cameras.main.shake(ms, intensity * Fx.shakeScale); }
 
   // ================= 타격감 / 스킬 강화 이펙트 =================
 

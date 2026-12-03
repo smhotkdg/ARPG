@@ -1,0 +1,326 @@
+// v0.9.0 입력 테스트: Playwright로 실제 마우스 클릭·키 입력을 재현해 조작 규칙을 확인한다 (디버그 훅은 상황 준비·판정에만 사용).
+// 사용: npm run build && node scripts/input-tests.mjs
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const PORT = 4181;
+const server = await preview({ preview: { port: PORT, strictPort: true }, logLevel: 'warn' });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+const results = [];
+const ev = (fn, arg) => page.evaluate(fn, arg);
+const dbg = (name, ...args) => page.evaluate(([n, a]) => window.__debug[n](...a), [name, args]);
+const check = (name, ok, info = '') => { results.push({ name, ok, info }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? `  (${info})` : ''}`); };
+async function waitFor(fn, ms = 3000, arg) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (await ev(fn, arg)) return true; await sleep(50); }
+  return false;
+}
+
+async function boot(clearSave, townCheck) {
+  await page.goto(`http://localhost:${PORT}/`);
+  if (clearSave) { await ev(() => localStorage.clear()); await page.reload(); }
+  await page.waitForFunction(() => window.__game?.scene?.isActive?.('Town'), null, { timeout: 15000 });
+  await sleep(400);
+  if (townCheck) await townCheck();
+  await ev(() => window.__debug.depart());
+  await page.waitForFunction(() => window.__game.scene.isActive('Game') && window.__game.scene.getScene('Game').world?.player, null, { timeout: 15000 });
+  await sleep(2200);   // 배너·페이드
+}
+/** 깨끗한 판: 몬스터 제거, 무적, 넓은 방 가운데로 */
+async function fresh() {
+  // 남아 있는 레벨업 선택창이 있으면 먼저 고른다 (선택창은 다른 입력을 막는다)
+  for (let k = 0; k < 5 && await ev(() => !!document.querySelector('.overlay.levelup')); k++) { await sleep(1000); await dbg('pickFirstChoice'); await sleep(200); }
+  await dbg('clearMonsters'); await dbg('invuln'); await dbg('emptyBag');
+  await ev(() => { const s = window.__game.scene.getScene('Game'); for (const g of [...s.loot.items]) s.loot.remove(g); });
+  await dbg('gotoOpen', 4);
+  await sleep(500);   // 카메라 따라오기
+}
+const freezeMonster = (id) => ev((mid) => { const s = window.__game.scene.getScene('Game'); const m = s.world.monsters.find((x) => x.id === mid); m.stunUntil = 1e9; m.aggro = false; }, id);
+const counters = () => dbg('counters');
+/** 커서를 옮기면 카메라가 커서 쪽으로 살짝 끌려가므로(시야 앞당김), 옮기고 → 기다리고 → 다시 계산해 수렴시킨다 */
+async function aimAt(posFn) {
+  let pt = null;
+  for (let k = 0; k < 6; k++) { pt = await posFn(); if (!pt) return null; await page.mouse.move(pt.x, pt.y); await sleep(250); }
+  return await posFn();
+}
+const ground = () => dbg('ground');
+
+try {
+  await boot(true, async () => {
+    // 베이스캠프 ESC: 시설 탭 → 기본 탭으로, 아무것도 없으면 일시정지 메뉴
+    await page.locator('.fac-btn', { hasText: '보급관' }).click(); await sleep(150);
+    await page.keyboard.press('Escape'); await sleep(150);
+    const tabBack = await page.locator('.fac-btn.on', { hasText: '석판 보관함' }).count();
+    await page.keyboard.press('Escape'); await sleep(150);
+    const menu = await page.locator('.pause-menu').count();
+    await page.keyboard.press('Escape'); await sleep(150);
+    check('베이스캠프 ESC: 시설 탭 닫기 → 일시정지 메뉴 → 닫기', tabBack === 1 && menu === 1 && (await page.locator('.pause-menu').count()) === 0);
+  });
+
+  // ---- 1. 몬스터가 라벨 바로 위에 있어도 라벨 클릭 = 줍기 (공격 없음) ----
+  await fresh();
+  let gid = await dbg('dropAt', 2.5, 0.3, 'rare');
+  await sleep(300);
+  const mid = await dbg('spawnMonsterAt', 'mummy_laborer', 2.5, 0.3);
+  await freezeMonster(mid);
+  await sleep(500);
+  let lc = await aimAt(() => dbg('labelClient', gid));
+  const hoveredMonster = await ev(() => !!window.__game.scene.getScene('Game').ctrl.hovered);
+  const cursor1 = (await dbg('uiState')).cursor;
+  let c0 = await counters(); let bag0 = await dbg('bagCount');
+  await page.mouse.click(lc.x, lc.y);
+  const picked = await waitFor((g) => !window.__debug.ground().includes(g), 3000, gid);
+  let c1 = await counters();
+  check('라벨 클릭: 커서 아래 몬스터가 있어도 공격 없이 걸어가서 줍기', picked && c1.swings === c0.swings && (await dbg('bagCount')) === bag0 + 1,
+    `몬스터 호버=${hoveredMonster}, 휘두름 ${c1.swings - c0.swings}, 커서=${cursor1}`);
+  check('커서 모양: 라벨 위 = 손', cursor1 === 'item');
+  // 커서: 몬스터 위 = 검
+  const mc = await ev((id) => { const s = window.__game.scene.getScene('Game'); const m = s.world.monsters.find((x) => x.id === id); return window.__debug.toClient(m.x, m.y, m.view.height * 0.5); }, mid);
+  await page.mouse.move(mc.x, mc.y); await sleep(120);
+  check('커서 모양: 몬스터 위 = 검', (await dbg('uiState')).cursor === 'attack');
+
+  // ---- 2. 공격 유지 중 커서가 라벨을 지나가도 줍지 않는다 ----
+  await fresh();
+  gid = await dbg('dropAt', 2.2, -0.2, 'unique');
+  await sleep(900);
+  const pp = await dbg('playerPos');
+  const empty = await dbg('toClient', pp.x - 1.5, pp.y + 1.5, 0);
+  c0 = await counters();
+  await page.mouse.move(empty.x, empty.y);
+  await page.mouse.down();
+  await sleep(250);
+  lc = await dbg('labelClient', gid);
+  await page.mouse.move(lc.x, lc.y, { steps: 6 });
+  await sleep(700);
+  await page.mouse.up();
+  c1 = await counters();
+  check('좌클릭 유지 공격 중 라벨 위로 지나가도 줍기로 안 바뀜', (await ground()).includes(gid) && c1.swings > c0.swings, `휘두름 ${c1.swings - c0.swings}`);
+
+  // ---- 3. G 빠른 줍기 (누르고 있으면 연속) · 자동 줍기 켬/끔 ----
+  await fresh();
+  const ids = [await dbg('dropAt', 0.9, 0, 'normal'), await dbg('dropAt', 0, 1.0, 'magic'), await dbg('dropAt', -0.8, 0.4, 'rare')];
+  await sleep(900);
+  bag0 = await dbg('bagCount');
+  await page.keyboard.down('g'); await sleep(650); await page.keyboard.up('g');
+  await sleep(100);
+  const left = (await ground()).filter((x) => ids.includes(x));
+  check('G 누르고 있기: 반경 안 3개 연속 줍기', left.length === 0 && (await dbg('bagCount')) === bag0 + 3, `남은 ${left.length}`);
+  // 희귀 우선: 일반·유니크를 같은 거리에 두고 G 한 번
+  await fresh();
+  const nId = await dbg('dropAt', 1.0, 0, 'normal'); const uId = await dbg('dropAt', 0, 1.0, 'unique');
+  await sleep(900);
+  await page.keyboard.press('g'); await sleep(150);
+  const g2 = await ground();
+  check('G 한 번: 등급 높은 것 먼저', !g2.includes(uId) && g2.includes(nId));
+  // 범위 밖 → 걸어가서 줍기
+  await fresh();
+  const farId = await dbg('dropAt', 3.5, 0, 'magic');
+  await sleep(900);
+  await page.keyboard.press('g');
+  check('G: 범위 밖이면 걸어가서 줍기', await waitFor((g) => !window.__debug.ground().includes(g), 3000, farId));
+  // 자동 줍기
+  await fresh();
+  await dbg('setSetting', 'autoPickup', true);
+  const r1 = await dbg('dropAt', 0.2, 0.1, 'rune');
+  const autoOn = await waitFor((g) => !window.__debug.ground().includes(g), 2000, r1);
+  await dbg('setSetting', 'autoPickup', false);
+  const r2 = await dbg('dropAt', 0.2, 0.1, 'rune');
+  await sleep(1500);
+  const autoOff = (await ground()).includes(r2);
+  await dbg('setSetting', 'autoPickup', true);
+  check('자동 줍기 켬: 석판 밟으면 줍기 / 끔: 그대로', autoOn && autoOff);
+  // 가방 가득 → 메시지
+  await fresh(); await dbg('fillBag');
+  const fullId = await dbg('dropAt', 0.8, 0, 'rare'); await sleep(900);
+  await page.keyboard.press('g'); await sleep(200);
+  const fullMsg = await ev(() => window.__game.scene.getScene('Game').children.list.some((o) => o.type === 'Text' && o.text === '가방이 가득 찼다'));
+  check('가방이 가득 차면 "가방이 가득 찼다"', fullMsg && (await ground()).includes(fullId));
+
+  // ---- 4. Tab 주변 패널 ----
+  await fresh();
+  const weap = await dbg('dropAt', 1.2, 0, 'rare', 'officers_sabre');
+  const a1 = await dbg('dropAt', 0, 1.2, 'magic');
+  const a2 = await dbg('dropAt', -1.0, 0, 'rare');
+  const a3 = await dbg('dropAt', 0.8, 0.8, 'normal');
+  const a4 = await dbg('dropAt', -0.6, -0.9, 'magic');
+  await sleep(900);
+  await page.keyboard.press('Tab');
+  await sleep(300);
+  const rows = await page.locator('.nearby-row').count();
+  check('Tab: 가방 + 주변 목록 열림', (await dbg('uiState')).inv && rows >= 5, `목록 ${rows}줄`);
+  // 클릭 → 가방
+  bag0 = await dbg('bagCount');
+  await page.locator(`.nearby-row[data-gid="${a1}"]`).click();
+  await sleep(150);
+  check('주변 목록 클릭 → 가방 빈 칸', (await dbg('bagCount')) === bag0 + 1 && !(await ground()).includes(a1));
+  // Shift+클릭 → 안전 주머니 (2×2라 작은 것만 — 실패하면 안내만)
+  const safe0 = await dbg('safeCount');
+  await page.keyboard.down('Shift');
+  await page.locator(`.nearby-row[data-gid="${a4}"]`).click();
+  await page.keyboard.up('Shift');
+  await sleep(150);
+  const safeOk = (await dbg('safeCount')) === safe0 + 1 || (await ground()).includes(a4);
+  check('Shift+클릭 → 안전 주머니 (공간 없으면 바닥에 그대로)', safeOk, `안전 ${safe0}→${await dbg('safeCount')}`);
+  // Ctrl+클릭 → 바로 장착
+  const w0 = await dbg('equipped', 'weapon');
+  await page.keyboard.down('Control');
+  await page.locator(`.nearby-row[data-gid="${weap}"]`).click();
+  await page.keyboard.up('Control');
+  await sleep(150);
+  const w1 = await dbg('equipped', 'weapon');
+  check('Ctrl+클릭 → 바로 장착', w1 !== w0 && !(await ground()).includes(weap));
+  // 드래그 → 가방의 원하는 칸
+  bag0 = await dbg('bagCount');
+  const row = await page.locator(`.nearby-row[data-gid="${a2}"]`).boundingBox();
+  const grid = await page.locator('.inv-panel .inv-grid[data-grid="bag"]').boundingBox();
+  await page.mouse.move(row.x + 20, row.y + row.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grid.x + grid.width - 40, grid.y + grid.height - 40, { steps: 8 });
+  await page.mouse.up();
+  await sleep(150);
+  check('주변 목록 → 가방 칸으로 드래그', (await dbg('bagCount')) === bag0 + 1 && !(await ground()).includes(a2));
+  // 가방 → 주변 목록으로 드래그 = 버리기
+  const g0 = (await ground()).length;
+  const it = await page.locator('.inv-panel .inv-grid[data-grid="bag"] .inv-item').first().boundingBox();
+  const list = await page.locator('.nearby-list').boundingBox();
+  await page.mouse.move(it.x + 10, it.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(list.x + list.width / 2, list.y + list.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await sleep(200);
+  check('가방 아이템을 주변 목록으로 드래그 = 바닥에 버리기', (await ground()).length === g0 + 1);
+  // 패널이 열린 동안 공격 막힘 (패널 밖 화면 클릭)
+  c0 = await counters();
+  await page.mouse.click(70, 420); await sleep(400);
+  c1 = await counters();
+  check('패널 열린 동안 공격 막힘', c1.swings === c0.swings);
+  // 열린 상태에서 WASD 이동 → 목록 실시간 갱신
+  await sleep(200);
+  const before = await page.locator(`.nearby-row[data-gid="${a3}"]`).count();
+  const p0 = await dbg('playerPos');
+  await page.keyboard.down('d'); await sleep(900); await page.keyboard.up('d');
+  await sleep(400);
+  const p1 = await dbg('playerPos');
+  const after = await page.locator(`.nearby-row[data-gid="${a3}"]`).count();
+  check('패널 열린 채 WASD 이동 + 주변 목록 실시간 갱신', Math.hypot(p1.x - p0.x, p1.y - p0.y) > 1.5 && before === 1 && after === 0, `이동 ${Math.hypot(p1.x - p0.x, p1.y - p0.y).toFixed(1)}타일`);
+  // 모두 줍기
+  await dbg('setPlayer', p0.x, p0.y); await sleep(400);
+  await page.locator('.nearby-foot .btn').click(); await sleep(200);
+  check('모두 줍기', (await page.locator('.nearby-row').count()) === 0);
+  await page.keyboard.press('Tab'); await sleep(150);
+  check('Tab 다시 누르면 닫힘', !(await dbg('uiState')).inv);
+
+  // ---- 5. ESC 스택 · 일시정지 · 선택창 ----
+  await fresh();
+  await ev(() => { window.__uiLog = []; });
+  await page.keyboard.press('i'); await sleep(100);
+  await page.keyboard.press('k'); await sleep(100);
+  let st = await dbg('uiState');
+  const both = st.inv && st.codex && st.stack.join() === 'inventory,codex';
+  await page.keyboard.press('Escape'); await sleep(100);
+  const s1 = await dbg('uiState');
+  await page.keyboard.press('Escape'); await sleep(100);
+  const s2 = await dbg('uiState');
+  check('ESC: 가방 → 도감 순으로 열고 ESC 두 번에 도감 → 가방 순으로 닫힘', both && !s1.codex && s1.inv && !s2.inv, JSON.stringify([st, s1, s2]) + ' LOG ' + JSON.stringify(await ev(() => window.__uiLog)));
+  await page.keyboard.press('Escape'); await sleep(300);
+  const s3 = await dbg('uiState'); const t0 = (await counters()).time;
+  await sleep(500);
+  const t1 = (await counters()).time;
+  check('열린 패널이 없으면 ESC = 일시정지 (월드 정지)', s3.paused && t1 === t0 && (await page.locator('.pause-menu').count()) === 1, `월드 시간 ${t0.toFixed(3)} → ${t1.toFixed(3)}`);
+  await page.keyboard.press('Escape'); await sleep(300);
+  const t2 = (await counters()).time;
+  check('ESC 한 번 더 = 계속하기', !(await dbg('uiState')).paused && t2 > t1);
+  await dbg('levelUp'); await sleep(400);
+  await page.keyboard.press('Escape'); await sleep(120);
+  const lv = await ev(() => { const o = document.querySelector('.overlay.levelup'); return { exists: !!o, shake: !!o?.classList.contains('must-choose') }; });
+  check('레벨업 선택창은 ESC로 안 닫힘 (흔들림 표시)', lv.exists && lv.shake && !(await dbg('uiState')).paused);
+  await sleep(1000); await dbg('pickFirstChoice'); await sleep(300);
+
+  // ---- 6. 키 설정 변경 → 새 키로 동작, 새로고침 후 유지 ----
+  await page.keyboard.press('Escape'); await sleep(200);
+  await page.locator('.pause-menu .btn', { hasText: '키 설정' }).click(); await sleep(150);
+  await page.locator('.keycap[data-action="inventory"]').click(); await sleep(100);
+  await page.keyboard.press('b'); await sleep(150);
+  const capLabel = await page.locator('.keycap[data-action="inventory"]').textContent();
+  await page.keyboard.press('Escape'); await sleep(100);   // 키 설정 → 메인
+  await page.keyboard.press('Escape'); await sleep(200);   // 메인 → 계속
+  await page.keyboard.press('i'); await sleep(120);
+  const iNow = (await dbg('uiState')).inv;
+  await page.keyboard.press('b'); await sleep(120);
+  const bNow = (await dbg('uiState')).inv;
+  await page.keyboard.press('b'); await sleep(100);
+  check('키 설정: 가방을 B로 바꾸면 B로 열리고 I는 안 열림', capLabel.trim() === 'B' && !iNow && bNow);
+  const hudKey = await page.locator('.skill-row .skill-slot:not(.lmb):not(.dash) .sk-key').first().textContent();
+  await boot(false);
+  await page.keyboard.press('b'); await sleep(150);
+  check('새로고침 후에도 키 설정 유지', (await dbg('uiState')).inv);
+  await page.keyboard.press('b'); await sleep(100);
+  check('HUD 스킬 슬롯에 현재 키 이름', hudKey.trim() === 'Q');
+
+  // ---- 7. 스윙 중 스킬 키 → 버퍼 후 발동 ----
+  await fresh();
+  await dbg('giveSkill', 'battle_cry');
+  const slot = await dbg('slotOf', 'battle_cry');
+  const keyName = ['q', 'e', 'r', 'f'][slot];
+  const m2 = await dbg('spawnMonsterAt', 'mummy_laborer', 1.0, 0); await freezeMonster(m2);
+  await ev((id) => { const s = window.__game.scene.getScene('Game'); const m = s.world.monsters.find((x) => x.id === id); m.hp = m.maxHp = 1e6; }, m2);
+  await sleep(300);
+  const mpos = await ev((id) => { const s = window.__game.scene.getScene('Game'); const m = s.world.monsters.find((x) => x.id === id); return window.__debug.toClient(m.x, m.y, m.view.height * 0.5); }, m2);
+  await page.mouse.move(mpos.x, mpos.y);
+  await page.mouse.down();
+  await waitFor(() => !!window.__game.scene.getScene('Game').world.player.swing, 2000);
+  c0 = await counters();
+  const inSwing = await ev(() => !!window.__game.scene.getScene('Game').world.player.swing);
+  await page.keyboard.press(keyName);
+  const castInSwing = (await counters()).casts;
+  await page.mouse.up();
+  await waitFor((n) => window.__debug.counters().casts > n, 4000, c0.casts);   // 월드 시간은 히트스톱 동안 멈추므로 실제 시간으로 기다리지 않는다
+  c1 = await counters();
+  const failMsg = await ev(() => document.querySelector('.skill-fail-msg')?.textContent);
+  check('스윙 중 누른 스킬 키 → 버퍼에 보관했다가 스윙 끝나고 발동', inSwing && castInSwing === c0.casts && c1.casts === c0.casts + 1,
+    `슬롯 ${slot} 키 ${keyName} 스윙중=${inSwing} 시전 ${c0.casts}→${castInSwing}→${c1.casts} 메시지=${failMsg}`);
+  // 누르고 떼서 시전
+  await dbg('setSetting', 'castMode', 'release');
+  await waitFor(() => { const p = window.__game.scene.getScene('Game').world.player; return !p.swing && !p.motion; }, 3000);
+  await ev(() => { const p = window.__game.scene.getScene('Game').world.player; p.skillCd = {}; p.charges = {}; p.mana = 999; });
+  c0 = await counters();
+  await page.keyboard.down(keyName); await sleep(350);
+  const midCast = (await counters()).casts;
+  const preview = await ev(() => window.__game.scene.getScene('Game').ctrl.preview.commandBuffer.length > 0);
+  await page.keyboard.up(keyName);
+  await waitFor((n) => window.__debug.counters().casts > n, 3000, c0.casts);
+  c1 = await counters();
+  await dbg('setSetting', 'castMode', 'instant');
+  check('누르고 떼서 시전: 누르는 동안 범위 표시, 떼면 발동', midCast === c0.casts && preview && c1.casts === c0.casts + 1);
+
+  // ---- 8. 클래식 Shift+클릭 제자리 공격 ----
+  await fresh();
+  await dbg('setSetting', 'controlMode', 'classic');
+  const q0 = await dbg('playerPos'); c0 = await counters();
+  const far = await dbg('toClient', q0.x + 3, q0.y + 1.5, 0);
+  await page.keyboard.down('Shift');
+  await page.mouse.move(far.x, far.y); await page.mouse.down(); await sleep(700); await page.mouse.up();
+  await page.keyboard.up('Shift');
+  const q1 = await dbg('playerPos'); c1 = await counters();
+  check('클래식 Shift+클릭: 이동 없이 그 방향으로 공격', Math.hypot(q1.x - q0.x, q1.y - q0.y) < 0.05 && c1.swings > c0.swings, `휘두름 ${c1.swings - c0.swings}`);
+  await page.mouse.click(far.x, far.y); await sleep(600);
+  const q2 = await dbg('playerPos');
+  check('클래식 그냥 클릭은 이동', Math.hypot(q2.x - q0.x, q2.y - q0.y) > 0.5);
+  await dbg('setSetting', 'controlMode', 'action');
+} catch (e) {
+  console.error(e);
+  check('스크립트 오류 없음', false, String(e));
+} finally {
+  check('페이지 오류 0건', errors.length === 0, errors.slice(0, 3).join(' | '));
+  const fail = results.filter((r) => !r.ok).length;
+  console.log(`\n${results.length - fail}/${results.length} 통과`);
+  await browser.close();
+  server.httpServer.close();
+  process.exit(fail ? 1 : 0);
+}
