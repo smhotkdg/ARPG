@@ -1,0 +1,36 @@
+{
+  "_comment": "v0.15.0 전투 재미 수치. resource: 주력 스킬 적중 시 기력 생성(첫 대상 perHit, 추가 대상마다 perExtraTarget, 한 번 휘두를 때 maxPerSwing까지) · 자연 회복 manaRegen(초당). stagger: 정예·보스 무력화 게이지(최대치 = 최대 체력 × hpRatio, 피해 × 스킬 stagger/100이 쌓임), 가득 차면 duration초 행동 정지·받는 피해 +damageTakenPct%, 끝나면 immuneTime초 동안 immuneGainMul배만 쌓임. decayDelay초 맞지 않으면 초당 decayPerSec(최대치 비율)씩 줄어듦. reactions: 피해량 ÷ 최대 체력 비율로 움찔/밀려남/넘어짐(일반 몬스터만 넘어짐). overkill: 남은 체력의 mul배 이상으로 처치하면 시체가 날아감. massacre: window초 안의 연속 처치, 3번째부터 처치마다 경험치 +xpPerKillPct%. damageNumbers: 같은 대상 mergeWindow초 안 피해 합산.",
+  "resource": { "perHit": 3, "perExtraTarget": 1, "maxPerSwing": 6, "rangedMul": 0.85, "manaRegen": 0.6 },
+  "stagger": {
+    "hpRatio": { "elite": 0.55, "boss": 0.32 },
+    "duration": { "elite": 2.2, "boss": 2.8 },
+    "damageTakenPct": 30,
+    "immuneTime": 5,
+    "immuneGainMul": 0.2,
+    "decayDelay": 3,
+    "decayPerSec": 0.08,
+    "stunPerSec": 18,
+    "slowmo": { "duration": 0.15, "scale": 0.25 },
+    "defaultSkill": 100
+  },
+  "reactions": {
+    "flinch": 0.06,
+    "push": 0.18,
+    "pushKnockback": 0.55,
+    "knockdown": 0.32,
+    "knockdownTime": 0.6,
+    "strongKnockdownMul": 0.75
+  },
+  "overkill": { "mul": 2, "flySpeed": 9, "flyTime": 0.45, "wallShake": 0.003 },
+  "massacre": { "window": 2, "minShow": 2, "xpPerKillPct": 10, "maxXpPct": 100 },
+  "damageNumbers": { "mergeWindow": 0.3 },
+  "lowHp": { "threshold": 0.3, "heartbeatMin": 0.55, "heartbeatMax": 1.1 },
+  "step": { "melee": 0.15, "gunRecoil": 0.07 },
+  "materials": {
+    "_comment": "몬스터 재질 → 타격음·파편 색 (sfx.json materials 소리와 짝)",
+    "mummy_laborer": "bandage", "cursed_marksman": "cloth", "sand_jackal": "flesh", "scarab_swarm": "shell",
+    "tomb_robber": "cloth", "cursed_high_priest": "stone", "shield_mummy": "bandage", "blast_scarab": "shell",
+    "_default": "flesh"
+  },
+  "debris": { "bandage": "#d8c8a0", "cloth": "#8a6a48", "flesh": "#a05030", "shell": "#4a6a3a", "stone": "#9a9080", "sand": "#d8b878" }
+}

@@ -40,7 +40,7 @@ import { clear, el, toUi, uiRoot } from '../ui/dom';
 import { CodexPanel } from '../ui/CodexPanel';
 import { itemTooltipHtml, tooltip } from '../ui/Tooltip';
 import { toast } from '../ui/Notify';
-import { playSfx } from '../audio/sfx';
+import { playSfx, setHeartbeat, startAmbient } from '../audio/sfx';
 import { VIEW } from '../config';
 import { ensureBiomeTextures } from '../view/textures';
 import { isDesktop, quitGame, toggleFullscreen } from '../platform';
@@ -64,6 +64,7 @@ export class TownScene extends Phaser.Scene {
   constructor() { super('Town'); }
 
   create(data?: { openBulk?: boolean }) {
+    startAmbient('town'); setHeartbeat(0);
     this.cameras.main.setZoom(VIEW.zoom).centerOn(VIEW.logicalW / 2, VIEW.logicalH / 2);
     this.drawBackdrop();
     this.root = el('div', 'town', uiRoot());
@@ -179,7 +180,7 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.14.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.15.0</small>');
     const st = profile.stats;
     el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 지하 ${st.maxDepth}층 · 도감 ${codexCount(profile)}/${codexTotal()}`);
 

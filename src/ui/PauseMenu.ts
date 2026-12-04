@@ -1,6 +1,6 @@
 // v0.9.0 일시정지 메뉴 (ESC): 계속하기 / 조작 안내 / 설정 / 키 설정 / 원정 포기 / 게임 종료
 import { BIND_ACTIONS, BIND_NAMES, codeToKey, keyLabel, keymapOf, rebind, resetKeybinds, type BindAction } from '../core/keybinds';
-import { persist, profile } from '../game/profile';
+import { applyAudio, persist, profile } from '../game/profile';
 import { currentKeymap } from '../game/keys';
 import { playSfx } from '../audio/sfx';
 import { isDesktop, quitGame } from '../platform';
@@ -117,7 +117,7 @@ export class PauseMenu {
       const g = el('div', 'set-opts', r);
       for (const [name, on, fn] of opts) {
         const x = el('button', `btn small ${on() ? 'on' : ''}`, g, name);
-        x.onclick = () => { fn(); persist(); playSfx('ui'); this.opts.onSettingsChanged(); this.render(); };
+        x.onclick = () => { fn(); persist(); applyAudio(); playSfx('ui'); this.opts.onSettingsChanged(); this.render(); };
       }
     };
     row('조작 모드', [['액션', () => s.controlMode === 'action', () => { s.controlMode = 'action'; }], ['클래식', () => s.controlMode === 'classic', () => { s.controlMode = 'classic'; }]],
@@ -129,6 +129,14 @@ export class PauseMenu {
     row('스킬 시전', [['즉시', () => s.castMode === 'instant', () => { s.castMode = 'instant'; }], ['누르고 떼서', () => s.castMode === 'release', () => { s.castMode = 'release'; }]], '누르고 떼서: 누르는 동안 바닥에 범위 표시');
     row('도트 선명 모드', [['켬', () => s.pixelCrisp, () => { s.pixelCrisp = true; }], ['끔', () => !s.pixelCrisp, () => { s.pixelCrisp = false; }]], '캐릭터 도트를 정수 배율(화면 2배)로 — 끄면 2.25배로 조금 더 크지만 도트 크기가 고르지 않음');
     row('각인 홈 표시', [['항상', () => s.socketDisplay === 'always', () => { s.socketDisplay = 'always'; }], ['마우스 올렸을 때', () => s.socketDisplay === 'hover', () => { s.socketDisplay = 'hover'; }]], '아이템 그림 위에 홈·박힌 석판');
+    const lv = (get: () => number, set: (v: number) => void): [string, () => boolean, () => void][] =>
+      [0, 0.25, 0.5, 0.75, 1].map((v) => [`${v * 100}%`, () => Math.abs(get() - v) < 0.13, () => set(v)]);
+    row('전체 볼륨', lv(() => s.masterVolume, (v) => { s.masterVolume = v; }));
+    row('효과음', lv(() => s.sfxVolume, (v) => { s.sfxVolume = v; }));
+    row('환경음', lv(() => s.ambientVolume, (v) => { s.ambientVolume = v; }), '층별 바람·물방울·벌레·심연의 웅웅거림');
+    row('음소거', [['켬', () => s.muted, () => { s.muted = true; }], ['끔', () => !s.muted, () => { s.muted = false; }]]);
+    row('피해 숫자', [['전부', () => s.damageNumbers === 'all', () => { s.damageNumbers = 'all'; }], ['합산', () => s.damageNumbers === 'merged', () => { s.damageNumbers = 'merged'; }], ['치명타만', () => s.damageNumbers === 'crit', () => { s.damageNumbers = 'crit'; }], ['끄기', () => s.damageNumbers === 'off', () => { s.damageNumbers = 'off'; }]], '합산: 같은 적에게 0.3초 안에 들어간 피해를 한 숫자로');
+    row('저체력 경고', [['켬', () => s.lowHpFx, () => { s.lowHpFx = true; }], ['끔', () => !s.lowHpFx, () => { s.lowHpFx = false; }]], '체력 30% 이하: 화면 가장자리 붉은 빛 + 심장 박동');
     row('미니맵', [['켬', () => s.minimap, () => { s.minimap = true; }], ['끔', () => !s.minimap, () => { s.minimap = false; }]]);
     row('미니맵 크기', [['작게', () => s.minimapSize === 's', () => { s.minimapSize = 's'; }], ['보통', () => s.minimapSize === 'm', () => { s.minimapSize = 'm'; }], ['크게', () => s.minimapSize === 'l', () => { s.minimapSize = 'l'; }]]);
     const tr = el('button', 'btn small', box, '튜토리얼 전체 다시 보기 (초기화)');

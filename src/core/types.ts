@@ -19,7 +19,11 @@ export type StatKey =
   | 'procChance' | 'convertPct' | 'grantVariant'
   | 'dashDistancePct' | 'dashCdPct' | 'dashEmpowerPct' | 'dashShockwave'
   | 'potionHealPct' | 'potionHastePct' | 'potionManaPct'
-  | 'meleeSkillDamagePct' | 'rangedSkillDamagePct';
+  | 'meleeSkillDamagePct' | 'rangedSkillDamagePct'
+  // v0.15.0 자원 루프·무력화·상태 반응
+  | 'manaGenPct' | 'staggerPct' | 'shatterDamagePct' | 'arterialDamagePct' | 'toxicBlastDamagePct' | 'execCritDamagePct'
+  // v0.16.0 계열 피해 (화염·냉기·독·출혈·대지·빛·저주)
+  | 'fireSkillPct' | 'coldSkillPct' | 'poisonSkillPct' | 'bleedSkillPct' | 'earthSkillPct' | 'lightSkillPct' | 'curseSkillPct';
 
 /** 발동 조건: 적중 / 피격 / 처치 / 구르기 / 구급 상자 사용 */
 export type ProcTrigger = 'hit' | 'struck' | 'kill' | 'dash' | 'potion';
@@ -104,7 +108,14 @@ export interface SkillDef {
   id: string; name: string; kind: SkillKind; tag: SkillTag; icon: string; shape?: MainShape;
   target?: 'single' | 'self' | 'point'; mana?: number; cooldown?: number;
   params: Record<string, number>; description: string; fx?: string; color?: string; hidden?: boolean;
+  /** v0.15.0 무력화 게이지 축적 배율 % (기본 100, 무거운 공격일수록 큼) */
+  stagger?: number;
+  /** v0.16.0 계열 태그 (화염·냉기·독·출혈·대지·빛·저주 · 물리) */
+  family?: SkillFamily;
+  /** v0.16.0 몸체 동작 (slash/heavy/thrust/shoot/cast) — 없으면 무기 공격 동작 */
+  anim?: string;
 }
+export type SkillFamily = 'fire' | 'cold' | 'poison' | 'bleed' | 'earth' | 'light' | 'curse' | 'physical';
 /** 스킬 강화 카드: num(수치, 중첩) / variant(변형, 그룹 배타) */
 export interface SkillCardDef {
   id: string; skill: string; kind: 'num' | 'variant'; name: string; text: string;

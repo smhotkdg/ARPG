@@ -3,6 +3,7 @@ import type { Vec } from '../core/iso';
 import type { Effect, ElitePrefixDef, MonsterDef } from '../core/types';
 import type { Stats } from '../core/stats';
 import type { ActorView } from '../view/ActorView';
+import type { StaggerState } from '../core/combat';
 
 let nextId = 1;
 
@@ -56,6 +57,8 @@ export class Player extends Actor {
   channelUntil = 0;     // 연사 채널링 (이동 불가)
   bannerEffects: Effect[] = [];   // 전쟁 깃발 범위 안 버프
   empowerUntil = 0; empowerPct = 0;   // v0.12.0 구르기 후 강타
+  // v0.15.0 자원 루프: 주력 휘두름 번호 · 이번 휘두름에서 모은 기력·적중 수
+  swingSeq = 0; gainSeq = -1; swingGain = 0; swingHits = 0;
 }
 
 export class Monster extends Actor {
@@ -92,6 +95,11 @@ export class Monster extends Actor {
   summonedBy?: Monster;
   /** v0.10.0 파괴 가능한 오브젝트 (몬스터 목록에 들어 있어 공격·스킬·함정에 맞는다. AI·경험치·처치 수 없음) */
   breakable: { type: string; tier: 'common' | 'uncommon' | 'rare'; hazard: 'cursed' | 'gas' | null } | null = null;
+  // v0.15.0 무력화 게이지(정예·보스) · 넘어짐 · 상태(화염·독) · 반응 재발동 대기
+  stagger: StaggerState | null = null;
+  knockdownUntil = 0;
+  burnUntil = 0; poisonUntil = 0;
+  reactCd: Record<string, number> = {};
   constructor(view: ActorView, public def: MonsterDef, public elite: ElitePrefixDef | null, hpMul: number, dmgMul: number) {
     super(view);
     this.radius = def.radius;

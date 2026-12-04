@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-04 · 현재 버전 **v0.14.0**
+> 마지막 갱신: 2026-12-04 · 현재 버전 **v0.15.0**
 
 ---
 
@@ -39,7 +39,7 @@ npm install
 npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
 npm run app          # 빌드 후 Electron 데스크톱 앱
 npm run app:dev      # Vite 핫 리로드 + Electron
-npm test             # Vitest (현재 189개)
+npm test             # Vitest (현재 207개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
@@ -50,6 +50,8 @@ node scripts/label-jitter.mjs after  # 바닥 라벨 떨림 재현 (변화 횟�
 node scripts/sprites/analyze.mjs && node scripts/sprites/clean.mjs && node scripts/sprites/anchors.mjs && node scripts/sprites/matrix.mjs
                      # v0.14.0 플레이어 스프라이트 다시 만들기 (assets/raw → assets/sprites, 앵커 edited 항목은 보존)
 node scripts/v014-sprites.mjs [shots|scale|video]   # 층별 스프라이트 스크린샷·배율 비교·무기 6종 영상 (build 필요)
+node scripts/v015-combat.mjs [check|shots|video]    # 무력화·반응·기력 루프·소리 점검 + 스크린샷·영상
+node scripts/bot-combat.mjs --weapons kit,cleaver --depths 1,2 --seeds 1,2,3   # 전투·난이도 측정 봇 (사망·최저 체력·보스 시간·휘두름/액티브)
 npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
 ```
 
@@ -58,6 +60,7 @@ Playwright를 처음 쓸 때는 `npx playwright install chromium`을 먼저 실�
 **디버그 훅:** 게임 씬에서 `window.__debug`로 사용합니다(`src/scenes/GameScene.ts` 하단).
 - `levelUp()`, `pickFirstChoice()`, `chooseReturn()`, `giveSkill(id)`, `depart()` 등
 - **앵커 편집기:** `?anchors` 주소(개발 서버면 저장 버튼이 `src/data/weaponAnchors.json`에 바로 씀).
+- **자동화 주소 옵션 (v0.15.0):** `?rawdt`(소프트웨어 렌더러에서 게임 시간이 ¼로 느려지는 것 보정), `?simspeed=N`(로직 N배속, 봇 측정용). 일반 플레이에는 쓰지 않습니다.
 - 자동화 스크립트는 화면 클릭 대신 이 훅을 씁니다. 단, **입력 관련 변경은 `scripts/input-tests.mjs`처럼 실제 클릭·키로 검증**합니다.
   - 그때 훅은 상황 준비와 판정에만 씁니다: `toClient`, `labelClient`, `dropAt`, `uiState`, `counters`, `setSetting` 등.
 
@@ -95,6 +98,7 @@ src/
     labelLayout.ts  v0.13.0 바닥 라벨 배치 순수 함수 (더미·세로 목록·접힘·겹침 해소·화면 안으로) + 드랍 분산
     socketLayout.ts v0.13.0 각인 홈 위치·지름 (디아블로 2 배치)
     itemSkills.ts   v0.12.0 장비의 발동·변환·변형 부여·벨트 칸 모으기(equipSpecials), 아이템→연결 스킬, 빌드 연결 판정
+    combat.ts       v0.15.0 기력 생성·무력화 게이지·피격 반응 단계·상태 반응 판정·피해 숫자 합산·학살 연쇄 (순수 함수)
     salvage.ts      v0.11.0 판매·분해(재료)·잠금, 일괄 정리 대상·제외, 고물상 수레, 처분형 요청, 재료로 작업대 비용, 임시 보관함
     breakables.ts   v0.10.0 파괴 오브젝트 배치(방 가장자리)·등급·위험 오브젝트·드랍 굴림
     mapgen.ts       방+통로 생성, 보스 아레나, decorationSpots
@@ -125,7 +129,7 @@ src/
     AnchorEditor.ts v0.14.0 무기 앵커 편집기 (?anchors)
     Minimap.ts      v0.10.0 미니맵(오른쪽 위)·큰 지도(M) — 마름모 투영, 안개는 RunState.revealed
   scenes/        Boot → Town(거점) → Game(필드/보스) → Result
-  audio/sfx.ts   효과음 자리 (현재 무음 placeholder)
+  audio/         v0.15.0 sfx.ts(Web Audio 재생·무기/재질/스킬 소리 고르기·환경음·심장 박동) · zzfx.ts(ZzFX 생성기, MIT)
   data/*.json    ★ 모든 밸런스 수치
 assets/raw/      GPT 원본 (★ 수정 금지) + sheets.json(자동 생성 칸 설정)
 assets/sprites/  v0.14.0 정리된 스프라이트·아틀라스 (scripts/sprites가 생성)
@@ -190,6 +194,11 @@ docs/screenshots/  Playwright 결과물
 | 발동 전용 스킬 6종 (`kind: proc`) | `src/data/skills.json` |
 | 튜토리얼 27종 문구·스포트라이트 대상 | `src/data/tutorials.json` |
 | 카메라 흔들림 단계·기본 세기 35%·쿨다운·상한·줌 | `src/data/fx.json` |
+| 기력 생성·무력화·반응 단계·오버킬·학살·피해 숫자 합산·저체력·전진 스텝·몬스터 재질 | `src/data/combat.json` |
+| 상태 반응 5종 (조합·피해·강화 스탯) | `src/data/reactions.json` |
+| 효과음 파라미터(ZzFX)·무기/스킬 소리·환경음 | `src/data/sfx.json` |
+| 스킬별 무력화 축적 % | `src/data/skills.json` 각 스킬 `stagger` |
+| 무기 계열 타이밍(예비동작·타격 시점·히트스톱) | `src/data/fx.json` `weaponTiming` |
 | 플레이어 스프라이트 배율(기본 1.5 / 선명 4/3) | `src/config.ts` `VIEW.playerSprite` |
 | 무기 부착(손 위치·각도·앞뒤 레이어·쥐는 점·무기 그림 매핑) | `src/data/weaponAnchors.json` (편집기 `?anchors`) |
 | 무기별 궤적 잔상 색·두께 | `src/data/fx.json` `weaponTrail` |
@@ -287,6 +296,9 @@ docs/screenshots/  Playwright 결과물
 | 0.14.0 | 플레이어는 맨손 몸체 + 무기 분리 부착(앵커 JSON), 무기는 16방향 미리 회전 | 무기 교체 시 그림 하나만 바꾸고, 회전 번짐 없이 도트 유지 (지시서) |
 | 0.14.0 | 도트 선명 모드 기본 켬 = 캐릭터 배율만 4/3(화면 2배), 카메라 줌은 유지 | 줌 2는 시야 56%로 줄어 영향이 큼 |
 | 0.14.0 | 남서·북서는 그리지 않고 좌우 반전 | 지시서 |
+| 0.15.0 | 기력은 주력 적중으로 모으고(휘두름당 상한) 자연 회복은 0.6/s | 기본 공격 ↔ 스킬 리듬 (지시서, 디아블로 4 참고) |
+| 0.15.0 | 무력화는 정예·보스만, 일반 몬스터는 넘어짐 | 지시서 (패스 오브 엑자일 2 참고) |
+| 0.15.0 | 소리는 ZzFX 절차적 생성 + `file` 경로가 있으면 파일 우선 | 에셋 없이 시작하고 나중에 교체 |
 
 ---
 
@@ -296,7 +308,9 @@ docs/screenshots/  Playwright 결과물
 - **아트:** 플레이어만 도트 스프라이트(v0.14.0)입니다. 몬스터·타일·장식은 아직 코드 도형이라 캐릭터와 질감이 다릅니다.
   - 다시 뽑으면 좋을 원본 시트(달리기·사망 크기, 원본 질감)와 앵커를 손볼 프레임 목록은 CHANGELOG v0.14.0에 있습니다.
 - **입력 테스트 타이밍:** `scripts/input-tests.mjs`는 소프트웨어 렌더러에서 ESC 일시정지·입력 버퍼 등 3~8건이 들쭉날쭉 실패합니다(v0.13.0 코드에서도 동일).
-- **사운드:** 효과음이 없습니다. `playSfx`는 로그만 남깁니다.
+  - 원인은 Phaser가 이 환경에서 delta를 16.7ms로 고정해 게임 시간이 ¼로 흐르기 때문입니다.
+  - v0.15.0 스크립트는 `?rawdt`로 피합니다. `input-tests.mjs`에도 붙이면 나아질 수 있습니다(아직 안 함).
+- **사운드:** ZzFX 절차적 효과음(v0.15.0)입니다. 실제 녹음 에셋은 없습니다(`sfx.json`의 `file`로 교체).
 - **세이브:** localStorage에 저장합니다(Electron에서는 userData 안). Steam Cloud를 쓰려면 파일 저장으로 옮겨야 합니다.
 - **Steam 연동:** 실제 앱 ID로 테스트한 적이 없습니다.
 - **배포 설정**

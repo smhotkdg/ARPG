@@ -7,6 +7,13 @@
   "zoomScale": 0.5,
   "zoomCooldown": 0.25,
   "playerHurtShakePct": 15,
+  "weaponTiming": {
+    "_comment": "v0.15.0 무기 계열(몸체 공격 동작)별 타이밍: windupShare = 공격 시간 중 예비동작(1번 프레임) 비율, impactAt = 타격 판정 시점(공격 시간 비율), hitstopMul = 히트스톱 배율. 망치(곡괭이·벌목도)는 예비동작 길고 히트스톱 크게, 창(작살)은 빠르고 짧게",
+    "slash": { "windupShare": 0.25, "impactAt": 0.42, "hitstopMul": 1 },
+    "heavy": { "windupShare": 0.42, "impactAt": 0.56, "hitstopMul": 1.6 },
+    "thrust": { "windupShare": 0.16, "impactAt": 0.3, "hitstopMul": 0.75 },
+    "shoot": { "windupShare": 0.1, "impactAt": 0.22, "hitstopMul": 0.6 }
+  },
   "weaponTrail": {
     "_comment": "v0.14.0 무기 끝(tip) 궤적 잔상: 색·두께(px)·사라지는 시간(ms)",
     "machete": {

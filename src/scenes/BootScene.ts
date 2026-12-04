@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { generateTextures } from '../view/textures';
+import { applyAudio } from '../game/profile';
 import { preloadPlayerSprites, setPixelFilters } from '../view/playerSprites';
 
 export class BootScene extends Phaser.Scene {
@@ -14,6 +15,7 @@ export class BootScene extends Phaser.Scene {
       return;
     }
     setPixelFilters(this);
+    applyAudio();
     generateTextures(this);
     this.scene.start('Town');
   }

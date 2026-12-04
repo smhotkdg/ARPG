@@ -1,4 +1,5 @@
 // 하단 HUD: 체력/기력 구슬, 스킬 슬롯, 경험치 바. 상단: 대상/보스 체력바, 맵 정보.
+import { playSfx } from '../audio/sfx';
 import { getSkill } from '../core/data';
 import { cardCount, describeSkill } from '../core/skills';
 import { inactiveMainCards, mainSkillOf } from '../core/weapons';
@@ -79,9 +80,26 @@ export class Hud {
     this.bossFill = el('div', 'boss-fill', bb);
     this.boss.style.display = 'none';
 
+    this.bossStg = el('div', 'boss-stagger', this.boss);
+    this.bossStgFill = el('div', 'boss-stagger-fill', this.bossStg);
+    this.vignette = el('div', 'lowhp-vignette', this.root);
     this.info = el('div', 'hud-info', this.root);
     this.failBox = el('div', 'skill-fail-msg', this.root);
     this.potionBox = el('div', 'potion-belt', this.root);
+  }
+  private bossStg!: HTMLDivElement; private bossStgFill!: HTMLDivElement;
+  private vignette!: HTMLDivElement;
+  /** 슬롯별 '쓸 수 있음' 직전 상태 (쓸 수 있게 되는 순간 테두리 강조) */
+  private ready: boolean[] = [];
+  /** v0.15.0 기력 생성: 기력 구슬 반짝임 */
+  manaSparkle() {
+    const orb = this.mpFill.parentElement!;
+    orb.classList.remove('mp-gain'); void orb.offsetWidth; orb.classList.add('mp-gain');
+  }
+  /** 저체력 비네트 세기 0~1 */
+  setLowHp(k: number) {
+    this.vignette.style.opacity = k > 0 ? `${0.35 + k * 0.6}` : '0';
+    this.vignette.classList.toggle('beat', k > 0);
   }
   private potionBox: HTMLDivElement;
   private potionKey = '';
@@ -211,6 +229,10 @@ export class Hud {
       const r = charges <= 0 && cd && left > 0 ? Math.min(1, left / cd) : 0;
       s.cd.style.background = r > 0 ? `conic-gradient(rgba(0,0,0,0.72) ${r * 360}deg, transparent 0)` : 'transparent';
       s.box.classList.toggle('no-mana', (def.mana ?? 0) > p.mana);
+      // v0.15.0 쓸 수 있게 되는 순간 테두리 강조
+      const ok = !ctrl.slotLocked(i) && (def.mana ?? 0) <= p.mana && charges > 0;
+      if (ok && this.ready[i] === false) { s.box.classList.remove('sk-ready'); void s.box.offsetWidth; s.box.classList.add('sk-ready'); playSfx('mana_ready'); }
+      this.ready[i] = ok;
       const ch = s.box.querySelector('.sk-charges');
       if (ch) ch.textContent = `${charges}`;
     });
@@ -240,6 +262,9 @@ export class Hud {
       this.boss.style.display = 'block';
       this.bossName.textContent = boss.def.name;
       this.bossFill.style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+      const st = boss.stagger; const on = !!st && w.time < st.until;
+      this.bossStgFill.style.width = `${st ? (on ? 100 : (st.value / st.max) * 100) : 0}%`;
+      this.bossStg.classList.toggle('active', on);
     } else this.boss.style.display = 'none';
 
     const infoHtml = `<b>${this.mapName}</b><br>처치 ${run.kills} · 골드 ${run.gold}`;

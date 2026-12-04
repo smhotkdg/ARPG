@@ -12,20 +12,30 @@ export const FX_DEPTH = 1e7;
 export class Fx {
   constructor(private scene: Phaser.Scene) {}
 
-  damageNumber(tx: number, ty: number, height: number, amount: number, opts: { crit?: boolean; color?: string; player?: boolean } = {}) {
+  /** 피해 숫자. v0.15.0 반응 피해는 크게·보라 테두리, 치명타는 노랑·크게. 반환한 글자는 합산 때 bumpNumber로 고친다 */
+  damageNumber(tx: number, ty: number, height: number, amount: number, opts: { crit?: boolean; color?: string; player?: boolean; reaction?: boolean } = {}) {
     const p = tileToScreen(tx, ty);
-    const crit = !!opts.crit;
+    const crit = !!opts.crit; const big = crit || !!opts.reaction;
     const color = opts.color ?? (opts.player ? '#ff4040' : crit ? '#ffe14a' : '#ffffff');
-    const t = this.scene.add.text(p.x + Phaser.Math.Between(-10, 10), p.y - height - 6, `${Math.round(amount)}${crit ? '!' : ''}`, {
-      fontFamily: 'Impact, "Arial Black", sans-serif', fontSize: crit ? '36px' : '22px', color,
-      stroke: '#000000', strokeThickness: crit ? 5 : 3,
+    const t = this.scene.add.text(p.x + Phaser.Math.Between(-10, 10), p.y - height - (opts.reaction ? 18 : 6), `${Math.round(amount)}${crit ? '!' : ''}`, {
+      fontFamily: 'Impact, "Arial Black", sans-serif', fontSize: opts.reaction ? '32px' : crit ? '36px' : '22px', color,
+      stroke: opts.reaction ? '#3a0a40' : '#000000', strokeThickness: big ? 5 : 3,
     }).setOrigin(0.5).setDepth(FX_DEPTH + 10);
-    t.setScale(crit ? 0.4 : 0.6);
-    this.scene.tweens.add({ targets: t, scale: crit ? 1.3 : 1.05, duration: crit ? 120 : 90, ease: 'Back.easeOut' });
+    t.setScale(big ? 0.4 : 0.6);
+    t.setData('crit', crit);
+    this.scene.tweens.add({ targets: t, scale: big ? 1.3 : 1.05, duration: big ? 120 : 90, ease: 'Back.easeOut' });
     this.scene.tweens.add({
-      targets: t, y: t.y - (crit ? 52 : 38), x: t.x + Phaser.Math.Between(-14, 14), alpha: { from: 1, to: 0 },
-      duration: crit ? 900 : 700, ease: 'Cubic.easeOut', delay: crit ? 120 : 0, onComplete: () => t.destroy(),
+      targets: t, y: t.y - (big ? 52 : 38), x: t.x + Phaser.Math.Between(-14, 14), alpha: { from: 1, to: 0 },
+      duration: big ? 900 : 700, ease: 'Cubic.easeOut', delay: big ? 120 : 0, onComplete: () => t.destroy(),
     });
+    return t;
+  }
+  /** 합산: 떠 있는 숫자를 새 합계로 바꾸고 살짝 튀게 */
+  bumpNumber(t: Phaser.GameObjects.Text, total: number, crit: boolean) {
+    t.setText(`${Math.round(total)}${crit ? '!' : ''}`);
+    if (crit && !t.getData('crit')) { t.setData('crit', true); t.setColor('#ffe14a').setFontSize(36); }
+    t.setAlpha(1);
+    this.scene.tweens.add({ targets: t, scale: { from: t.scale * 1.25, to: t.scale }, duration: 90, ease: 'Quad.easeOut' });
   }
 
   floatingText(tx: number, ty: number, height: number, text: string, color = '#ffffff', size = 16) {
@@ -250,6 +260,18 @@ export class Fx {
     const p = tileToScreen(tx, ty);
     const s = this.scene.add.image(p.x + Math.cos(rot) * 18, p.y - 34 + Math.sin(rot) * 18, 'spark').setTint(0xffd060).setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 1).setScale(2.2, 1.2).setRotation(rot);
     this.scene.tweens.add({ targets: s, alpha: 0, scaleX: 0.6, duration: 90, onComplete: () => s.destroy() });
+  }
+  /** v0.15.0 탄피: 총 옆으로 튀어 바닥에 떨어짐 */
+  shellCasing(tx: number, ty: number, rot: number) {
+    const p = tileToScreen(tx, ty);
+    const side = Math.cos(rot) >= 0 ? -1 : 1;
+    const g = this.scene.add.rectangle(p.x, p.y - 34, 3, 2, 0xd8b050).setDepth(FX_DEPTH - 2);
+    this.scene.tweens.add({ targets: g, x: p.x + side * (14 + Math.random() * 8), duration: 320, ease: 'Quad.easeOut' });
+    this.scene.tweens.add({ targets: g, y: p.y - 48, duration: 120, ease: 'Quad.easeOut', yoyo: false, onComplete: () => {
+      this.scene.tweens.add({ targets: g, y: p.y - 2 + Math.random() * 4, angle: 200, duration: 200, ease: 'Bounce.easeOut', onComplete: () => {
+        this.scene.tweens.add({ targets: g, alpha: 0, delay: 900, duration: 400, onComplete: () => g.destroy() });
+      } });
+    } });
   }
   /** 총탄이 박힌 자국 (잠깐 남았다 사라짐) */
   stuckArrow(tx: number, ty: number, height: number, rot: number) {

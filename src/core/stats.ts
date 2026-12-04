@@ -5,9 +5,11 @@ const affixById = (id: string) => affixMap.get(id) ?? null;
 import type { Effect, EquipItem, Equipment, Slot, StatKey } from './types';
 import { activeResonances } from './resonance';
 import { SLOTS } from './types';
+import COMBAT from '../data/combat.json';
 
 export const PLAYER_BASE = {
-  maxHp: 130, maxMana: 50, hpRegen: 1.4, manaRegen: 2.5, critChance: 5, critDamage: 50, moveSpeed: 5.0,
+  // v0.15.0 기력 자연 회복은 대폭 하향(combat.json) — 주력 적중으로 모은다
+  maxHp: 130, maxMana: 50, hpRegen: 1.4, manaRegen: COMBAT.resource.manaRegen, critChance: 5, critDamage: 50, moveSpeed: 5.0,
   unarmed: { minDamage: 1, maxDamage: 3, attackSpeed: 1.3 },
 };
 export const RES_CAP = 75;
@@ -26,6 +28,10 @@ export interface Stats {
   hailstormOnKill: number; lightLanceChance: number; healAura: number; mainSkillDamagePct: number; lanternSlow: number;
   dashDistancePct: number; dashCdPct: number; dashEmpowerPct: number; dashShockwave: number;
   potionHealPct: number; potionHastePct: number; potionManaPct: number; meleeSkillDamagePct: number; rangedSkillDamagePct: number;
+  // v0.15.0
+  manaGenPct: number; staggerPct: number; shatterDamagePct: number; arterialDamagePct: number; toxicBlastDamagePct: number; execCritDamagePct: number;
+  // v0.16.0 계열 피해 %
+  fireSkillPct: number; coldSkillPct: number; poisonSkillPct: number; bleedSkillPct: number; earthSkillPct: number; lightSkillPct: number; curseSkillPct: number;
   resonances: string[];   // 활성 주문 공명 id
 }
 
@@ -134,6 +140,10 @@ export function computeStats(input: StatInput): Stats {
     dashDistancePct: v('dashDistancePct'), dashCdPct: Math.min(60, v('dashCdPct')), dashEmpowerPct: v('dashEmpowerPct'), dashShockwave: v('dashShockwave'),
     potionHealPct: v('potionHealPct'), potionHastePct: v('potionHastePct'), potionManaPct: v('potionManaPct'),
     meleeSkillDamagePct: v('meleeSkillDamagePct'), rangedSkillDamagePct: v('rangedSkillDamagePct'),
+    manaGenPct: v('manaGenPct'), staggerPct: v('staggerPct'),
+    shatterDamagePct: v('shatterDamagePct'), arterialDamagePct: v('arterialDamagePct'), toxicBlastDamagePct: v('toxicBlastDamagePct'), execCritDamagePct: v('execCritDamagePct'),
+    fireSkillPct: v('fireSkillPct'), coldSkillPct: v('coldSkillPct'), poisonSkillPct: v('poisonSkillPct'), bleedSkillPct: v('bleedSkillPct'),
+    earthSkillPct: v('earthSkillPct'), lightSkillPct: v('lightSkillPct'), curseSkillPct: v('curseSkillPct'),
     resonances: res.map((r) => r.id),
   };
 }
@@ -163,6 +173,7 @@ export const COMPARE_KEYS: { key: keyof Stats; label: string; fmt?: (n: number) 
   { key: 'frostShardOnKill', label: '처치 냉기 파편%' }, { key: 'hailstormOnKill', label: '처치 우박 폭풍%' },
   { key: 'lightLanceChance', label: '빛의 창%' }, { key: 'mainSkillDamagePct', label: '주력 스킬 피해%' },
   { key: 'dashDistancePct', label: '구르기 거리%' }, { key: 'dashCdPct', label: '구르기 재사용 감소%' }, { key: 'dashEmpowerPct', label: '구르기 후 강타%' },
+  { key: 'manaGenPct', label: '기력 생성%' }, { key: 'staggerPct', label: '무력화%' },
   { key: 'potionHealPct', label: '구급 상자 회복%' }, { key: 'meleeSkillDamagePct', label: '근접 스킬 피해%' }, { key: 'rangedSkillDamagePct', label: '원거리 스킬 피해%' },
 ];
 
@@ -204,6 +215,10 @@ export const STAT_LABELS: Record<StatKey, (v: number) => string> = {
   dashDistancePct: (v) => `구르기 거리 +${v}%`, dashCdPct: (v) => `구르기 재사용 -${v}%`, dashEmpowerPct: (v) => `구르기 후 1초간 다음 공격 피해 +${v}%`, dashShockwave: (v) => `구르기 끝에 충격파 (${v}% 피해)`,
   potionHealPct: (v) => `구급 상자 회복량 +${v}%`, potionHastePct: (v) => `구급 상자 사용 시 3초간 공격 속도 +${v}%`, potionManaPct: (v) => `구급 상자 사용 시 기력 ${v}% 회복`,
   meleeSkillDamagePct: (v) => `근접 스킬 피해 +${v}%`, rangedSkillDamagePct: (v) => `원거리 스킬 피해 +${v}%`,
+  manaGenPct: (v) => `주력 적중 시 기력 생성 +${v}%`, staggerPct: (v) => `무력화 게이지 축적 +${v}%`,
+  shatterDamagePct: (v) => `파쇄 피해 +${v}%`, arterialDamagePct: (v) => `동맥 절단 피해 +${v}%`, toxicBlastDamagePct: (v) => `독연 폭발 피해 +${v}%`, execCritDamagePct: (v) => `확정 치명타 피해 +${v}%`,
+  fireSkillPct: (v) => `화염 계열 피해 +${v}%`, coldSkillPct: (v) => `냉기 계열 피해 +${v}%`, poisonSkillPct: (v) => `독 계열 피해 +${v}%`, bleedSkillPct: (v) => `출혈 계열 피해 +${v}%`,
+  earthSkillPct: (v) => `대지 계열 피해 +${v}%`, lightSkillPct: (v) => `빛 계열 피해 +${v}%`, curseSkillPct: (v) => `저주 계열 피해 +${v}%`,
 };
 const sign = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
 export function describeEffect(e: Effect) { return STAT_LABELS[e.stat](e.value); }

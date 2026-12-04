@@ -12,6 +12,7 @@ import { Hud } from '../ui/Hud';
 import { InventoryPanel } from '../ui/InventoryPanel';
 import { CodexPanel } from '../ui/CodexPanel';
 import { banner, toast } from '../ui/Notify';
+import { COMBAT_CFG, getReaction } from '../core/combat';
 import { tooltip } from '../ui/Tooltip';
 import { showExtractChoice, showLevelUp } from '../ui/Overlays';
 import { xpToNext } from '../core/stats';
@@ -37,7 +38,7 @@ import type { EquipItem, Item } from '../core/types';
 import { equipSlotFor, SLOT_NAMES } from '../core/types';
 import type { Monster } from '../game/actors';
 import { persist, profile } from '../game/profile';
-import { playSfx } from '../audio/sfx';
+import { playSfx, setHeartbeat, sfxStats, startAmbient } from '../audio/sfx';
 import type { RunResult } from './ResultScene';
 import { VIEW } from '../config';
 import type { NearbyRow } from '../ui/InventoryPanel';
@@ -63,6 +64,9 @@ import { Minimap, MINIMAP, type MinimapIcon } from '../ui/Minimap';
 
 const MAP_NAMES = ['유적 1구역', '유적 2구역', '유적 3구역', '대제사장의 방'];
 const BOSS_MAP = 3;
+
+const RAW_DT = typeof location !== 'undefined' && new URLSearchParams(location.search).has('rawdt');
+const SIM_SPEED = Math.max(1, Math.min(8, Number(typeof location !== 'undefined' ? new URLSearchParams(location.search).get('simspeed') ?? 1 : 1) || 1));
 
 export class GameScene extends Phaser.Scene {
   world!: World;
@@ -189,6 +193,14 @@ export class GameScene extends Phaser.Scene {
     };
 
     this.world.on('monsterKilled', (m: Monster) => this.onMonsterKilled(m));
+    // v0.15.0 상태 반응 도감 기록 · 기력 생성 반짝임
+    this.world.on('reaction', (id: string) => {
+      if (profile.reactions.includes(id)) return;
+      profile.reactions.push(id); persist();
+      toast(`📖 새 상태 반응 기록: ${getReaction(id).name} — 도감(K) › 상태 반응`, 3500);
+    });
+    this.world.on('manaGain', () => this.hud.manaSparkle());
+    startAmbient(String(Math.min(4, run.depth)));
     this.world.on('skillCast', (id: string) => this.hud.pulseSlot(id));
     this.world.on('skillFail', (id: string, reason?: 'cd' | 'mana' | 'target' | 'locked', extra?: number) => { this.hud.pulseSlot(id, true); if (reason) this.hud.showFail(id, reason, extra); });
     this.world.on('goldPicked', (n: number) => { run.gold += n; });
@@ -872,15 +884,19 @@ export class GameScene extends Phaser.Scene {
     showTutorial('levelup');
   }
 
-  update(time: number, delta: number) {
+  update(time: number, smoothDelta: number) {
+    // 자동화(?rawdt): 소프트웨어 렌더러에서 Phaser가 delta를 16.7ms로 고정해 게임 시간이 느려지므로 실제 경과 시간을 쓴다
+    const delta = RAW_DT ? Math.min(100, this.game.loop.rawDelta) : smoothDelta;
     if (this.pause || tutorialActive()) { this.hud.update(this.world, this.ctrl); return; }
     this.checkTutorials();
     this.maybeShowLevelUp();
     if (this.pickupHeld && !this.modal) { this.pickupT -= delta / 1000; if (this.pickupT <= 0) { this.pickupT = CONTROLS.quickPickupRepeat; this.quickPickup(); } }
     if (this.inv.isOpen) { this.nearbyT -= delta / 1000; if (this.nearbyT <= 0) { this.nearbyT = 0.2; this.inv.refreshNearby(); } }
-    if (!this.modal) {
+    // 자동화(?simspeed=N): 봇 측정용 — 한 프레임에 로직을 N번 돌린다 (렌더는 한 번)
+    for (let k = 0; k < SIM_SPEED && !this.modal; k++) {
       this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt));
       if (!this.world.frozen) { this.traps?.update(Math.min(delta / 1000, 0.05)); this.breakables?.update(Math.min(delta / 1000, 0.05)); }
+      if (k + 1 < SIM_SPEED) this.maybeShowLevelUp();
     }
     this.updateMinimap(delta / 1000);
     this.updateTargetRing(time);
@@ -897,6 +913,14 @@ export class GameScene extends Phaser.Scene {
     this.updateCursor();
     this.loot.update(Math.min(0.1, delta / 1000));
     this.hud.update(this.world, this.ctrl);
+    // v0.15.0 저체력: 붉은 비네트 + 심장 박동 (설정에서 끔)
+    {
+      const p = this.world.player; const lh = COMBAT_CFG.lowHp;
+      const r = p.dead ? 1 : p.hp / p.maxHp;
+      const k = profile.settings.lowHpFx && r <= lh.threshold ? 1 - r / lh.threshold : 0;
+      this.hud.setLowHp(k);
+      setHeartbeat(this.pause ? 0 : k > 0 ? 0.2 + k * 0.8 : 0, lh.heartbeatMin, lh.heartbeatMax);
+    }
     if (this.isBossMap && this.exitPortal?.open && !this.modal && !this.leaving && dist(this.world.player, this.exitPortal) < 0.9) this.openReturnStone();
     else if (!this.isBossMap) this.checkExit();
     if (!this.modal) this.updateChannel();
@@ -1138,6 +1162,23 @@ export class GameScene extends Phaser.Scene {
       },
       clearMonsters() { for (const m of self.world.monsters) { m.dead = true; m.view.destroy(); } self.world.monsters = []; },
       spawnMonsterAt(id: string, dx: number, dy: number) { const p = self.world.player; const m = self.world.spawnMonster(id, { x: p.x + dx, y: p.y + dy }); return m.id; },
+      // v0.15.0 전투 재미 검증
+      spawnEliteAt(id: string, dx: number, dy: number) { const p = self.world.player; const m = self.world.spawnMonster(id, { x: p.x + dx, y: p.y + dy }, { elite: self.world.randomElitePrefix() }); return m.id; },
+      combatStats() { const w = self.world; return { ...w.combatStats, reactions: { ...w.combatStats.reactions }, mana: w.player.mana, maxMana: w.player.stats.maxMana, massacre: w.massacre.count }; },
+      /** 상태 걸기: frozen / bleed / burn / poison / stun / knockdown */
+      applyStatus(mid: number, st: string, sec = 3) {
+        const w = self.world; const m = w.monsters.find((o) => o.id === mid); if (!m) return false;
+        if (st === 'frozen') m.frozenUntil = w.time + sec;
+        else if (st === 'bleed') w.applyBleed(m, 8, sec);
+        else if (st === 'burn') w.applyBurn(m, sec);
+        else if (st === 'poison') w.applyPoison(m, sec);
+        else if (st === 'stun') m.stunUntil = w.time + sec;
+        else if (st === 'knockdown') w.knockdown(m, sec);
+        return true;
+      },
+      monster(mid: number) { const w = self.world; const m = w.monsters.find((o) => o.id === mid); return m ? { hp: m.hp, maxHp: m.maxHp, x: m.x, y: m.y, stagger: m.stagger ? { ...m.stagger } : null, time: w.time, knockdown: m.knockdownUntil > w.time } : null; },
+      sfxStats() { return { ...sfxStats }; },
+      setMana(n: number) { self.world.player.mana = n; },
       /** 플레이어 기준 (dx,dy)에 아이템 떨어뜨리기 → 바닥 id */
       dropAt(dx: number, dy: number, rarity: 'normal' | 'magic' | 'rare' | 'unique' | 'rune' | 'fragment' = 'rare', baseId?: string) {
         const p = self.world.player;

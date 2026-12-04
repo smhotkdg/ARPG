@@ -1,4 +1,5 @@
 // 런 결과 화면: 가져온 것 / 잃은 것, 처치 수, 깊이, 플레이 시간
+import { setHeartbeat, stopAmbient } from '../audio/sfx';
 import Phaser from 'phaser';
 import { getRuneword } from '../core/data';
 import { el, escapeHtml, uiRoot } from '../ui/dom';
@@ -27,6 +28,7 @@ export interface RunResult {
 export class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
   create(data: RunResult) {
+    stopAmbient(); setHeartbeat(0);
     this.cameras.main.setBackgroundColor('#07060a');
     this.input.keyboard!.on('keydown-ESC', () => { uiStack.closeTop(); });   // 감정 연출 건너뛰기 · 닫기
     for (const b of document.querySelectorAll('#ui-root > .banner')) b.remove();   // 판 중 배너가 정산 화면을 가리지 않게

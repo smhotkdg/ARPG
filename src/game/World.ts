@@ -17,7 +17,9 @@ import { Fx } from '../view/fx';
 import { BRK_FOOT, BRK_H, CHAR_FOOT, CHAR_H, ensureBiomeTextures } from '../view/textures';
 import { BREAKABLES, getBreakableType, type BreakableSpawn } from '../core/breakables';
 import type { MonsterDef } from '../core/types';
-import { playSfx } from '../audio/sfx';
+import { playHit, playSfx, weaponSounds } from '../audio/sfx';
+import { addStagger, COMBAT_CFG, DamageMerger, getReaction, decayStagger, EXECUTE_SKILLS, hitTier, isOverkill, isStaggered, manaFromHit, MassacreChain, newStagger, reactionsFor, showDamageNumber, type HitFlags, type ReactionDef } from '../core/combat';
+import { getSkill } from '../core/data';
 import { Actor, Monster, Player, type PlayerProjectile, type Projectile } from './actors';
 import { passiveEffects, passiveMod, passiveOn, passiveParams } from './passives';
 import { run } from './RunState';
@@ -42,13 +44,26 @@ export interface HitOptions {
   skillId?: string;      // v0.12.0 변환 판정용 스킬 id
   fromProc?: boolean;    // v0.12.0 장비 발동 스킬의 타격 (다시 발동하지 않음)
 }
+/** damageMonster 옵션 */
+export interface DamageOpts {
+  crit?: boolean; color?: string; knockback?: number; from?: Vec; strong?: boolean;
+  /** v0.15.0 피해 숫자 종류(합산 구분·색): normal / reaction / dot */
+  kind?: 'normal' | 'reaction' | 'dot';
+  /** 무력화 게이지 축적 배율 % (스킬 stagger 값). 플레이어 공격만 */
+  stagger?: number;
+  trap?: boolean;
+}
 
 /** 바닥 장판 (갈라진 땅 등): 점들 주변 반경 r 안의 적에게 주기적 피해 */
-export interface GroundField { pts: Vec[]; r: number; dpsMul: number; until: number; tick: number; color: number }
+export interface GroundField { pts: Vec[]; r: number; dpsMul: number; until: number; tick: number; color: number; status?: 'poison' | 'burn' }
 export interface Trap { x: number; y: number; r: number; until: number; onTrigger: (m: Monster) => void; sprite: Phaser.GameObjects.Image }
 export interface Banner { x: number; y: number; r: number; until: number; effects: Effect[]; slow: boolean; sprite: Phaser.GameObjects.Image; flag: Phaser.GameObjects.Image }
 
 interface Scheduled { at: number; fn: () => void }
+
+/** 화상(지속 피해) 색 — SkillRunner의 burn 변형과 같은 값 */
+export const BURN_COLOR = '#ff9040';
+export const POISON_COLOR = '#b8e060';
 
 export class World extends Phaser.Events.EventEmitter {
   readonly fx: Fx;
@@ -61,6 +76,14 @@ export class World extends Phaser.Events.EventEmitter {
   banners: Banner[] = [];
   time = 0;                 // 게임 로직 시간(초). 히트스톱 중에는 멈춘다.
   private hitstopLeft = 0;
+  /** v0.15.0 무력화 순간 짧은 슬로 모션 (남은 실제 시간, 배율) */
+  private slowmoLeft = 0; private slowmoScale = 1;
+  private merger = new DamageMerger();
+  private numbers = new Map<number, Phaser.GameObjects.Text>();
+  readonly massacre = new MassacreChain();
+  private massacreXp = 0;
+  /** 검증용 카운터 */
+  readonly combatStats = { staggers: 0, knockdowns: 0, overkills: 0, reactions: {} as Record<string, number>, manaGained: 0, mainHits: 0 };
   private scheduled: Scheduled[] = [];
   private walls = new Map<number, Phaser.GameObjects.Image>();
   private fadedWalls: Phaser.GameObjects.Image[] = [];
@@ -156,6 +179,7 @@ export class World extends Phaser.Events.EventEmitter {
       if (e.fireDamage) m.fireDamage = e.fireDamage;
     }
     m.xp = Math.round(m.xp * (1 + 0.15 * mi) * tierMul);
+    if (elite || isBoss) m.stagger = newStagger(m.maxHp, isBoss ? 'boss' : 'elite');
     view.setPosition(m.x, m.y, 0);
     this.monsters.push(m);
     return m;
@@ -203,7 +227,8 @@ export class World extends Phaser.Events.EventEmitter {
       this.syncViews(now);
       return;
     }
-    const dt = Math.min(dtReal, 0.05);
+    let dt = Math.min(dtReal, 0.05);
+    if (this.slowmoLeft > 0) { this.slowmoLeft -= dtReal; dt *= this.slowmoScale; }
     this.time += dt;
     if (this.statsDirty) this.refreshStats();
 
@@ -218,8 +243,19 @@ export class World extends Phaser.Events.EventEmitter {
     this.updateDots(dt);
     this.separate();
     this.monsters = this.monsters.filter((m) => !m.dead);
+    for (const m of this.monsters) if (m.stagger) decayStagger(m.stagger, this.time, dt);
+    const chain = this.massacre.expire(this.time);
+    if (chain !== null) {
+      const p = this.player;
+      this.fx.floatingText(p.x, p.y, p.view.height + 34, `학살 ×${chain} 끝${this.massacreXp ? ` · 경험치 +${Math.round(this.massacreXp)}` : ''}`, '#ffb060', 15);
+      this.emit('massacreEnd', chain, this.massacreXp);
+      this.massacreXp = 0;
+    }
+    this.merger.prune(this.time);
     this.syncViews(now);
   }
+  /** 짧은 슬로 모션 (무력화 연출) */
+  slowmo(sec: number, scale: number) { this.slowmoLeft = Math.max(this.slowmoLeft, sec); this.slowmoScale = scale; }
 
   private aura: Phaser.GameObjects.Image | null = null;
   private healAuraImg: Phaser.GameObjects.Image | null = null;
@@ -257,7 +293,8 @@ export class World extends Phaser.Events.EventEmitter {
     for (const m of this.monsters) {
       m.view.setPosition(m.x, m.y, now);
       m.view.setHp(m.hp / m.maxHp);
-      m.view.setStatusTint(this.time < m.frozenUntil ? 0x8fd8ff : this.time < m.slowUntil ? 0xa8c8ff : null);
+      m.view.setStatusTint(this.time < m.frozenUntil ? 0x8fd8ff : isStaggered(m.stagger, this.time) ? 0xffe070 : this.time < m.poisonUntil ? 0xc0f080 : this.time < m.slowUntil ? 0xa8c8ff : null);
+      if (m.stagger && !m.isBoss) m.view.setStagger(isStaggered(m.stagger, this.time) ? 1 : m.stagger.value / m.stagger.max, isStaggered(m.stagger, this.time));
     }
     this.fadeWalls();
   }
@@ -391,7 +428,7 @@ export class World extends Phaser.Events.EventEmitter {
           m.hp -= dps * dt * m.damageTakenMul;
           m.patternData.bleedAcc = (m.patternData.bleedAcc ?? 0) + dps * dt;
           if (m.patternData.bleedAcc >= 4 || m.hp <= 0) {
-            this.fx.damageNumber(m.x, m.y, m.view.height, m.patternData.bleedAcc, { color: m.bleeds[0]?.color ?? '#ff5a5a' });
+            this.showDamage(m, m.patternData.bleedAcc, { color: m.bleeds[0]?.color ?? '#ff5a5a', kind: 'dot' });
             m.patternData.bleedAcc = 0;
           }
           if (m.hp <= 0) this.killMonster(m);
@@ -465,15 +502,33 @@ export class World extends Phaser.Events.EventEmitter {
     let critChance = s.critChance + (opts.critBonus ?? 0);
     if (m.markedUntil > this.time) critChance += m.patternData.markCrit ?? 0;
     if (opts.ranged && Math.hypot(m.x - pl.x, m.y - pl.y) >= 5) critChance += passiveMod('marksman', 'farCrit')?.crit ?? 0;
-    const crit = rng.chance(Math.min(95, critChance) / 100);
-    if (crit) dmg *= 1 + s.critDamage / 100;
-    if (crit) playSfx('crit'); else playSfx('hit');
-    const strong = !!opts.strong || crit;
+    // v0.15.0 확정 치명타: 기절·무력화된 적에게 처형 계열
+    const sureCrit = !!opts.skillId && EXECUTE_SKILLS.has(opts.skillId) && (this.time < m.stunUntil || isStaggered(m.stagger, this.time));
+    const crit = sureCrit || rng.chance(Math.min(95, critChance) / 100);
+    if (crit) dmg *= 1 + (s.critDamage + (sureCrit ? s.execCritDamagePct : 0)) / 100;
+    const skillDef = opts.skillId ? getSkill(opts.skillId) : null;
+    const staggerVal = skillDef?.stagger ?? COMBAT_CFG.stagger.defaultSkill;
+    const strong = !!opts.strong || crit || staggerVal >= 150;
+    // 소리: 충격음(무기·스킬) + 재질음 + 치명타 고음
+    const ws = weaponSounds(weaponTypeOf(run.equipment.weapon), run.equipment.weapon?.baseId);
+    playHit(opts.main ? ws.hit : opts.ranged ? 'hit_bullet' : strong ? 'hit_heavy' : 'hit', this.materialOf(m), { crit, big: strong && !crit });
+    if (sureCrit) this.reactionFx(m, 'sure_crit');
     const hpBefore = m.hp;
     // v0.12.0 피해 변환: 변환된 몫은 그 속성 피해로 (색·표식·화염 폭발·둔화와 연동)
     const conv = this.specials ? convertFor(this.specials, opts.skillId ?? null, opts.ranged ? 'ranged' : 'melee') : { fire: 0, cold: 0 };
     const convColor = conv.fire >= conv.cold && conv.fire > 0 ? '#ff9a50' : conv.cold > 0 ? '#9fd8ff' : undefined;
-    const killed = this.damageMonster(m, dmg, { crit, color: opts.color ?? convColor, knockback: opts.knockback ?? 0.35, from: this.player, strong });
+    const hadFrozen = this.time < m.frozenUntil;
+    const bleedLeft = this.bleedRemaining(m);
+    const killed = this.damageMonster(m, dmg, { crit, color: opts.color ?? convColor, knockback: opts.knockback ?? 0.35, from: this.player, strong, stagger: staggerVal * (1 + (s.staggerPct ?? 0) / 100) });
+    // v0.15.0 자원 루프: 주력 스킬 적중 → 기력 (휘두름당 상한)
+    if (opts.main && !opts.fromProc) this.gainMainMana(!!opts.ranged);
+    // v0.15.0 상태 반응
+    if (!killed) {
+      const flags: HitFlags = { strong, crit };
+      const st = { ...this.statusOf(m), frozen: hadFrozen, bleed: bleedLeft > 0 };
+      for (const r of reactionsFor(st, flags)) if (r.id === 'shatter' || r.id === 'arterial') this.triggerReaction(m, r, { bleedLeft });
+    }
+    if (!killed && (s.fireDamage > 0 || conv.fire > 0) && elemental) this.applyBurn(m, 2.5);
     // 흡혈
     if (passiveOn('lifesteal')) {
       const dealt = Math.max(0, hpBefore - Math.max(0, m.hp));
@@ -483,7 +538,8 @@ export class World extends Phaser.Events.EventEmitter {
     // 날카로운 칼날 '찢는 칼날': 치명타 시 출혈
     const cb = crit ? passiveMod('sharp_blades', 'critBleed') : null;
     if (cb && !killed) this.applyBleed(m, this.rollPlayerDamage(cb.bleed / 100), cb.duration);
-    this.hitstop(opts.hitstop ?? (crit ? 95 : 65));
+    const hsMul = opts.main && this.rig ? ((FX as unknown as { weaponTiming?: Record<string, { hitstopMul: number }> }).weaponTiming?.[this.rig.attackAnim]?.hitstopMul ?? 1) : 1;
+    this.hitstop((opts.hitstop ?? (crit ? 95 : 65)) * hsMul);
     // 타격마다 불꽃 · 흔들림은 치명타만 (v0.11.0)
     this.fx.sparks(m.x, m.y, m.view.height * 0.55, crit ? 0xffe14a : 0xfff0d0, crit ? 14 : 7, crit ? 1.3 : 1);
     if (crit) this.fx.shake(0.007, 110);
@@ -571,12 +627,12 @@ export class World extends Phaser.Events.EventEmitter {
     this.fx.ring(x, y, 1.8, 0xffc060, 300);
     for (const o of this.monstersInRadius(x, y, 1.8)) {
       const dmg = this.rollPlayerDamage(0.6) + this.player.stats.fireDamage * 2;
-      if (!this.damageMonster(o, dmg, { color: '#ff9a40', knockback: 0.2, from: { x, y } })) this.markElement(o, 'fire');
+      if (!this.damageMonster(o, dmg, { color: '#ff9a40', knockback: 0.2, from: { x, y } })) { this.markElement(o, 'fire'); this.applyBurn(o, 3); }
     }
   }
 
   /** 몬스터에게 피해. 반환값: 사망 여부 */
-  damageMonster(m: Monster, amount: number, o: { crit?: boolean; color?: string; knockback?: number; from?: Vec; strong?: boolean } = {}) {
+  damageMonster(m: Monster, amount: number, o: DamageOpts = {}) {
     if (m.dead) return false;
     if (m.breakable) {
       // 파괴 오브젝트: 타격 1회 = 내구 1 (피해 숫자·넉백·어그로 없음)
@@ -590,21 +646,39 @@ export class World extends Phaser.Events.EventEmitter {
       return false;
     }
     const vuln = m.vulnUntil > this.time ? 1 + m.vulnPct / 100 : 1;
-    const dmg = Math.max(1, Math.round(amount * m.damageTakenMul * vuln));
+    const stg = isStaggered(m.stagger, this.time) ? 1 + COMBAT_CFG.stagger.damageTakenPct / 100 : 1;
+    const dmg = Math.max(1, Math.round(amount * m.damageTakenMul * vuln * stg));
+    const hpBefore = m.hp;
     m.hp -= dmg;
     m.aggro = true;
     if (m.aggroTime < 0) m.aggroTime = this.time;
     m.view.flash();
-    m.view.hitReact(o.from ? m.x - o.from.x : 0, !!o.strong);
+    // v0.15.0 피격 반응 단계: 움찔 → 밀려남 → 넘어짐 (피해 ÷ 최대 체력)
+    const tier = o.kind === 'dot' ? 'none' : hitTier(dmg, m.maxHp, { strong: o.strong, canFall: !m.isElite && !m.isBoss });
+    m.view.hitReact(o.from ? m.x - o.from.x : 0, !!o.strong || tier === 'push' || tier === 'knockdown');
     this.fx.hitSpark(m.x, m.y, m.view.height, o.crit ? 0xffe14a : 0xffffff);
-    this.fx.damageNumber(m.x, m.y, m.view.height, dmg, { crit: o.crit, color: o.color });
-    if (o.knockback && o.from && !m.isBoss) {
+    this.showDamage(m, dmg, { crit: o.crit, color: o.color, kind: o.kind });
+    let kbBase = o.knockback ?? 0;
+    if (tier === 'push') kbBase = Math.max(kbBase, COMBAT_CFG.reactions.pushKnockback);
+    if (kbBase && o.from && !m.isBoss) {
       const dx = m.x - o.from.x, dy = m.y - o.from.y; const d = Math.hypot(dx, dy) || 1;
-      const kb = o.knockback * (m.isElite ? 0.5 : 1);
+      const kb = kbBase * (m.isElite ? 0.5 : 1);
       m.knockVx = (dx / d) * kb * 10; m.knockVy = (dy / d) * kb * 10; m.knockT = 0.14;
       if (m.windup > 0 && kb > 0.5) m.windup = 0; // 강한 넉백은 공격을 끊는다
     }
+    m.patternData.lastDmg = dmg; m.patternData.lastHpBefore = hpBefore;
+    m.patternData.lastFromX = o.from?.x ?? m.x - 0.01; m.patternData.lastFromY = o.from?.y ?? m.y;
     if (m.hp <= 0) { this.killMonster(m); return true; }
+    if (tier === 'knockdown') this.knockdown(m, COMBAT_CFG.reactions.knockdownTime);
+    // 함정 + 넘어짐: 넘어진 시간 2배
+    if (o.trap && this.time < m.knockdownUntil) {
+      const r = reactionsFor({ ...this.statusOf(m), knockdown: true }, { trap: true }).find((x) => x.id === 'trap_fall');
+      if (r) this.triggerReaction(m, r, {});
+    }
+    // 무력화 게이지 (플레이어 공격만)
+    if (m.stagger && o.stagger !== undefined && o.from === this.player as Vec) {
+      if (addStagger(m.stagger, dmg * o.stagger / 100, this.time, m.isBoss ? 'boss' : 'elite')) this.onStaggered(m);
+    }
     // 피격 경직 (사수 등): 이동 정지 + 공격 준비 취소
     if (m.def.hitStagger) {
       m.staggerUntil = this.time + m.def.hitStagger;
@@ -629,11 +703,22 @@ export class World extends Phaser.Events.EventEmitter {
       this.emit('breakableBroken', m);
       return;
     }
-    playSfx('monsterDie');
     const color = Phaser.Display.Color.HexStringToColor(m.def.color).color;
-    this.fx.deathBurst(m.x, m.y, m.view.height, color, m.isBoss ? 40 : m.isElite ? 22 : 14);
+    // v0.15.0 오버킬: 남은 체력의 2배 이상으로 처치 → 시체가 맞은 방향으로 날아감 / 아니면 처치 섬광
+    const over = !m.isBoss && isOverkill(m.patternData.lastDmg ?? 0, m.patternData.lastHpBefore ?? 1);
+    playSfx(over ? 'overkill' : 'kill', { vol: m.isElite || m.isBoss ? 1.3 : 1 });
+    this.corpse(m, over);
+    this.fx.deathBurst(m.x, m.y, m.view.height, color, m.isBoss ? 40 : m.isElite ? 22 : over ? 18 : 12);
     m.view.destroy();
     run.kills++;
+    // 학살 연쇄: 2초 안 연속 처치, 3번째부터 추가 경험치
+    const bonus = this.massacre.kill(this.time);
+    if (this.massacre.count >= COMBAT_CFG.massacre.minShow) {
+      const p0 = this.player;
+      this.fx.callout(p0.x, p0.y, p0.view.height + 12, `학살 ×${this.massacre.count}`, this.massacre.count >= 5 ? '#ff8040' : '#ffc060');
+      playSfx('massacre', { pitch: 1 + Math.min(0.6, this.massacre.count * 0.06) });
+    }
+    if (bonus > 0) { const extra = m.xp * bonus / 100; m.xp += extra; this.massacreXp += extra; }
     const p = this.player;
     const ps = p.stats;
     if (ps.lifeOnKill > 0) this.healPlayer(ps.lifeOnKill);
@@ -650,6 +735,160 @@ export class World extends Phaser.Events.EventEmitter {
       });
     }
     this.emit('monsterKilled', m);
+  }
+
+  // ================= v0.15.0 전투 재미 =================
+  /** 몬스터 재질 (타격음·파편 색) */
+  materialOf(m: Monster): string {
+    const M = COMBAT_CFG.materials as Record<string, string>;
+    return M[m.def.id] ?? M._default;
+  }
+  statusOf(m: Monster) {
+    const t = this.time;
+    return {
+      frozen: t < m.frozenUntil, bleed: this.bleedRemaining(m) > 0,
+      burn: t < m.burnUntil || m.bleeds.some((b) => b.color === BURN_COLOR && b.until > t), poison: t < m.poisonUntil,
+      stun: t < m.stunUntil && t >= m.knockdownUntil, staggered: isStaggered(m.stagger, t), knockdown: t < m.knockdownUntil,
+    };
+  }
+  /** 남은 출혈 피해 합 (화상·독 제외) */
+  bleedRemaining(m: Monster) {
+    let sum = 0;
+    for (const b of m.bleeds) if (b.until > this.time && b.color !== BURN_COLOR && b.color !== POISON_COLOR) sum += b.dps * (b.until - this.time);
+    return sum;
+  }
+  applyBurn(m: Monster, sec: number) { if (m.dead || m.breakable) return; m.burnUntil = Math.max(m.burnUntil, this.time + sec); this.checkToxic(m); }
+  applyPoison(m: Monster, sec: number) { if (m.dead || m.breakable) return; m.poisonUntil = Math.max(m.poisonUntil, this.time + sec); this.checkToxic(m); }
+  private checkToxic(m: Monster) {
+    const r = reactionsFor(this.statusOf(m), {}).find((x) => x.id === 'toxic_blast');
+    if (r) this.triggerReaction(m, r, {});
+  }
+  /** 주력 스킬 적중 → 기력 생성 (한 번 휘두를 때 상한) */
+  private gainMainMana(ranged: boolean) {
+    const p = this.player;
+    if (p.gainSeq !== p.swingSeq) { p.gainSeq = p.swingSeq; p.swingGain = 0; p.swingHits = 0; }
+    const g = manaFromHit(p.swingHits, p.swingGain, { ranged, genPct: p.stats.manaGenPct });
+    p.swingHits++; this.combatStats.mainHits++;
+    if (g <= 0) return;
+    p.swingGain += g;
+    const before = p.mana;
+    p.mana = Math.min(p.stats.maxMana, p.mana + g);
+    this.combatStats.manaGained += p.mana - before;
+    if (p.mana > before) this.emit('manaGain', p.mana - before);
+  }
+  /** 넘어짐: 행동 불가 + 눕는 연출 */
+  knockdown(m: Monster, sec: number) {
+    if (m.isBoss || m.isElite || m.dead) return;
+    const fresh = this.time >= m.knockdownUntil;
+    m.knockdownUntil = Math.max(m.knockdownUntil, this.time + sec);
+    m.stunUntil = Math.max(m.stunUntil, m.knockdownUntil); m.windup = 0;
+    if (fresh) {
+      this.combatStats.knockdowns++;
+      m.view.fallDown(sec * 1000);
+      playSfx('knockdown');
+      this.fx.dust(m.x, m.y, 4, 0.8);
+    }
+  }
+  /** 무력화: 행동 정지·받는 피해 증가 + 슬로 모션·큰 소리·외침 */
+  private onStaggered(m: Monster) {
+    const s = m.stagger!;
+    this.combatStats.staggers++;
+    m.stunUntil = Math.max(m.stunUntil, s.until); m.windup = 0;
+    const c = COMBAT_CFG.stagger;
+    this.slowmo(c.slowmo.duration, c.slowmo.scale);
+    playSfx('stagger_break');
+    this.fx.callout(m.x, m.y, m.view.height + 10, '무력화!', '#ffe040');
+    this.fx.ring(m.x, m.y, 1.6, 0xffe040, 420, true);
+    this.fx.shake(0.008, 160); this.fx.zoomPunch(0.035, 120);
+    this.emit('monsterStaggered', m);
+  }
+  /** SkillRunner.stun 등 기절 효과 → 무력화 게이지 */
+  staggerFromStun(m: Monster, sec: number) {
+    if (!m.stagger) return;
+    if (addStagger(m.stagger, m.stagger.max * COMBAT_CFG.stagger.stunPerSec / 100 * sec, this.time, m.isBoss ? 'boss' : 'elite')) this.onStaggered(m);
+  }
+  /** 상태 반응 발동 */
+  triggerReaction(m: Monster, r: ReactionDef, ctx: { bleedLeft?: number }) {
+    if (m.dead) return;
+    if ((m.reactCd[r.id] ?? 0) > this.time) return;
+    m.reactCd[r.id] = this.time + r.cooldown;
+    const s = this.player.stats as unknown as Record<string, number>;
+    const boost = 1 + (r.boostStat ? s[r.boostStat] ?? 0 : 0) / 100;
+    const col = Phaser.Display.Color.HexStringToColor(r.color).color;
+    const x = m.x, y = m.y;
+    this.reactionFx(m, r.id);
+    if (r.id === 'shatter') {
+      m.frozenUntil = 0;
+      this.fx.ring(x, y, r.radius!, col, 360, true);
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; this.fx.sparks(x + Math.cos(a) * 0.6, y + Math.sin(a) * 0.6, 30, 0xd8f4ff, 4, 1.2); }
+      this.damageMonster(m, this.rollPlayerDamage(r.damagePct! / 100) * boost, { color: r.color, kind: 'reaction', from: this.player, knockback: 0.4 });
+      for (const o of this.monstersInRadius(x, y, r.radius!)) if (o !== m && !o.breakable) this.damageMonster(o, this.rollPlayerDamage(r.shardPct! / 100) * boost, { color: r.color, kind: 'reaction', from: { x, y }, knockback: 0.3 });
+    } else if (r.id === 'arterial') {
+      const left = ctx.bleedLeft ?? this.bleedRemaining(m);
+      m.bleeds = m.bleeds.filter((b) => b.color === BURN_COLOR || b.color === POISON_COLOR);
+      this.fx.sparks(x, y, 34, 0xff2020, 16, 1.4);
+      this.damageMonster(m, Math.max(1, left * r.burstMul! * boost), { color: r.color, kind: 'reaction', from: this.player });
+    } else if (r.id === 'toxic_blast') {
+      m.burnUntil = 0; m.poisonUntil = 0;
+      this.fx.ring(x, y, r.radius!, col, 380, true); this.fx.ring(x, y, r.radius! * 0.7, 0xff9040, 300);
+      this.fx.shake(0.005, 110);
+      this.addField({ pts: [{ x, y }], r: r.radius! * 0.8, dpsMul: (r.fieldPct! / 100) * 2, until: this.time + r.fieldTime!, tick: 0.5, color: col });
+      for (const o of this.monstersInRadius(x, y, r.radius!)) if (!o.breakable) this.damageMonster(o, this.rollPlayerDamage(r.damagePct! / 100) * boost, { color: r.color, kind: 'reaction', from: { x, y }, knockback: 0.5 });
+    } else if (r.id === 'trap_fall') {
+      m.knockdownUntil = this.time + COMBAT_CFG.reactions.knockdownTime * r.knockdownMul!;
+      m.stunUntil = Math.max(m.stunUntil, m.knockdownUntil);
+    }
+  }
+  /** 반응 이름 크게 + 고유 소리 + 도감 기록 */
+  private reactionFx(m: Monster, id: string) {
+    const r = getReaction(id);
+    this.combatStats.reactions[id] = (this.combatStats.reactions[id] ?? 0) + 1;
+    this.fx.callout(m.x, m.y, m.view.height + 16, `${r.name}!`, r.color);
+    playSfx(r.sfx);
+    this.emit('reaction', id);
+  }
+  /** 피해 숫자: 설정(전부/합산/치명타만/끄기) + 같은 대상 0.3초 합산 */
+  showDamage(m: Monster, dmg: number, o: { crit?: boolean; color?: string; kind?: string } = {}) {
+    const mode = profile.settings.damageNumbers ?? 'merged';
+    const kind = o.kind === 'dot' || !o.kind ? 'normal' : o.kind;
+    if (!showDamageNumber(mode, { crit: o.crit, kind })) return;
+    const reaction = kind === 'reaction';
+    if (mode !== 'all') {
+      const res = this.merger.add(m.id, dmg, this.time, { crit: o.crit, kind });
+      const key = m.id * 2 + (reaction ? 1 : 0);
+      const t = this.numbers.get(key);
+      if (res.action === 'update' && t && t.active) { this.fx.bumpNumber(t, res.entry.total, res.entry.crit); return; }
+      this.numbers.set(key, this.fx.damageNumber(m.x, m.y, m.view.height, dmg, { crit: o.crit, color: o.color, reaction }));
+      return;
+    }
+    this.fx.damageNumber(m.x, m.y, m.view.height, dmg, { crit: o.crit, color: o.color, reaction });
+  }
+  /** 처치 연출: 섬광 1프레임 + (오버킬) 날아가는 시체·벽 충돌 먼지·재질 파편 */
+  private corpse(m: Monster, over: boolean) {
+    const b = m.view.body; const sp = tileToScreen(m.x, m.y);
+    const img = this.scene.add.image(sp.x + b.x, sp.y + b.y, b.texture.key, b.frame.name).setOrigin(b.originX, b.originY).setScale(b.scaleX, b.scaleY)
+      .setFlipX(b.flipX).setDepth(m.view.root.depth).setTintFill(0xffffff);
+    this.scene.time.delayedCall(40, () => { if (img.active) img.clearTint(); });
+    const debris = Phaser.Display.Color.HexStringToColor((COMBAT_CFG.debris as Record<string, string>)[this.materialOf(m)] ?? '#a08060').color;
+    if (!over) {
+      this.scene.tweens.add({ targets: img, alpha: 0, scaleY: b.scaleY * 0.6, duration: 260, onComplete: () => img.destroy() });
+      return;
+    }
+    this.combatStats.overkills++;
+    const c = COMBAT_CFG.overkill;
+    const fx0 = m.patternData.lastFromX ?? m.x - 1, fy0 = m.patternData.lastFromY ?? m.y;
+    let dx = m.x - fx0, dy = m.y - fy0; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    // 날아갈 경로: 벽에 닿으면 그 자리에서 멈춤
+    const full = c.flySpeed * c.flyTime; let tx = m.x, ty = m.y; let wall = false;
+    for (let t = 0.2; t <= full; t += 0.2) { const nx = m.x + dx * t, ny = m.y + dy * t; if (!this.map.walkable(nx, ny)) { wall = true; break; } tx = nx; ty = ny; }
+    const end = tileToScreen(tx, ty); const frac = Math.hypot(tx - m.x, ty - m.y) / full;
+    const ms = Math.max(120, c.flyTime * 1000 * Math.max(0.3, frac));
+    this.fx.sparks(m.x, m.y, m.view.height * 0.5, debris, 12, 1.5);
+    this.scene.tweens.add({ targets: img, x: end.x, y: end.y + b.y, angle: (dx >= 0 ? 1 : -1) * 220, duration: ms, ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (wall) { this.fx.dust(tx, ty, 8, 1.2); this.fx.shake(c.wallShake, 90); playSfx('wall_thud'); this.fx.sparks(tx, ty, 20, debris, 10, 1.2); }
+        this.scene.tweens.add({ targets: img, alpha: 0, duration: 380, delay: 200, onComplete: () => img.destroy() });
+      } });
   }
 
   healPlayer(n: number) {
@@ -764,7 +1003,10 @@ export class World extends Phaser.Events.EventEmitter {
         for (const pt of f.pts) if (rng.chance(0.5)) this.fx.dust(pt.x, pt.y, 1, 0.5);
         for (const m of this.monsters) {
           if (m.dead || !f.pts.some((pt) => Math.hypot(m.x - pt.x, m.y - pt.y) <= f.r + m.radius)) continue;
-          this.damageMonster(m, this.rollPlayerDamage(f.dpsMul * 0.5), { color: '#ffb070' });
+          const c = f.status === 'poison' ? POISON_COLOR : f.status === 'burn' ? '#ff9a40' : '#ffb070';
+          if (!this.damageMonster(m, this.rollPlayerDamage(f.dpsMul * 0.5), { color: c, kind: 'dot' })) {
+            if (f.status === 'poison') this.applyPoison(m, 1.2); else if (f.status === 'burn') this.applyBurn(m, 1.2);
+          }
         }
       }
     }

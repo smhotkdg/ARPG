@@ -1,5 +1,5 @@
 {
-  "_comment": "마법·레어 옵션. slots가 없으면 모든 부위. 이름 표기: [접미] [접두] [베이스] (예: 곰의 날카로운 짧은 검) v0.12.0: 발동(procChance+proc), 변환(convertPct+convert), 구르기·구급 상자·스킬 계열 옵션. 슬롯 지정이 없던 옵션은 목걸이·반지까지만 확장.",
+  "_comment": "마법·레어 옵션. slots가 없으면 모든 부위. 이름 표기: [접미] [접두] [베이스] (예: 곰의 날카로운 짧은 검) v0.12.0: 발동(procChance+proc), 변환(convertPct+convert), 구르기·구급 상자·스킬 계열 옵션. 슬롯 지정이 없던 옵션은 목걸이·반지까지만 확장. v0.15.0: 기력 생성·처치 시 기력·무력화·상태 반응 강화 옵션.",
   "affixes": [
     {
       "id": "sharp",
@@ -629,6 +629,95 @@
       "max": 12,
       "slots": [
         "boots"
+      ]
+    },
+    {
+      "id": "of_flow",
+      "type": "suffix",
+      "name": "흐름의",
+      "stat": "manaGenPct",
+      "min": 10,
+      "max": 25,
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet",
+        "ring"
+      ]
+    },
+    {
+      "id": "of_harvest",
+      "type": "suffix",
+      "name": "수확의",
+      "stat": "manaOnKill",
+      "min": 1,
+      "max": 3,
+      "slots": [
+        "weapon",
+        "amulet",
+        "ring"
+      ]
+    },
+    {
+      "id": "breaker",
+      "type": "prefix",
+      "name": "부수는",
+      "stat": "staggerPct",
+      "min": 15,
+      "max": 35,
+      "slots": [
+        "weapon",
+        "gloves",
+        "shield"
+      ]
+    },
+    {
+      "id": "of_shatter",
+      "type": "suffix",
+      "name": "파쇄의",
+      "stat": "shatterDamagePct",
+      "min": 30,
+      "max": 60,
+      "slots": [
+        "weapon",
+        "gloves",
+        "amulet"
+      ]
+    },
+    {
+      "id": "of_artery",
+      "type": "suffix",
+      "name": "동맥의",
+      "stat": "arterialDamagePct",
+      "min": 30,
+      "max": 60,
+      "slots": [
+        "weapon",
+        "ring"
+      ]
+    },
+    {
+      "id": "of_miasma",
+      "type": "suffix",
+      "name": "독연의",
+      "stat": "toxicBlastDamagePct",
+      "min": 30,
+      "max": 60,
+      "slots": [
+        "amulet",
+        "ring"
+      ]
+    },
+    {
+      "id": "executioner",
+      "type": "prefix",
+      "name": "처형인의",
+      "stat": "execCritDamagePct",
+      "min": 25,
+      "max": 50,
+      "slots": [
+        "weapon",
+        "gloves"
       ]
     }
   ],

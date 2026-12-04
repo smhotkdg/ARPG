@@ -4,7 +4,9 @@ import { dist, screenToTile, tileToScreen, type Vec } from '../core/iso';
 import { findPath, lineWalkable } from '../core/pathfinding';
 import { getSkill } from '../core/data';
 import { skillUsable, weaponTag } from '../core/weapons';
-import { playSfx } from '../audio/sfx';
+import { playSfx, skillSound, weaponSounds } from '../audio/sfx';
+import FX from '../data/fx.json';
+import { weaponTypeOf } from '../core/weapons';
 import type { Monster, Player, PlayerAction } from './actors';
 import type { World } from './World';
 import { run } from './RunState';
@@ -387,12 +389,17 @@ export class PlayerController {
       this.announce(act.skillId);
       p.attackCd = 1 / aps;
     }
-    p.swing = { t: 0, total, impactAt: total * 0.45, impacted: false, action: act };
+    // v0.15.0 무기별 타이밍: 망치는 예비동작이 길고, 창은 빠르고 짧게 (fx.json weaponTiming)
+    const anim = this.w.rig?.attackAnim ?? 'slash';
+    const timing = (FX as unknown as { weaponTiming?: Record<string, { impactAt: number }> }).weaponTiming?.[anim];
+    p.swing = { t: 0, total, impactAt: total * (act.kind === 'basic' ? timing?.impactAt ?? 0.45 : 0.45), impacted: false, action: act };
     this.swingCount++;
     const fdir = act.kind === 'basic' ? act.dir : act.target ? normDir(p, act.target) : null;
     if (fdir) p.view.setFacing(tileToScreen(fdir.x, fdir.y).x);
     p.view.windup(total * 450);
-    playSfx('swing');
+    // 휘두름 소리는 예비동작이 끝날 즈음 (총은 발사 순간에 SkillRunner가 낸다)
+    const ws = weaponSounds(weaponTypeOf(run.equipment.weapon), run.equipment.weapon?.baseId);
+    if (weaponTypeOf(run.equipment.weapon) !== 'firearm' || act.kind !== 'basic') playSfx(act.kind === 'basic' ? ws.swing : 'swing', { delay: Math.max(0, p.swing.impactAt - 0.08) });
   }
 
   /** 스킬 사용 알림: 머리 위 외침 + HUD 슬롯 반짝임 */
@@ -401,7 +408,7 @@ export class PlayerController {
     this.w.fx.callout(p.x, p.y, p.view.height, `${def.name}!`, def.color ?? '#ffffff');
     this.w.emit('skillCast', id);
     this.castCount++;
-    playSfx('skill');
+    playSfx(skillSound(id, def.tag));
   }
 
   rageBonus() {

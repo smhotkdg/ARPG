@@ -7,8 +7,9 @@ import { clear, el, toUi, uiRoot } from './dom';
 import { profile } from '../game/profile';
 import { tooltip, itemTooltipHtml } from './Tooltip';
 import { uiStack } from './UiStack';
+import { REACTION_DEFS } from '../core/combat';
 
-type Tab = 'runewords' | 'resonance' | 'runes';
+type Tab = 'runewords' | 'resonance' | 'runes' | 'reactions';
 
 export class CodexPanel {
   readonly root: HTMLDivElement;
@@ -39,14 +40,31 @@ export class CodexPanel {
     this.renderProgress();
     const tabs = el('div', 'town-tabs codex-tabs', this.body);
     const rwFound = RUNEWORDS.filter((rw) => profile.codex.includes(rw.id)).length;
-    for (const [id, label] of [['runewords', `고대 주문 ${rwFound}/${RUNEWORDS.length}`], ['resonance', `주문 공명 ${profile.resonances.length}/${RESONANCES.length}`], ['runes', '석판 사전']] as [Tab, string][]) {
+    for (const [id, label] of [['runewords', `고대 주문 ${rwFound}/${RUNEWORDS.length}`], ['resonance', `주문 공명 ${profile.resonances.length}/${RESONANCES.length}`], ['runes', '석판 사전'], ['reactions', `상태 반응 ${profile.reactions.length}/${REACTION_DEFS.length}`]] as [Tab, string][]) {
       const t = el('div', `town-tab ${this.tab === id ? 'on' : ''}`, tabs, label);
       t.onclick = () => { this.tab = id; this.render(); };
     }
     const page = el('div', 'codex-page', this.body);
     if (this.tab === 'runewords') this.renderRunewords(page);
     else if (this.tab === 'resonance') this.renderResonance(page);
+    else if (this.tab === 'reactions') this.renderReactions(page);
     else this.renderRunes(page);
+  }
+
+  /** v0.15.0 상태 반응: 처음 일으킨 반응이 기록된다 (조합은 발견 전에도 힌트로 보임) */
+  private renderReactions(page: HTMLElement) {
+    el('div', 'hint codex-note', page, '상태끼리 섞으면 반응이 일어납니다. 처음 일으킨 반응은 여기 기록됩니다. 장비·패시브로 반응을 강화할 수 있습니다.');
+    const grid = el('div', 'codex-grid', page);
+    const NEED: Record<string, string> = { frozen: '빙결', bleed: '출혈', burn: '화염', poison: '독', 'stun|staggered': '기절·무력화', knockdown: '넘어짐' };
+    const HIT: Record<string, string> = { strong: '강한 타격', crit: '치명타', execute: '처형 계열', trap: '함정' };
+    for (const r of REACTION_DEFS) {
+      const known = profile.reactions.includes(r.id);
+      const card = el('div', `codex-card reaction ${known ? 'known' : ''}`, grid);
+      el('div', 'cc-name', card, known ? `<span style="color:${r.color}">${r.name}</span>` : '???');
+      el('div', 'cc-dots', card, known ? '<span class="cc-found">✦ 발견</span>' : '아직 일으키지 않음');
+      const combo = [...r.need.map((n) => NEED[n] ?? n), ...r.hit.map((h) => HIT[h] ?? h)].join(' + ');
+      el('div', 'cc-lines', card, `<div class="cc-line"><span>조합</span><b>${combo}</b></div><div class="cc-line ${known ? '' : 'locked'}"><span>효과</span><b>${known ? r.description : '🔒 ???'}</b></div>`);
+    }
   }
 
   /** 상단: 등록 수 진행 바 + 다음 보상 */

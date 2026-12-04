@@ -1,5 +1,5 @@
 {
-  "_comment": "스킬 (v0.8.0 원정대 이름, 효과 그대로). kind: main(주력, 좌클릭 — 무기가 정함) / active(Q E R F) / passive. tag: melee(근접 무기) / ranged(총기) / common. damage는 무기 피해 배율(%). 강화는 skillCards.json. v0.12.0: kind 'proc' = 발동 전용 스킬(3지선다에 안 나옴, 장비 발동 옵션으로만).",
+  "_comment": "스킬 (v0.8.0 원정대 이름, 효과 그대로). kind: main(주력, 좌클릭 — 무기가 정함) / active(Q E R F) / passive. tag: melee(근접 무기) / ranged(총기) / common. damage는 무기 피해 배율(%). 강화는 skillCards.json. v0.12.0: kind 'proc' = 발동 전용 스킬(3지선다에 안 나옴, 장비 발동 옵션으로만). v0.15.0: stagger = 무력화 게이지 축적 배율 %(기본 100, 무거운 공격일수록 큼). 액티브는 기력 소모형(주력 적중으로 모은 기력을 씀), 강력한 스킬만 대기시간 유지.",
   "skills": [
     {
       "id": "gs_whirl",
@@ -14,6 +14,7 @@
         "atkSpeed": 0.9,
         "knockback": 0.5
       },
+      "stagger": 90,
       "description": "몸을 한 바퀴 돌려 주변 {radius}타일의 모든 적에게 {damage}% 피해.",
       "fx": "spin",
       "color": "#cfe0ff"
@@ -29,9 +30,10 @@
         "damage": 95,
         "radius": 1.8,
         "angle": 75,
-        "atkSpeed": 1.0,
+        "atkSpeed": 1,
         "knockback": 0.5
       },
+      "stagger": 110,
       "description": "전방 {angle}° 부채꼴 {radius}타일을 크게 갈라 {damage}% 피해.",
       "fx": "slash",
       "color": "#ffffff"
@@ -52,6 +54,7 @@
         "atkSpeed": 0.85,
         "knockback": 1.2
       },
+      "stagger": 120,
       "description": "전방을 {hits}번 연달아 휩쓸어 각 {damage}% 피해, 마지막 타격은 크게 밀쳐낸다.",
       "fx": "slash",
       "color": "#f0e0c0"
@@ -70,6 +73,7 @@
         "atkSpeed": 0.85,
         "knockback": 0.7
       },
+      "stagger": 180,
       "description": "앞을 내려찍어 반경 {radius}타일에 {damage}% 충격 피해.",
       "fx": "smash",
       "color": "#ffb040"
@@ -88,6 +92,7 @@
         "atkSpeed": 0.8,
         "knockback": 0.3
       },
+      "stagger": 160,
       "description": "전방 {length}타일 직선으로 짧은 균열을 내 {damage}% 피해.",
       "fx": "crack",
       "color": "#ffa050"
@@ -106,6 +111,7 @@
         "atkSpeed": 0.85,
         "knockback": 0.9
       },
+      "stagger": 150,
       "description": "전방 {angle}° 원뿔 {radius}타일로 충격파를 보내 {damage}% 피해.",
       "fx": "wave",
       "color": "#e0c080"
@@ -121,9 +127,10 @@
         "damage": 105,
         "length": 2.7,
         "width": 0.55,
-        "atkSpeed": 1.0,
+        "atkSpeed": 1,
         "knockback": 0.35
       },
+      "stagger": 90,
       "description": "전방 {length}타일을 꿰뚫어 경로의 모든 적에게 {damage}% 피해.",
       "fx": "thrust",
       "color": "#e8f0ff"
@@ -144,6 +151,7 @@
         "atkSpeed": 0.95,
         "knockback": 0.15
       },
+      "stagger": 60,
       "description": "빠르게 {hits}번 찔러 각 {damage}% 피해.",
       "fx": "thrust",
       "color": "#d0e0ff"
@@ -160,8 +168,9 @@
         "radius": 2.2,
         "angle": 100,
         "atkSpeed": 0.9,
-        "knockback": 1.0
+        "knockback": 1
       },
+      "stagger": 110,
       "description": "창대를 크게 휘둘러 {angle}° 반원 {radius}타일에 {damage}% 피해, 밀쳐낸다.",
       "fx": "slash",
       "color": "#e0e8ff"
@@ -179,6 +188,7 @@
         "atkSpeed": 0.95,
         "knockback": 0.9
       },
+      "stagger": 140,
       "description": "적 하나를 강하게 내려쳐 {damage}% 피해.",
       "fx": "smash",
       "color": "#ffb040"
@@ -194,10 +204,11 @@
         "damage": 85,
         "radius": 1.4,
         "angle": 55,
-        "atkSpeed": 1.0,
+        "atkSpeed": 1,
         "knockback": 1.6,
         "stun": 0.45
       },
+      "stagger": 200,
       "description": "보조구로 밀쳐 {damage}% 피해, 크게 밀어내고 {stun}초 경직.",
       "fx": "shield",
       "color": "#9fc8ff"
@@ -218,6 +229,7 @@
         "bleed": 40,
         "duration": 3
       },
+      "stagger": 70,
       "description": "베어 {damage}% 피해 후 {duration}초간 초당 무기 피해 {bleed}%의 출혈.",
       "fx": "rend",
       "color": "#ff5050"
@@ -239,6 +251,7 @@
         "atkSpeed": 1.3,
         "knockback": 0.2
       },
+      "stagger": 50,
       "description": "빠르게 총탄을 쏘아 {damage}% 피해.",
       "fx": "arrow",
       "color": "#f0e8c8"
@@ -257,9 +270,10 @@
         "count": 1,
         "spread": 0,
         "pierce": 3,
-        "atkSpeed": 1.0,
+        "atkSpeed": 1,
         "knockback": 0.3
       },
+      "stagger": 70,
       "description": "적 {pierce}명을 꿰뚫는 총탄로 각 {damage}% 피해.",
       "fx": "arrow",
       "color": "#e8f0ff"
@@ -281,6 +295,7 @@
         "atkSpeed": 0.95,
         "knockback": 0.35
       },
+      "stagger": 60,
       "description": "{spread}° 부채꼴로 총탄 {count}발, 각 {damage}% 피해.",
       "fx": "arrow",
       "color": "#f8e0b0"
@@ -296,9 +311,10 @@
         "damage": 100,
         "radius": 1.1,
         "angle": 60,
-        "atkSpeed": 1.0,
+        "atkSpeed": 1,
         "knockback": 0.3
       },
+      "stagger": 80,
       "description": "무기가 없다. 주먹으로 {damage}% 피해.",
       "fx": "slash",
       "color": "#ffffff",
@@ -311,13 +327,14 @@
       "tag": "melee",
       "icon": "leap",
       "target": "point",
-      "mana": 12,
-      "cooldown": 4,
+      "mana": 18,
+      "cooldown": 1.5,
       "params": {
         "damage": 150,
         "radius": 1.8,
         "range": 6
       },
+      "stagger": 200,
       "description": "최대 {range}타일 도약, 착지 지점 {radius}타일에 {damage}% 피해.",
       "color": "#f0d890"
     },
@@ -328,13 +345,14 @@
       "tag": "melee",
       "icon": "charge",
       "target": "point",
-      "mana": 10,
-      "cooldown": 5,
+      "mana": 15,
+      "cooldown": 1.5,
       "params": {
         "damage": 110,
         "distance": 5,
         "knockback": 2.2
       },
+      "stagger": 220,
       "description": "{distance}타일 돌진하며 경로의 적에게 {damage}% 피해를 주고 크게 밀쳐낸다.",
       "color": "#9fc8ff"
     },
@@ -345,13 +363,14 @@
       "tag": "melee",
       "icon": "hook",
       "target": "point",
-      "mana": 8,
-      "cooldown": 5,
+      "mana": 14,
+      "cooldown": 2,
       "params": {
         "damage": 90,
         "range": 6.5,
         "chains": 1
       },
+      "stagger": 120,
       "description": "사슬을 던져 처음 맞은 적 {chains}명에게 {damage}% 피해를 주고 내 앞으로 끌어온다.",
       "color": "#c0c8d0"
     },
@@ -362,13 +381,14 @@
       "tag": "melee",
       "icon": "tremor",
       "target": "self",
-      "mana": 12,
-      "cooldown": 7,
+      "mana": 22,
+      "cooldown": 6,
       "params": {
         "damage": 80,
         "radius": 2.6,
         "stun": 1.2
       },
+      "stagger": 250,
       "description": "주변 {radius}타일에 {damage}% 피해를 주고 {stun}초 기절.",
       "color": "#d8b070"
     },
@@ -379,8 +399,8 @@
       "tag": "melee",
       "icon": "execute",
       "target": "single",
-      "mana": 8,
-      "cooldown": 3,
+      "mana": 12,
+      "cooldown": 0.8,
       "params": {
         "damage": 140,
         "range": 1.7,
@@ -388,6 +408,7 @@
         "bonus": 250,
         "manaRefund": 10
       },
+      "stagger": 150,
       "description": "{damage}% 피해. 체력 {threshold}% 이하 적에게는 {bonus}% 추가 피해, 처치 시 기력 {manaRefund} 회복.",
       "color": "#ff4040"
     },
@@ -398,12 +419,13 @@
       "tag": "melee",
       "icon": "counter",
       "target": "self",
-      "mana": 6,
-      "cooldown": 6,
+      "mana": 14,
+      "cooldown": 3,
       "params": {
         "duration": 0.6,
         "damage": 200
       },
+      "stagger": 250,
       "description": "{duration}초간 막기 자세. 막아내면 반격해 {damage}% 피해, 총탄은 튕겨낸다.",
       "color": "#a0d0ff"
     },
@@ -414,13 +436,14 @@
       "tag": "melee",
       "icon": "rush",
       "target": "point",
-      "mana": 12,
-      "cooldown": 6,
+      "mana": 20,
+      "cooldown": 2,
       "params": {
         "damage": 70,
         "dashes": 3,
         "distance": 2.2
       },
+      "stagger": 120,
       "description": "짧은 돌격 {dashes}회, 경로의 적에게 각 {damage}% 피해.",
       "color": "#ffd080"
     },
@@ -431,13 +454,14 @@
       "tag": "melee",
       "icon": "quake",
       "target": "point",
-      "mana": 18,
-      "cooldown": 7,
+      "mana": 30,
+      "cooldown": 6,
       "params": {
         "damage": 260,
         "length": 9,
         "width": 1.4
       },
+      "stagger": 200,
       "description": "전방 {length}타일 직선으로 땅을 크게 갈라 {damage}% 피해.",
       "color": "#ff9040"
     },
@@ -448,14 +472,15 @@
       "tag": "ranged",
       "icon": "rain",
       "target": "point",
-      "mana": 14,
-      "cooldown": 6,
+      "mana": 25,
+      "cooldown": 5,
       "params": {
         "damage": 55,
         "radius": 2.2,
         "waves": 5,
         "range": 9
       },
+      "stagger": 60,
       "description": "지점 반경 {radius}타일에 일제 사격 {waves}파, 파마다 {damage}% 피해.",
       "color": "#e0e8ff"
     },
@@ -466,13 +491,14 @@
       "tag": "ranged",
       "icon": "barrage",
       "target": "point",
-      "mana": 12,
-      "cooldown": 6,
+      "mana": 20,
+      "cooldown": 3,
       "params": {
         "damage": 42,
         "arrows": 10,
         "duration": 1.2
       },
+      "stagger": 50,
       "description": "{duration}초 동안 커서 방향으로 총탄 {arrows}발을 퍼붓는다. 각 {damage}% 피해.",
       "color": "#f0e0c0"
     },
@@ -483,13 +509,14 @@
       "tag": "ranged",
       "icon": "boom",
       "target": "point",
-      "mana": 10,
-      "cooldown": 3,
+      "mana": 16,
+      "cooldown": 1,
       "params": {
         "damage": 120,
         "radius": 1.8,
         "speed": 15
       },
+      "stagger": 150,
       "description": "맞으면 폭발해 반경 {radius}타일에 {damage}% 화염 피해.",
       "color": "#ff9040"
     },
@@ -500,15 +527,16 @@
       "tag": "ranged",
       "icon": "trap",
       "target": "point",
-      "mana": 10,
-      "cooldown": 8,
+      "mana": 15,
+      "cooldown": 4,
       "params": {
         "damage": 150,
         "radius": 1.6,
-        "root": 2.0,
+        "root": 2,
         "range": 7,
         "traps": 1
       },
+      "stagger": 120,
       "description": "지점에 덫 {traps}개. 적이 밟으면 {damage}% 피해 + {root}초 속박.",
       "color": "#c0a060"
     },
@@ -519,13 +547,14 @@
       "tag": "ranged",
       "icon": "disengage",
       "target": "point",
-      "mana": 8,
-      "cooldown": 5,
+      "mana": 12,
+      "cooldown": 2.5,
       "params": {
         "damage": 70,
         "distance": 3.5,
         "arrows": 3
       },
+      "stagger": 60,
       "description": "뒤로 {distance}타일 구르며 총탄 {arrows}발 발사, 각 {damage}% 피해.",
       "color": "#a0e0b0"
     },
@@ -536,13 +565,14 @@
       "tag": "ranged",
       "icon": "mark",
       "target": "single",
-      "mana": 6,
-      "cooldown": 8,
+      "mana": 10,
+      "cooldown": 4,
       "params": {
         "vuln": 30,
         "duration": 6,
         "range": 10
       },
+      "stagger": 0,
       "description": "대상에 {duration}초 표식: 받는 피해 +{vuln}%.",
       "color": "#ff70d0"
     },
@@ -553,12 +583,13 @@
       "tag": "common",
       "icon": "cry",
       "target": "self",
-      "mana": 10,
+      "mana": 25,
       "cooldown": 14,
       "params": {
         "damagePct": 30,
         "duration": 8
       },
+      "stagger": 0,
       "description": "{duration}초 동안 공격력 +{damagePct}%.",
       "color": "#ffc040"
     },
@@ -569,12 +600,13 @@
       "tag": "common",
       "icon": "taunt",
       "target": "self",
-      "mana": 8,
-      "cooldown": 9,
+      "mana": 12,
+      "cooldown": 8,
       "params": {
         "radius": 5,
         "duration": 3
       },
+      "stagger": 0,
       "description": "주변 {radius}타일의 적이 {duration}초간 나에게 다가온다 (사수도 총을 내리고 달려든다).",
       "color": "#ff7040"
     },
@@ -585,7 +617,7 @@
       "tag": "common",
       "icon": "banner",
       "target": "self",
-      "mana": 14,
+      "mana": 25,
       "cooldown": 16,
       "params": {
         "radius": 3,
@@ -593,6 +625,7 @@
         "attackSpeedPct": 20,
         "hpRegen": 3
       },
+      "stagger": 0,
       "description": "원정대 깃발을 꽂아 {duration}초간 반경 {radius}타일 안에서 공격 속도 +{attackSpeedPct}%, 체력 재생 +{hpRegen}/s.",
       "color": "#ffd040"
     },
@@ -603,14 +636,15 @@
       "tag": "common",
       "icon": "axe",
       "target": "point",
-      "mana": 6,
-      "cooldown": 2.5,
+      "mana": 12,
+      "cooldown": 0.8,
       "params": {
         "damage": 120,
         "speed": 13,
         "range": 8,
         "pierce": 99
       },
+      "stagger": 120,
       "description": "꿰뚫는 손도끼를 던져 경로의 모든 적에게 {damage}% 피해.",
       "color": "#d0d8e0"
     },

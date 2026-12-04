@@ -7,7 +7,9 @@ import { getMod, skillMods, skillParams } from '../core/skills';
 import { mainSkillOf } from '../core/weapons';
 import { rng } from '../core/rng';
 import type { SkillDef } from '../core/types';
-import { playSfx } from '../audio/sfx';
+import { playSfx, weaponSounds } from '../audio/sfx';
+import { weaponTypeOf } from '../core/weapons';
+import COMBAT from '../data/combat.json';
 import type { Monster, PlayerProjectile, Projectile } from './actors';
 import type { HitOptions, World } from './World';
 import type { PlayerController } from './PlayerController';
@@ -92,13 +94,15 @@ export class SkillRunner {
         const k = Math.max(0, d - 1.0) * (q.pull ?? 0.6) * 9;
         m.knockVx = (dx / d) * k; m.knockVy = (dy / d) * k; m.knockT = 0.14;
       } else if (mod === 'bleed') w.applyBleed(m, w.rollPlayerDamage((q.bleed ?? 30) / 100), q.duration ?? 3);
-      else if (mod === 'burn') m.bleeds.push({ dps: w.rollPlayerDamage((q.burn ?? 30) / 100), until: w.time + (q.duration ?? 3), color: '#ff9040' });
+      else if (mod === 'burn') { m.bleeds.push({ dps: w.rollPlayerDamage((q.burn ?? 30) / 100), until: w.time + (q.duration ?? 3), color: '#ff9040' }); w.applyBurn(m, q.duration ?? 3); }
+      else if (mod === 'poison') { m.bleeds.push({ dps: w.rollPlayerDamage((q.poison ?? 25) / 100), until: w.time + (q.duration ?? 4), color: '#b8e060' }); w.applyPoison(m, q.duration ?? 4); }
       else if (mod === 'stun') { this.stun(m, q.stun ?? 0.5); if (q.knockup) this.knockup(m); }
       else if (mod === 'slow') m.slowUntil = Math.max(m.slowUntil, w.time + (q.duration ?? 2));
       else if (mod === 'vuln') this.vuln(m, q.vuln ?? 15, q.duration ?? 3);
     }
   }
   stun(m: Monster, t: number) {
+    this.w.staggerFromStun(m, t);   // v0.15.0 기절 효과는 무력화 게이지도 쌓는다
     const dur = m.isBoss ? t * 0.25 : t;
     if (m.stunUntil < this.w.time + dur) {
       if (m.stunUntil < this.w.time) this.w.fx.floatingText(m.x, m.y, m.view.height + 6, '기절', '#ffe070', 12);
@@ -161,6 +165,7 @@ export class SkillRunner {
     const melee = def.tag !== 'ranged';
     if (w.time > p.comboUntil) p.combo = 0;
     p.combo++;
+    p.swingSeq++;   // v0.15.0 기력 생성은 휘두름 단위로 상한
     p.comboUntil = w.time + MAIN_COMBO.resetAfter;
     const finisher = melee && p.combo % MAIN_COMBO.every === 0;
     const hits = Math.max(1, Math.round(q.hits ?? 1));
@@ -183,6 +188,8 @@ export class SkillRunner {
     if (id === 'sweep' && !last) kb = 0.3;
     const sp = tileToScreen(dir.x, dir.y); const l = Math.hypot(sp.x, sp.y) || 1;
     p.view.attackLunge(sp.x / l, sp.y / l, finisher ? 28 : 18, finisher ? 110 : 80);
+    // v0.15.0 전진 스텝: 근접 타격 때 앞으로 살짝 미끄러짐 (벽 충돌 규칙 그대로)
+    if (k === 0 && def.tag !== 'ranged') w.moveActor(p, dir.x * COMBAT.step.melee * (finisher ? 1.5 : 1), dir.y * COMBAT.step.melee * (finisher ? 1.5 : 1));
     const onHit = (m: Monster) => {
       const killed = this.hit(m, id, pct, { knockback: kb, hitstop: finisher ? 95 : 60, strong: finisher });
       if (killed) return;
@@ -194,7 +201,6 @@ export class SkillRunner {
     let hits = 0;
     switch (def.shape) {
       case 'cone': {
-        if (k === 0) w.moveActor(p, dir.x * (finisher ? 0.22 : 0.1), dir.y * (finisher ? 0.22 : 0.1));
         const half = (q.angle / 2) * DEG;
         for (const m of [...w.monsters]) if (!m.dead && this.inCone(m, p.x, p.y, dir, q.radius, half)) { hits++; onHit(m); }
         this.fxCone(def, p.x + dir.x * q.radius * 0.45, p.y + dir.y * q.radius * 0.45, ang, q.radius, color, finisher, k);
@@ -251,11 +257,16 @@ export class SkillRunner {
           this.arrow(id, this.rotate(dir, a), q, pct * (ms?.damageMul ?? 1) * (wide?.damageMul ?? 1), pierce, (wide?.widthMul ?? 1) * 0.35, color);
         }
         w.fx.slash(p.x + dir.x * 0.5, p.y + dir.y * 0.5, 34, ang, 0xfff0d0, 0.55, 120, 1);
-        playSfx('swing');
+        // v0.15.0 총성 + 반동(살짝 밀림) + 탄피
+        const ws = weaponSounds(weaponTypeOf(run.equipment.weapon), run.equipment.weapon?.baseId);
+        playSfx(ws.swing);
+        w.moveActor(p, -dir.x * COMBAT.step.gunRecoil, -dir.y * COMBAT.step.gunRecoil);
+        p.view.attackLunge(-sp.x / l, -sp.y / l, 6, 60);
+        w.fx.shellCasing(p.x, p.y, ang);
+        if (ws.shell) playSfx(ws.shell, { delay: 0.28 });
         return;
       }
     }
-    if (!hits) playSfx('swing');
   }
 
   /** 총탄 1발 (주력·액티브 공용). 맞으면 불꽃 + 박힘, 끝에서 폭발 변형 */

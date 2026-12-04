@@ -1,0 +1,16 @@
+{
+  "_comment": "v0.15.0 상태 반응. need: 대상이 가진 상태(frozen 빙결·bleed 출혈·burn 화염·poison 독·stun 기절·staggered 무력화·knockdown 넘어짐), hit: 이번 타격 조건(strong 강한 타격·crit 치명타·execute 처형 계열·trap 함정·fire 화염 피해·poison 독 피해). 모든 조건을 만족하면 발동. damagePct: 무기 피해 %, boostStat: 이 반응을 강화하는 스탯(장비·패시브, % 증가). cooldown: 같은 대상 재발동 간격(초).",
+  "executeSkills": ["execute", "bash", "shield_bash"],
+  "reactions": [
+    { "id": "shatter", "name": "파쇄", "need": ["frozen"], "hit": ["strong"], "damagePct": 120, "radius": 1.6, "shardPct": 40, "boostStat": "shatterDamagePct", "color": "#9fe8ff", "sfx": "react_shatter", "cooldown": 0.5,
+      "description": "빙결된 적을 강하게 때리면 얼음이 깨지며 추가 피해, 얼음 파편이 주변에 튄다." },
+    { "id": "arterial", "name": "동맥 절단", "need": ["bleed"], "hit": ["crit"], "burstMul": 1.0, "boostStat": "arterialDamagePct", "color": "#ff3a3a", "sfx": "react_arterial", "cooldown": 1,
+      "description": "출혈 중인 적에게 치명타 — 남은 출혈 피해를 한꺼번에 터뜨린다." },
+    { "id": "toxic_blast", "name": "독연 폭발", "need": ["burn", "poison"], "hit": [], "damagePct": 90, "radius": 1.8, "fieldPct": 30, "fieldTime": 3, "boostStat": "toxicBlastDamagePct", "color": "#b8e060", "sfx": "react_toxic", "cooldown": 2,
+      "description": "불타면서 중독된 적이 터져 작은 폭발과 독 장판을 남긴다." },
+    { "id": "sure_crit", "name": "확정 치명타", "need": ["stun|staggered"], "hit": ["execute"], "boostStat": "execCritDamagePct", "color": "#ffd860", "sfx": "react_exec", "cooldown": 0,
+      "description": "기절·무력화된 적에게 처형 계열 공격은 반드시 치명타." },
+    { "id": "trap_fall", "name": "구르는 함정", "need": ["knockdown"], "hit": ["trap"], "knockdownMul": 2, "boostStat": "", "color": "#e0b070", "sfx": "react_trap", "cooldown": 1,
+      "description": "넘어진 적이 함정에 맞으면 넘어진 시간이 2배." }
+  ]
+}

@@ -57,6 +57,7 @@ export interface Profile {
   junkCart: { offers: JunkOffer[]; arrivedAt: number } | null;   // v0.11.0 고물상 수레
   stats: ProfileStats;
   settings: Settings;
+  reactions: string[];                    // v0.15.0 처음 일으킨 상태 반응 (도감 반응 페이지)
 }
 
 /** 저장 형식 (JSON) */
@@ -71,6 +72,7 @@ interface SavedProfile {
   collector?: CollectorRequest[]; quests?: Quest[]; gallery?: StoredItem[];
   records?: Profile['records']; pity?: Profile['pity']; museum?: Profile['museum'];
   materials?: Partial<Materials>; overflow?: StoredItem[]; junkCart?: Profile['junkCart'];
+  reactions?: string[];
 }
 
 /** v0.9.0 설정: 조작 모드 · 자동 줍기 · 라벨 · 흔들림 · 시전 방식 · 키 설정 · 미니맵 */
@@ -88,8 +90,13 @@ export interface Settings {
   shakeV11?: boolean;             // v0.11.0 흔들림 기본값 '약하게'로 한 번 맞춤
   socketDisplay: 'always' | 'hover';   // v0.13.0 아이템 그림 위 각인 홈 표시
   pixelCrisp: boolean;            // v0.14.0 도트 선명 모드 (플레이어 스프라이트 정수 배율 + 픽셀 반올림)
+  // v0.15.0 소리·전투 표시
+  masterVolume: number; sfxVolume: number; ambientVolume: number; muted: boolean;
+  damageNumbers: 'all' | 'merged' | 'crit' | 'off';
+  lowHpFx: boolean;               // 저체력 붉은 비네트 + 심장 박동
 }
-export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 1, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm', tutorialsSeen: [], zoomFx: true, shakeV11: true, socketDisplay: 'always', pixelCrisp: true });
+export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 1, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm', tutorialsSeen: [], zoomFx: true, shakeV11: true, socketDisplay: 'always', pixelCrisp: true,
+  masterVolume: 0.8, sfxVolume: 0.9, ambientVolume: 0.55, muted: false, damageNumbers: 'merged', lowHpFx: true });
 
 export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null, amulet: null, ring1: null, ring2: null, belt: null, boots: null });
 
@@ -104,6 +111,7 @@ export function defaultProfile(): Profile {
     records: { bestExtractValue: 0, bestDepthRecorded: 0, jackpots: [] }, pity: {}, museum: { fame: 0, donations: [] }, materials: { scrap: 0, parts: 0, essence: 0 }, overflow: [], junkCart: null,
     stats: { runs: 0, bossKills: 0, deaths: 0, maxDepth: 0, extracts: 0 },
     settings: defaultSettings(),
+    reactions: [],
   };
 }
 
@@ -120,7 +128,7 @@ export function toSaved(p: Profile): SavedProfile {
     crystals: p.crystals, facilities: p.facilities,
     vendor: { stock: p.vendor.stock.map((e) => ({ item: serializeItem(e.item), price: e.price })), soldGold: p.vendor.soldGold },
     collector: p.collector, quests: p.quests, gallery: p.gallery.map(serializeItem), records: p.records, pity: p.pity, museum: p.museum,
-    materials: p.materials, overflow: p.overflow.map(serializeItem), junkCart: p.junkCart,
+    materials: p.materials, overflow: p.overflow.map(serializeItem), junkCart: p.junkCart, reactions: p.reactions,
   };
 }
 
@@ -142,6 +150,7 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
     records: { ...d.records, ...(s.records ?? {}) }, pity: { ...(s.pity ?? {}) },
     museum: { fame: s.museum?.fame ?? 0, donations: [...(s.museum?.donations ?? [])] },
     materials: { ...d.materials, ...(s.materials ?? {}) }, overflow: (s.overflow ?? []).map(deserializeItem), junkCart: s.junkCart ?? null,
+    reactions: [...(s.reactions ?? [])],
   };
   // v0.11.0: 흔들림 단계가 4단계(끔/약하게/보통/강하게)로 바뀌며 기존 프로필도 한 번 '약하게'로 맞춘다
   if (!s.settings?.shakeV11) { p.settings.shake = 1; p.settings.shakeV11 = true; }

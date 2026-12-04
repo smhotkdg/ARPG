@@ -64,7 +64,7 @@ export class ProcSystem {
       case 'proc_sandstorm': case 'proc_venom': {
         const c = id === 'proc_venom' ? at : { x: p.x, y: p.y };
         w.fx.ring(c.x, c.y, q.radius, color, 400, true);
-        w.addField({ pts: [c], r: q.radius, dpsMul: (q.damage / 100) * 2, until: w.time + q.duration, tick: 0.5, color });
+        w.addField({ pts: [c], r: q.radius, dpsMul: (q.damage / 100) * 2, until: w.time + q.duration, tick: 0.5, color, status: id === 'proc_venom' ? 'poison' : undefined });
         for (let s = 0; s < q.duration; s += 0.5) w.schedule(s, () => { for (const m of w.monstersInRadius(c.x, c.y, q.radius)) if (!m.breakable) m.slowUntil = Math.max(m.slowUntil, w.time + 0.6); w.fx.dust(c.x + rng.range(-1, 1), c.y + rng.range(-1, 1), 2, 0.8); });
         return;
       }

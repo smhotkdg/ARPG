@@ -111,6 +111,30 @@ export class ActorView {
   windup(ms: number) {
     this.scene.tweens.add({ targets: this.body, scaleY: this.body.scaleY * 0.88, duration: ms * 0.8, yoyo: true, ease: 'Sine.easeInOut' });
   }
+  /** v0.15.0 정예 무력화 게이지 (체력바 아래 노란 줄). active = 무력화 중 */
+  private stgBg?: Phaser.GameObjects.Rectangle; private stgFill?: Phaser.GameObjects.Rectangle;
+  setStagger(ratio: number, active: boolean) {
+    if (!this.hpBg) return;
+    if (!this.stgBg) {
+      const y = this.hpBg.y + 5;
+      this.stgBg = this.scene.add.rectangle(0, y, 40, 3, 0x000000, 0.7).setOrigin(0.5);
+      this.stgFill = this.scene.add.rectangle(-19, y, 38, 2, 0xffd030).setOrigin(0, 0.5);
+      this.root.add([this.stgBg, this.stgFill]);
+    }
+    const show = ratio > 0.01 || active;
+    this.stgBg.setVisible(show); this.stgFill!.setVisible(show);
+    this.stgFill!.width = 38 * Math.min(1, ratio);
+    this.stgFill!.fillColor = active ? 0xfff6a0 : 0xffd030;
+    this.stgFill!.setAlpha(active ? 0.6 + 0.4 * Math.sin(this.scene.time.now / 60) : 1);
+  }
+  /** v0.15.0 넘어짐: 옆으로 쓰러졌다가 ms 뒤 일어남 */
+  fallDown(ms: number) {
+    const sx = this.body.scaleX < 0 ? -1 : 1;
+    this.scene.tweens.killTweensOf(this.body);
+    this.body.setScale(Math.abs(this.baseScale) * sx, Math.abs(this.baseScale));
+    this.scene.tweens.add({ targets: this.body, angle: 78 * sx, scaleY: this.baseScale * 0.85, duration: 110, ease: 'Quad.easeIn' });
+    this.scene.tweens.add({ targets: this.body, angle: 0, scaleY: this.baseScale, delay: Math.max(120, ms - 160), duration: 160, ease: 'Back.easeOut' });
+  }
   /** 기본 배율 변경 (도트 선명 모드 전환) */
   setBaseScale(sc: number) {
     this.baseScale = sc; this.body.setScale(this.body.scaleX < 0 ? -sc : sc, sc);

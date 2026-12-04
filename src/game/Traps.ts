@@ -42,7 +42,7 @@ export class TrapSystem {
   private hurt(a: Actor, amount: number, color = '#ffb070') {
     const w = this.w;
     if (a === w.player) w.damagePlayer(amount, 'phys', null);
-    else w.damageMonster(a as never, amount, { color, knockback: 0.4, from: { x: a.x - 0.1, y: a.y - 0.1 } });
+    else w.damageMonster(a as never, amount, { color, knockback: 0.4, from: { x: a.x - 0.1, y: a.y - 0.1 }, trap: true, strong: true });   // v0.15.0 함정 + 넘어짐 반응
   }
   private actors(): Actor[] { return [this.w.player, ...this.w.monsters.filter((m) => !m.dead)]; }
 
@@ -52,7 +52,7 @@ export class TrapSystem {
     for (const b of this.boulders) {
       b.t += dt;
       if (b.state === 'idle' && b.t >= b.next) {
-        b.state = 'warn'; b.t = 0;
+        b.state = 'warn'; b.t = 0; playSfx('trap_warn');
         b.offWarn = w.fx.telegraphLine(b.def.from.x, b.def.from.y, b.def.to.x, b.def.to.y, TRAPS.boulder.radius * 2, 0xff8030);
         playSfx('bossRoar');
       } else if (b.state === 'warn' && b.t >= TRAPS.boulder.warn) {
@@ -79,7 +79,7 @@ export class TrapSystem {
     // ---- 화살 구멍: 0.5초 전 구멍이 빛남 → 화살 발사 ----
     for (const h of this.holes) {
       h.next -= dt;
-      if (!h.warned && h.next <= TRAPS.arrowHole.warn) { h.warned = true; h.glow.setAlpha(1).setScale(2); }
+      if (!h.warned && h.next <= TRAPS.arrowHole.warn) { h.warned = true; playSfx('trap_warn', { vol: 0.6 }); h.glow.setAlpha(1).setScale(2); }
       if (h.next <= 0) {
         h.warned = false; h.glow.setAlpha(0.15).setScale(1.2); h.next = rng.range(...TRAPS.arrowHole.period);
         const s = TRAPS.arrowHole.speed;
@@ -102,7 +102,7 @@ export class TrapSystem {
       pit.t += dt;
       if (pit.state === 'armed') {
         if (this.actors().some((a) => !a.dead && Math.hypot(a.x - pit.def.at.x, a.y - pit.def.at.y) < r)) {
-          pit.state = 'crack'; pit.t = 0;
+          pit.state = 'crack'; pit.t = 0; playSfx('trap_warn', { pitch: 0.7 });
           pit.crack.setTint(0xff8040).setAlpha(0.9);
           this.scene.tweens.add({ targets: pit.crack, scaleX: 0.75, scaleY: 0.75, duration: TRAPS.floor.warn * 1000, ease: 'Quad.easeIn' });
           w.fx.dust(pit.def.at.x, pit.def.at.y, 3, 0.6);
