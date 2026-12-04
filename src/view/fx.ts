@@ -184,7 +184,7 @@ export class Fx {
   /** 잔상 */
   afterimage(view: ActorView, color = 0x80b0ff, ms = 260) {
     const b = view.body;
-    const img = this.scene.add.image(view.root.x + b.x, view.root.y + b.y, b.texture.key).setOrigin(b.originX, b.originY)
+    const img = this.scene.add.image(view.root.x + b.x, view.root.y + b.y, b.texture.key, b.frame.name).setOrigin(b.originX, b.originY)
       .setScale(b.scaleX, b.scaleY).setFlipX(b.flipX).setTintFill(color).setAlpha(0.55).setDepth(view.root.depth - 0.5)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.scene.tweens.add({ targets: img, alpha: 0, duration: ms, onComplete: () => img.destroy() });

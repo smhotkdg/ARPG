@@ -165,6 +165,7 @@ export class GameScene extends Phaser.Scene {
     cam.centerOn(sp.x, sp.y);
     cam.setZoom(VIEW.zoom);
     cam.startFollow(p.view.root, true, 0.14, 0.14);
+    cam.setRoundPixels(profile.settings.pixelCrisp);
     this.look = { x: 0, y: 0 };
     cam.fadeIn(300);
 
@@ -225,6 +226,7 @@ export class GameScene extends Phaser.Scene {
     for (const g of sp.grants) ec[g.card] = Math.max(ec[g.card] ?? 0, 1);
     this.world.player.equipCards = ec;
     this.world.specials = sp;
+    this.world.syncRigEquipment();
     run.potions = Math.min(run.potions, sp.potionSlots);
   }
   /** 구급 상자: 벨트에 빈 칸이 있으면 보관 (없으면 지금처럼 즉시 회복) */
@@ -375,6 +377,8 @@ export class GameScene extends Phaser.Scene {
     this.hud.refreshKeys();
     this.minimap?.setVisible(profile.settings.minimap); this.minimap?.setSize(profile.settings.minimapSize); this.mmT = 0;
     Fx.shakeScale = FXCFG.levels[profile.settings.shake] ?? 1; Fx.zoomEnabled = profile.settings.zoomFx;
+    this.cameras.main.setRoundPixels(profile.settings.pixelCrisp);
+    this.world.player.view.setBaseScale(profile.settings.pixelCrisp ? VIEW.playerSprite.crispScale : VIEW.playerSprite.scale);
   }
   private abandonRun() {
     const p = this.world.player;

@@ -10,6 +10,9 @@ import { ELITE, ELITE_PREFIXES, getDepth, getMonster, SCALING } from '../core/da
 import type { Effect, ElitePrefixDef } from '../core/types';
 import { rng } from '../core/rng';
 import { ActorView } from '../view/ActorView';
+import { PlayerRig, type RigState } from '../view/PlayerRig';
+import { VIEW } from '../config';
+import { profile } from './profile';
 import { Fx } from '../view/fx';
 import { BRK_FOOT, BRK_H, CHAR_FOOT, CHAR_H, ensureBiomeTextures } from '../view/textures';
 import { BREAKABLES, getBreakableType, type BreakableSpawn } from '../core/breakables';
@@ -21,6 +24,7 @@ import { run } from './RunState';
 import { updateMonster } from './MonsterAI';
 import { getResonance } from '../core/resonance';
 import { convertFor, type EquipSpecials } from '../core/itemSkills';
+import { weaponTypeOf } from '../core/weapons';
 
 export interface HitOptions {
   knockback?: number;
@@ -61,6 +65,9 @@ export class World extends Phaser.Events.EventEmitter {
   private walls = new Map<number, Phaser.GameObjects.Image>();
   private fadedWalls: Phaser.GameObjects.Image[] = [];
   private statsDirty = true;
+  /** v0.14.0 플레이어 스프라이트 리그 (몸체·무기·손 덮개·보조구) */
+  rig: PlayerRig | null = null;
+  private rigLast = { x: 0, y: 0, now: -1, moving: 0, face: { x: 1, y: 1 } };
   /** v0.12.0 장착 장비의 발동·변환·변형 부여 (GameScene이 장비가 바뀔 때 갱신) */
   specials: EquipSpecials | null = null;
 
@@ -104,8 +111,14 @@ export class World extends Phaser.Events.EventEmitter {
 
   // ---------------- 생성 ----------------
   spawnPlayer(at: Vec) {
-    const view = new ActorView(this.scene, { texture: 'warrior' });
+    // v0.14.0 도트 스프라이트: 64×64 칸, 발 기준선 y=59. 도트 선명 모드면 정수 배율(화면 2배)
+    const scale = profile.settings.pixelCrisp ? VIEW.playerSprite.crispScale : VIEW.playerSprite.scale;
+    const view = new ActorView(this.scene, { texture: 'player', frame: 'idle_se_0', footY: 59, texH: 64, scale });
     const p = new Player(view);
+    this.rig = new PlayerRig(this.scene, view);
+    this.syncRigEquipment();
+    this.on('playerDamaged', () => { if (!p.swing) this.rig?.play('hit'); });
+    this.on('skillCast', (id: string) => { if (id !== '__dash') this.rig?.play('cast'); });
     p.x = at.x; p.y = at.y; p.radius = 0.28;
     this.player = p;
     this.refreshStats();
@@ -214,6 +227,7 @@ export class World extends Phaser.Events.EventEmitter {
   private syncViews(now: number) {
     const p = this.player;
     p.view.setPosition(p.x, p.y, now);
+    this.syncRig(now);
     // 전투 함성 지속 오라
     const cry = p.buffs.some((b) => b.id === 'battle_cry');
     if (cry && !this.aura) {
@@ -246,6 +260,35 @@ export class World extends Phaser.Events.EventEmitter {
       m.view.setStatusTint(this.time < m.frozenUntil ? 0x8fd8ff : this.time < m.slowUntil ? 0xa8c8ff : null);
     }
     this.fadeWalls();
+  }
+
+  /** 장비가 바뀌면 무기·보조구 레이어 교체 */
+  syncRigEquipment() {
+    const w = run.equipment.weapon;
+    this.rig?.setEquipment(w ? { baseId: w.baseId, weaponType: weaponTypeOf(w) ?? undefined } : null, run.equipment.shield);
+  }
+  /** 플레이어 상태 → 스프라이트 동작 (대기·달리기·공격·구르기·피격·사망·시전) */
+  private syncRig(now: number) {
+    const rig = this.rig; if (!rig) return;
+    const p = this.player; const L = this.rigLast;
+    const dt = L.now < 0 ? 0 : Math.min(0.1, (now - L.now) / 1000) * (this.frozen ? 0 : 1);
+    const mx = p.x - L.x, my = p.y - L.y;
+    const moved = Math.hypot(mx, my);
+    // 이동 판정은 짧게 유지해 프레임 사이 떨림을 막는다
+    if (moved > 0.002) { L.moving = 0.08; const s = tileToScreen(mx, my); L.face = { x: s.x, y: s.y }; }
+    else L.moving = Math.max(0, L.moving - dt);
+    L.x = p.x; L.y = p.y; L.now = now;
+    let attack: RigState['attack'] = null;
+    const sw = p.swing;
+    if (sw) {
+      const act = sw.action;
+      const tgt = act.target && !act.target.dead ? act.target : null;
+      const dir = tgt ? { x: tgt.x - p.x, y: tgt.y - p.y } : act.kind === 'basic' ? act.dir : null;
+      if (dir) { const s = tileToScreen(dir.x, dir.y); L.face = { x: s.x, y: s.y }; }
+      attack = { anim: rig.attackAnim, progress: Math.min(1, sw.t / sw.total) };
+    }
+    if (p.motion) { const s = tileToScreen(p.motion.toX - p.motion.fromX, p.motion.toY - p.motion.fromY); if (Math.hypot(s.x, s.y) > 0.01) L.face = { x: s.x, y: s.y }; }
+    rig.update(dt, { dead: p.dead, attack, rolling: !!p.motion && p.motion.arc > 0, moving: L.moving > 0 && !p.motion, face: L.face });
   }
 
   /** 플레이어 앞(화면 아래쪽)에 있는 벽을 반투명 처리 */

@@ -1,0 +1,1677 @@
+{
+  "generated": "2026-12-04T06:06:56.410Z",
+  "files": {
+    "offhand_lantern": {
+      "size": [
+        1107,
+        1421
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 35.5,
+      "warnings": [
+        "반투명 픽셀 35.5% — 알파 이진화(128) 필요"
+      ],
+      "box": [
+        277,
+        54,
+        553,
+        1320
+      ],
+      "pixelScale": 4,
+      "aspect": 0.42,
+      "targetAspect": 0.78
+    },
+    "offhand_shield": {
+      "size": [
+        1262,
+        1246
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 51.1,
+      "warnings": [
+        "반투명 픽셀 51.1% — 알파 이진화(128) 필요"
+      ],
+      "box": [
+        121,
+        104,
+        1019,
+        1033
+      ],
+      "pixelScale": 4,
+      "aspect": 0.99,
+      "targetAspect": 1
+    },
+    "player_cast": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 34.3,
+      "warnings": [
+        "반투명 픽셀 34.3% — 알파 이진화(128) 필요",
+        "캐릭터 크기가 대기 시트와 -9% 다름 (헬멧 폭 기준) — 시트 보정 배율 적용"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 123,
+          "y": 22,
+          "w": 209,
+          "h": 411,
+          "height": 411,
+          "helmetW": 48,
+          "pixelScale": 4,
+          "metalPx": 4
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 552,
+          "y": 22,
+          "w": 223,
+          "h": 411,
+          "height": 411,
+          "helmetW": 48,
+          "pixelScale": 4,
+          "metalPx": 3
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 1022,
+          "y": 17,
+          "w": 197,
+          "h": 416,
+          "height": 416,
+          "helmetW": 42,
+          "pixelScale": 4,
+          "metalPx": 3
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 1446,
+          "y": 22,
+          "w": 217,
+          "h": 411,
+          "height": 411,
+          "helmetW": 48,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 126,
+          "y": 471,
+          "w": 193,
+          "h": 404,
+          "height": 404,
+          "helmetW": 51,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 569,
+          "y": 471,
+          "w": 211,
+          "h": 404,
+          "height": 404,
+          "helmetW": 55,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "x": 1012,
+          "y": 459,
+          "w": 199,
+          "h": 416,
+          "height": 416,
+          "helmetW": 54,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "x": 1456,
+          "y": 471,
+          "w": 196,
+          "h": 404,
+          "height": 404,
+          "helmetW": 50,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "cast",
+        "rows": 2,
+        "cols": 4
+      },
+      "heightRange": [
+        404,
+        416
+      ],
+      "frame1Height": 411,
+      "helmetWidthMedian": 50,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 0.998,
+        "byHelmet": 0.909
+      }
+    },
+    "player_concept_4views": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 51.5,
+      "warnings": [
+        "반투명 픽셀 51.5% — 알파 이진화(128) 필요"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 38,
+          "y": 26,
+          "w": 365,
+          "h": 828,
+          "height": 828,
+          "helmetW": 97,
+          "pixelScale": 4,
+          "metalPx": 35
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 486,
+          "y": 27,
+          "w": 360,
+          "h": 827,
+          "height": 827,
+          "helmetW": 135,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 921,
+          "y": 22,
+          "w": 340,
+          "h": 836,
+          "height": 836,
+          "helmetW": 92,
+          "pixelScale": 4,
+          "metalPx": 7
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 1373,
+          "y": 27,
+          "w": 324,
+          "h": 831,
+          "height": 831,
+          "helmetW": 92,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "concept",
+        "rows": 1,
+        "cols": 4,
+        "kind": "concept"
+      },
+      "heightRange": [
+        827,
+        836
+      ],
+      "frame1Height": 828,
+      "helmetWidthMedian": 97,
+      "pixelScale": 4
+    },
+    "player_death": {
+      "size": [
+        2172,
+        724
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 38.7,
+      "warnings": [
+        "반투명 픽셀 38.7% — 알파 이진화(128) 필요",
+        "캐릭터 크기가 대기 시트와 -36% 다름 (헬멧 폭 기준) — 시트 보정 배율 적용"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 85,
+          "y": 19,
+          "w": 188,
+          "h": 329,
+          "height": 329,
+          "helmetW": 22,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 419,
+          "y": 40,
+          "w": 200,
+          "h": 308,
+          "height": 308,
+          "helmetW": 76,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 718,
+          "y": 79,
+          "w": 271,
+          "h": 262,
+          "height": 262,
+          "helmetW": 42,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 1061,
+          "y": 155,
+          "w": 349,
+          "h": 182,
+          "height": 182,
+          "helmetW": 35,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 4,
+          "x": 1443,
+          "y": 204,
+          "w": 345,
+          "h": 139,
+          "height": 139,
+          "helmetW": 0,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 5,
+          "x": 1814,
+          "y": 204,
+          "w": 344,
+          "h": 140,
+          "height": 140,
+          "helmetW": 0,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 88,
+          "y": 382,
+          "w": 190,
+          "h": 330,
+          "height": 330,
+          "helmetW": 33,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 420,
+          "y": 418,
+          "w": 182,
+          "h": 285,
+          "height": 285,
+          "helmetW": 35,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "x": 712,
+          "y": 437,
+          "w": 273,
+          "h": 251,
+          "height": 251,
+          "helmetW": 32,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "x": 1061,
+          "y": 514,
+          "w": 338,
+          "h": 170,
+          "height": 170,
+          "helmetW": 30,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 4,
+          "x": 1436,
+          "y": 560,
+          "w": 358,
+          "h": 125,
+          "height": 125,
+          "helmetW": 0,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 5,
+          "x": 1814,
+          "y": 564,
+          "w": 350,
+          "h": 125,
+          "height": 125,
+          "helmetW": 0,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "death",
+        "rows": 2,
+        "cols": 6
+      },
+      "heightRange": [
+        125,
+        330
+      ],
+      "frame1Height": 329,
+      "helmetWidthMedian": 35,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 0.799,
+        "byHelmet": 0.636
+      }
+    },
+    "player_heavy": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 33.7,
+      "warnings": [
+        "반투명 픽셀 33.7% — 알파 이진화(128) 필요"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 95,
+          "y": 13,
+          "w": 209,
+          "h": 416,
+          "height": 416,
+          "helmetW": 39,
+          "pixelScale": 4,
+          "metalPx": 6
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 430,
+          "y": 39,
+          "w": 214,
+          "h": 390,
+          "height": 390,
+          "helmetW": 39,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 766,
+          "y": 95,
+          "w": 214,
+          "h": 334,
+          "height": 334,
+          "helmetW": 62,
+          "pixelScale": 4,
+          "metalPx": 5
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 1102,
+          "y": 159,
+          "w": 222,
+          "h": 270,
+          "height": 270,
+          "helmetW": 51,
+          "pixelScale": 4,
+          "metalPx": 2
+        },
+        {
+          "row": 0,
+          "col": 4,
+          "x": 1471,
+          "y": 71,
+          "w": 199,
+          "h": 358,
+          "height": 358,
+          "helmetW": 55,
+          "pixelScale": 4,
+          "metalPx": 5
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 89,
+          "y": 455,
+          "w": 207,
+          "h": 419,
+          "height": 419,
+          "helmetW": 45,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 420,
+          "y": 476,
+          "w": 217,
+          "h": 398,
+          "height": 398,
+          "helmetW": 61,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "x": 754,
+          "y": 538,
+          "w": 221,
+          "h": 336,
+          "height": 336,
+          "helmetW": 69,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "x": 1097,
+          "y": 600,
+          "w": 216,
+          "h": 274,
+          "height": 274,
+          "helmetW": 45,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 4,
+          "x": 1461,
+          "y": 512,
+          "w": 199,
+          "h": 362,
+          "height": 362,
+          "helmetW": 65,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "heavy",
+        "rows": 2,
+        "cols": 5
+      },
+      "heightRange": [
+        270,
+        419
+      ],
+      "frame1Height": 416,
+      "helmetWidthMedian": 55,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 1.01,
+        "byHelmet": 1
+      }
+    },
+    "player_hit": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 17.7,
+      "warnings": [
+        "반투명 픽셀 17.7% — 알파 이진화(128) 필요",
+        "캐릭터 크기가 대기 시트와 11% 다름 (헬멧 폭 기준) — 시트 보정 배율 적용"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 506,
+          "y": 13,
+          "w": 242,
+          "h": 413,
+          "height": 413,
+          "helmetW": 19,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 1042,
+          "y": 19,
+          "w": 213,
+          "h": 407,
+          "height": 407,
+          "helmetW": 61,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 500,
+          "y": 468,
+          "w": 248,
+          "h": 402,
+          "height": 402,
+          "helmetW": 35,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 1042,
+          "y": 460,
+          "w": 213,
+          "h": 410,
+          "height": 410,
+          "helmetW": 76,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "hit",
+        "rows": 2,
+        "cols": 2
+      },
+      "heightRange": [
+        402,
+        413
+      ],
+      "frame1Height": 413,
+      "helmetWidthMedian": 61,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 1.002,
+        "byHelmet": 1.109
+      }
+    },
+    "player_idle": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 31.7,
+      "warnings": [
+        "반투명 픽셀 31.7% — 알파 이진화(128) 필요"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 145,
+          "y": 16,
+          "w": 198,
+          "h": 412,
+          "height": 412,
+          "helmetW": 52,
+          "pixelScale": 4,
+          "metalPx": 7
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 570,
+          "y": 10,
+          "w": 201,
+          "h": 418,
+          "height": 418,
+          "helmetW": 52,
+          "pixelScale": 4,
+          "metalPx": 8
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 1008,
+          "y": 6,
+          "w": 205,
+          "h": 422,
+          "height": 422,
+          "helmetW": 53,
+          "pixelScale": 4,
+          "metalPx": 3
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 1433,
+          "y": 15,
+          "w": 202,
+          "h": 413,
+          "height": 413,
+          "helmetW": 55,
+          "pixelScale": 4,
+          "metalPx": 6
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 158,
+          "y": 464,
+          "w": 185,
+          "h": 414,
+          "height": 414,
+          "helmetW": 52,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 582,
+          "y": 456,
+          "w": 186,
+          "h": 419,
+          "height": 419,
+          "helmetW": 60,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "x": 1023,
+          "y": 450,
+          "w": 185,
+          "h": 425,
+          "height": 425,
+          "helmetW": 56,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "x": 1446,
+          "y": 464,
+          "w": 186,
+          "h": 411,
+          "height": 411,
+          "helmetW": 64,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "idle",
+        "rows": 2,
+        "cols": 4
+      },
+      "heightRange": [
+        411,
+        425
+      ],
+      "frame1Height": 412,
+      "helmetWidthMedian": 55,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 1,
+        "byHelmet": 1
+      }
+    },
+    "player_reference_se_ne": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 24.5,
+      "warnings": [
+        "반투명 픽셀 24.5% — 알파 이진화(128) 필요",
+        "캐릭터 크기가 대기 시트와 82% 다름 (헬멧 폭 기준) — 시트 보정 배율 적용"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 313,
+          "y": 28,
+          "w": 353,
+          "h": 835,
+          "height": 835,
+          "helmetW": 94,
+          "pixelScale": 4,
+          "metalPx": 3
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 1109,
+          "y": 37,
+          "w": 340,
+          "h": 820,
+          "height": 820,
+          "helmetW": 100,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "reference",
+        "rows": 1,
+        "cols": 2,
+        "kind": "reference"
+      },
+      "heightRange": [
+        820,
+        835
+      ],
+      "frame1Height": 835,
+      "helmetWidthMedian": 100,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 2.027,
+        "byHelmet": 1.818
+      }
+    },
+    "player_roll": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 36.8,
+      "warnings": [
+        "반투명 픽셀 36.8% — 알파 이진화(128) 필요"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 86,
+          "y": 69,
+          "w": 208,
+          "h": 331,
+          "height": 331,
+          "helmetW": 58,
+          "pixelScale": 4,
+          "metalPx": 1
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 389,
+          "y": 111,
+          "w": 317,
+          "h": 280,
+          "height": 280,
+          "helmetW": 88,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 768,
+          "y": 170,
+          "w": 233,
+          "h": 226,
+          "height": 226,
+          "helmetW": 48,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 1113,
+          "y": 165,
+          "w": 240,
+          "h": 220,
+          "height": 220,
+          "helmetW": 33,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 4,
+          "x": 1481,
+          "y": 94,
+          "w": 227,
+          "h": 303,
+          "height": 303,
+          "helmetW": 51,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 79,
+          "y": 512,
+          "w": 208,
+          "h": 341,
+          "height": 341,
+          "helmetW": 69,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 397,
+          "y": 531,
+          "w": 303,
+          "h": 321,
+          "height": 321,
+          "helmetW": 68,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "x": 762,
+          "y": 582,
+          "w": 235,
+          "h": 229,
+          "height": 229,
+          "helmetW": 34,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "x": 1113,
+          "y": 575,
+          "w": 227,
+          "h": 227,
+          "height": 227,
+          "helmetW": 48,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 4,
+          "x": 1481,
+          "y": 525,
+          "w": 222,
+          "h": 327,
+          "height": 327,
+          "helmetW": 75,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "roll",
+        "rows": 2,
+        "cols": 5
+      },
+      "heightRange": [
+        220,
+        341
+      ],
+      "frame1Height": 331,
+      "helmetWidthMedian": 58,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 0.803,
+        "byHelmet": 1.055
+      }
+    },
+    "player_run": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 44.4,
+      "warnings": [
+        "반투명 픽셀 44.4% — 알파 이진화(128) 필요",
+        "캐릭터 크기가 대기 시트와 18% 다름 (헬멧 폭 기준) — 시트 보정 배율 적용"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 59,
+          "y": 43,
+          "w": 203,
+          "h": 367,
+          "height": 367,
+          "helmetW": 56,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 375,
+          "y": 47,
+          "w": 180,
+          "h": 358,
+          "height": 358,
+          "helmetW": 48,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 675,
+          "y": 38,
+          "w": 163,
+          "h": 367,
+          "height": 367,
+          "helmetW": 49,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 936,
+          "y": 46,
+          "w": 225,
+          "h": 359,
+          "height": 359,
+          "helmetW": 48,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 4,
+          "x": 1268,
+          "y": 48,
+          "w": 179,
+          "h": 354,
+          "height": 354,
+          "helmetW": 47,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 5,
+          "x": 1565,
+          "y": 39,
+          "w": 158,
+          "h": 363,
+          "height": 363,
+          "helmetW": 53,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 57,
+          "y": 484,
+          "w": 221,
+          "h": 361,
+          "height": 361,
+          "helmetW": 65,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 381,
+          "y": 486,
+          "w": 174,
+          "h": 362,
+          "height": 362,
+          "helmetW": 66,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "x": 680,
+          "y": 479,
+          "w": 161,
+          "h": 363,
+          "height": 363,
+          "helmetW": 65,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "x": 942,
+          "y": 484,
+          "w": 227,
+          "h": 369,
+          "height": 369,
+          "helmetW": 66,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 4,
+          "x": 1272,
+          "y": 488,
+          "w": 174,
+          "h": 360,
+          "height": 360,
+          "helmetW": 69,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 5,
+          "x": 1572,
+          "y": 479,
+          "w": 159,
+          "h": 365,
+          "height": 365,
+          "helmetW": 66,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "run",
+        "rows": 2,
+        "cols": 6
+      },
+      "heightRange": [
+        354,
+        369
+      ],
+      "frame1Height": 367,
+      "helmetWidthMedian": 65,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 0.891,
+        "byHelmet": 1.182
+      }
+    },
+    "player_shoot": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 29.9,
+      "warnings": [
+        "반투명 픽셀 29.9% — 알파 이진화(128) 필요",
+        "캐릭터 크기가 대기 시트와 11% 다름 (헬멧 폭 기준) — 시트 보정 배율 적용"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 130,
+          "y": 16,
+          "w": 210,
+          "h": 413,
+          "height": 413,
+          "helmetW": 61,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 562,
+          "y": 28,
+          "w": 216,
+          "h": 401,
+          "height": 401,
+          "helmetW": 61,
+          "pixelScale": 4,
+          "metalPx": 1
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 999,
+          "y": 15,
+          "w": 213,
+          "h": 414,
+          "height": 414,
+          "helmetW": 34,
+          "pixelScale": 4,
+          "metalPx": 5
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 1433,
+          "y": 30,
+          "w": 217,
+          "h": 399,
+          "height": 399,
+          "helmetW": 60,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 138,
+          "y": 469,
+          "w": 202,
+          "h": 410,
+          "height": 410,
+          "helmetW": 71,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 578,
+          "y": 472,
+          "w": 204,
+          "h": 405,
+          "height": 405,
+          "helmetW": 68,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "x": 997,
+          "y": 465,
+          "w": 194,
+          "h": 413,
+          "height": 413,
+          "helmetW": 53,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "x": 1450,
+          "y": 472,
+          "w": 198,
+          "h": 406,
+          "height": 406,
+          "helmetW": 72,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "shoot",
+        "rows": 2,
+        "cols": 4
+      },
+      "heightRange": [
+        399,
+        414
+      ],
+      "frame1Height": 413,
+      "helmetWidthMedian": 61,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 1.002,
+        "byHelmet": 1.109
+      }
+    },
+    "player_slash": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 35.4,
+      "warnings": [
+        "반투명 픽셀 35.4% — 알파 이진화(128) 필요",
+        "캐릭터 크기가 대기 시트와 13% 다름 (헬멧 폭 기준) — 시트 보정 배율 적용"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 92,
+          "y": 20,
+          "w": 206,
+          "h": 398,
+          "height": 398,
+          "helmetW": 50,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 437,
+          "y": 19,
+          "w": 206,
+          "h": 398,
+          "height": 398,
+          "helmetW": 51,
+          "pixelScale": 4,
+          "metalPx": 3
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 773,
+          "y": 28,
+          "w": 249,
+          "h": 387,
+          "height": 387,
+          "helmetW": 51,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 1126,
+          "y": 28,
+          "w": 207,
+          "h": 390,
+          "height": 390,
+          "helmetW": 50,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 0,
+          "col": 4,
+          "x": 1476,
+          "y": 19,
+          "w": 205,
+          "h": 396,
+          "height": 396,
+          "helmetW": 49,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 102,
+          "y": 470,
+          "w": 188,
+          "h": 397,
+          "height": 397,
+          "helmetW": 62,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 455,
+          "y": 470,
+          "w": 201,
+          "h": 398,
+          "height": 398,
+          "helmetW": 65,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "x": 794,
+          "y": 475,
+          "w": 233,
+          "h": 391,
+          "height": 391,
+          "helmetW": 66,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "x": 1145,
+          "y": 475,
+          "w": 214,
+          "h": 395,
+          "height": 395,
+          "helmetW": 66,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 4,
+          "x": 1492,
+          "y": 469,
+          "w": 187,
+          "h": 401,
+          "height": 401,
+          "helmetW": 65,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "slash",
+        "rows": 2,
+        "cols": 5
+      },
+      "heightRange": [
+        387,
+        401
+      ],
+      "frame1Height": 398,
+      "helmetWidthMedian": 62,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 0.966,
+        "byHelmet": 1.127
+      }
+    },
+    "player_thrust": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 36.2,
+      "warnings": [
+        "반투명 픽셀 36.2% — 알파 이진화(128) 필요"
+      ],
+      "frames": [
+        {
+          "row": 0,
+          "col": 0,
+          "x": 116,
+          "y": 18,
+          "w": 189,
+          "h": 409,
+          "height": 409,
+          "helmetW": 47,
+          "pixelScale": 4,
+          "metalPx": 1
+        },
+        {
+          "row": 0,
+          "col": 1,
+          "x": 515,
+          "y": 33,
+          "w": 282,
+          "h": 398,
+          "height": 398,
+          "helmetW": 51,
+          "pixelScale": 4,
+          "metalPx": 2
+        },
+        {
+          "row": 0,
+          "col": 2,
+          "x": 921,
+          "y": 49,
+          "w": 363,
+          "h": 380,
+          "height": 380,
+          "helmetW": 58,
+          "pixelScale": 4,
+          "metalPx": 2
+        },
+        {
+          "row": 0,
+          "col": 3,
+          "x": 1443,
+          "y": 24,
+          "w": 198,
+          "h": 399,
+          "height": 399,
+          "helmetW": 54,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 0,
+          "x": 128,
+          "y": 464,
+          "w": 175,
+          "h": 413,
+          "height": 413,
+          "helmetW": 63,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 1,
+          "x": 511,
+          "y": 473,
+          "w": 276,
+          "h": 401,
+          "height": 401,
+          "helmetW": 65,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 2,
+          "x": 917,
+          "y": 490,
+          "w": 366,
+          "h": 384,
+          "height": 384,
+          "helmetW": 59,
+          "pixelScale": 4,
+          "metalPx": 0
+        },
+        {
+          "row": 1,
+          "col": 3,
+          "x": 1436,
+          "y": 464,
+          "w": 204,
+          "h": 410,
+          "height": 410,
+          "helmetW": 63,
+          "pixelScale": 4,
+          "metalPx": 0
+        }
+      ],
+      "intent": {
+        "anim": "thrust",
+        "rows": 2,
+        "cols": 4
+      },
+      "heightRange": [
+        380,
+        413
+      ],
+      "frame1Height": 409,
+      "helmetWidthMedian": 59,
+      "pixelScale": 4,
+      "sizeVsIdle": {
+        "byFrame1": 0.993,
+        "byHelmet": 1.073
+      }
+    },
+    "weapon_crowbar_harpoon": {
+      "size": [
+        2172,
+        724
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 16.5,
+      "warnings": [
+        "반투명 픽셀 16.5% — 알파 이진화(128) 필요"
+      ],
+      "box": [
+        61,
+        254,
+        2050,
+        295
+      ],
+      "pixelScale": 4,
+      "aspect": 6.95,
+      "targetAspect": 6.5
+    },
+    "weapon_felling_blade": {
+      "size": [
+        2172,
+        724
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 25.5,
+      "warnings": [
+        "반투명 픽셀 25.5% — 알파 이진화(128) 필요",
+        "가로세로비 5.95 (목표 4) — 긴 변 기준으로 맞추고 비율 유지"
+      ],
+      "box": [
+        28,
+        210,
+        2106,
+        354
+      ],
+      "pixelScale": 4,
+      "aspect": 5.95,
+      "targetAspect": 4
+    },
+    "weapon_machete": {
+      "size": [
+        2172,
+        724
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 29.1,
+      "warnings": [
+        "반투명 픽셀 29.1% — 알파 이진화(128) 필요"
+      ],
+      "box": [
+        98,
+        217,
+        2004,
+        401
+      ],
+      "pixelScale": 4,
+      "aspect": 5,
+      "targetAspect": 4
+    },
+    "weapon_pickaxe": {
+      "size": [
+        2079,
+        756
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 20.6,
+      "warnings": [
+        "반투명 픽셀 20.6% — 알파 이진화(128) 필요"
+      ],
+      "box": [
+        101,
+        20,
+        1877,
+        716
+      ],
+      "pixelScale": 4,
+      "aspect": 2.62,
+      "targetAspect": 2.75
+    },
+    "weapon_revolver": {
+      "size": [
+        1774,
+        887
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 43,
+      "warnings": [
+        "반투명 픽셀 43% — 알파 이진화(128) 필요"
+      ],
+      "box": [
+        37,
+        47,
+        1713,
+        812
+      ],
+      "pixelScale": 4,
+      "aspect": 2.11,
+      "targetAspect": 2
+    },
+    "weapon_shotgun": {
+      "size": [
+        2172,
+        724
+      ],
+      "background": "transparent",
+      "partialAlphaPct": 26.1,
+      "warnings": [
+        "반투명 픽셀 26.1% — 알파 이진화(128) 필요"
+      ],
+      "box": [
+        104,
+        166,
+        1950,
+        441
+      ],
+      "pixelScale": 4,
+      "aspect": 4.42,
+      "targetAspect": 4.4
+    }
+  },
+  "baseline": {
+    "sheet": "player_idle",
+    "frame1Height": 412,
+    "helmetWidth": 55,
+    "targetHeight": 52
+  }
+}

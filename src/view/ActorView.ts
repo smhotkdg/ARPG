@@ -4,7 +4,7 @@ import { depthOf, tileToScreen } from '../core/iso';
 import { CHAR_FOOT, CHAR_H } from './textures';
 
 export interface ActorViewOptions {
-  texture: string; scale?: number; hpBar?: boolean; label?: string; labelColor?: string; tint?: number;
+  texture: string; frame?: string; scale?: number; hpBar?: boolean; label?: string; labelColor?: string; tint?: number;
   footY?: number; texH?: number; flying?: boolean;
 }
 
@@ -20,11 +20,13 @@ export class ActorView {
   private bob = Math.random() * Math.PI * 2;
   private lunge = { x: 0, y: 0 };
   private flying: boolean;
-  readonly height: number;
+  height: number;
   private statusTint: number | null = null;
   /** 도약 등 공중 높이(px) */
   lift = 0;
   private baseScale = 1;
+  /** v0.14.0 몸체를 따라가는 추가 레이어(무기·손 덮개·보조구) — 번쩍임·투명도를 함께 적용 */
+  readonly extras: Phaser.GameObjects.Image[] = [];
 
   constructor(private scene: Phaser.Scene, opts: ActorViewOptions) {
     const s = opts.scale ?? 1;
@@ -32,7 +34,7 @@ export class ActorView {
     const texH = opts.texH ?? CHAR_H;
     this.flying = !!opts.flying;
     this.shadow = scene.add.image(0, 0, 'shadow').setScale(s * (opts.texture === 'cursed_high_priest' ? 2 : 1));
-    this.body = scene.add.image(0, 0, opts.texture).setOrigin(0.5, footY / texH).setScale(s);
+    this.body = scene.add.image(0, 0, opts.texture, opts.frame).setOrigin(0.5, footY / texH).setScale(s);
     this.height = footY * s;
     this.baseScale = s;
     this.baseTint = opts.tint;
@@ -71,6 +73,7 @@ export class ActorView {
   /** 피격 시 흰색 번쩍임 */
   flash(ms = 110) {
     this.body.setTintFill(0xffffff);
+    for (const e of this.extras) e.setTintFill(0xffffff);
     this.flashTimer?.remove();
     this.flashTimer = this.scene.time.delayedCall(ms, () => this.restoreTint());
   }
@@ -93,8 +96,9 @@ export class ActorView {
   }
   private restoreTint() {
     this.body.clearTint();
+    for (const e of this.extras) e.clearTint();
     const t = this.statusTint ?? this.baseTint;
-    if (t !== undefined && t !== null) this.body.setTint(t);
+    if (t !== undefined && t !== null) { this.body.setTint(t); for (const e of this.extras) e.setTint(t); }
   }
   /** 공격 모션: 방향(화면 좌표계)으로 몸을 내밀었다 복귀 */
   attackLunge(dirX: number, dirY: number, dist = 10, ms = 90) {
@@ -107,7 +111,12 @@ export class ActorView {
   windup(ms: number) {
     this.scene.tweens.add({ targets: this.body, scaleY: this.body.scaleY * 0.88, duration: ms * 0.8, yoyo: true, ease: 'Sine.easeInOut' });
   }
-  setAlpha(a: number) { this.body.setAlpha(a); }
+  /** 기본 배율 변경 (도트 선명 모드 전환) */
+  setBaseScale(sc: number) {
+    this.baseScale = sc; this.body.setScale(this.body.scaleX < 0 ? -sc : sc, sc);
+    this.height = this.body.originY * this.body.height * sc;
+  }
+  setAlpha(a: number) { this.body.setAlpha(a); for (const e of this.extras) e.setAlpha(a); }
   setLabel(text: string) { this.label?.setText(text); }
   destroy() { this.flashTimer?.remove(); this.root.destroy(); }
 }

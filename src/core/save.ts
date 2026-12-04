@@ -87,8 +87,9 @@ export interface Settings {
   zoomFx: boolean;                // v0.11.0 줌 효과
   shakeV11?: boolean;             // v0.11.0 흔들림 기본값 '약하게'로 한 번 맞춤
   socketDisplay: 'always' | 'hover';   // v0.13.0 아이템 그림 위 각인 홈 표시
+  pixelCrisp: boolean;            // v0.14.0 도트 선명 모드 (플레이어 스프라이트 정수 배율 + 픽셀 반올림)
 }
-export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 1, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm', tutorialsSeen: [], zoomFx: true, shakeV11: true, socketDisplay: 'always' });
+export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 1, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm', tutorialsSeen: [], zoomFx: true, shakeV11: true, socketDisplay: 'always', pixelCrisp: true });
 
 export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null, amulet: null, ring1: null, ring2: null, belt: null, boots: null });
 

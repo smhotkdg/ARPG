@@ -1,0 +1,935 @@
+{
+  "generated": "2026-12-04T06:09:26.139Z",
+  "scale": {
+    "base": 0.12621,
+    "sourceBlockPx": 7.92,
+    "basis": "player_idle 1번 프레임 키 412px → 52px"
+  },
+  "sheets": {
+    "player_cast": {
+      "anim": "cast",
+      "scale": 0.12621,
+      "note": "공통 배율",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "cast_se_0",
+          "height": 52,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "cast_se_1",
+          "height": 52,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "cast_se_2",
+          "height": 53,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 5
+        },
+        {
+          "key": "cast_se_3",
+          "height": 52,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_ne_0",
+          "height": 51,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_ne_1",
+          "height": 51,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "cast_ne_2",
+          "height": 53,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 5
+        },
+        {
+          "key": "cast_ne_3",
+          "height": 51,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 2
+        }
+      ]
+    },
+    "player_death": {
+      "anim": "death",
+      "scale": 0.15331,
+      "note": "보정 ×1.215",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "death_se_0",
+          "height": 50,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "death_se_1",
+          "height": 47,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_se_2",
+          "height": 40,
+          "width": 42,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "death_se_3",
+          "height": 28,
+          "width": 53,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "death_se_4",
+          "height": 21,
+          "width": 53,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_se_5",
+          "height": 22,
+          "width": 53,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "death_ne_0",
+          "height": 51,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 4
+        },
+        {
+          "key": "death_ne_1",
+          "height": 44,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "death_ne_2",
+          "height": 39,
+          "width": 42,
+          "specks": 0,
+          "outlineFixed": 3
+        },
+        {
+          "key": "death_ne_3",
+          "height": 26,
+          "width": 52,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "death_ne_4",
+          "height": 19,
+          "width": 55,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_ne_5",
+          "height": 19,
+          "width": 54,
+          "specks": 0,
+          "outlineFixed": 1
+        }
+      ]
+    },
+    "player_heavy": {
+      "anim": "heavy",
+      "scale": 0.12621,
+      "note": "공통 배율",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "heavy_se_0",
+          "height": 53,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 4
+        },
+        {
+          "key": "heavy_se_1",
+          "height": 49,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "heavy_se_2",
+          "height": 42,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 5
+        },
+        {
+          "key": "heavy_se_3",
+          "height": 34,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "heavy_se_4",
+          "height": 45,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_ne_0",
+          "height": 53,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 4
+        },
+        {
+          "key": "heavy_ne_1",
+          "height": 50,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 7
+        },
+        {
+          "key": "heavy_ne_2",
+          "height": 42,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "heavy_ne_3",
+          "height": 35,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "heavy_ne_4",
+          "height": 46,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 3
+        }
+      ]
+    },
+    "player_hit": {
+      "anim": "hit",
+      "scale": 0.12621,
+      "note": "공통 배율",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "hit_se_0",
+          "height": 52,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "hit_se_1",
+          "height": 51,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "hit_ne_0",
+          "height": 51,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "hit_ne_1",
+          "height": 52,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_idle": {
+      "anim": "idle",
+      "scale": 0.12621,
+      "note": "공통 배율",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "idle_se_0",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_se_1",
+          "height": 53,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_se_2",
+          "height": 53,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_se_3",
+          "height": 52,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_ne_0",
+          "height": 52,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_ne_1",
+          "height": 53,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_ne_2",
+          "height": 54,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_ne_3",
+          "height": 52,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_reference_se_ne": {
+      "anim": "reference",
+      "scale": 0.06228,
+      "note": "보정 ×0.493",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "reference_se_0",
+          "height": 52,
+          "width": 22,
+          "specks": 0,
+          "outlineFixed": 8
+        },
+        {
+          "key": "reference_ne_1",
+          "height": 51,
+          "width": 21,
+          "specks": 0,
+          "outlineFixed": 10
+        }
+      ]
+    },
+    "player_roll": {
+      "anim": "roll",
+      "scale": 0.12621,
+      "note": "구르기 1번 프레임은 웅크린 자세라 보정하지 않음",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "roll_se_0",
+          "height": 42,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_se_1",
+          "height": 35,
+          "width": 40,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "roll_se_2",
+          "height": 29,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_se_3",
+          "height": 28,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_se_4",
+          "height": 38,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "roll_ne_0",
+          "height": 43,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "roll_ne_1",
+          "height": 41,
+          "width": 38,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "roll_ne_2",
+          "height": 29,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "roll_ne_3",
+          "height": 29,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_ne_4",
+          "height": 41,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_run": {
+      "anim": "run",
+      "scale": 0.14169,
+      "note": "보정 ×1.123",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "run_se_0",
+          "height": 52,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_se_1",
+          "height": 51,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "run_se_2",
+          "height": 52,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_se_3",
+          "height": 51,
+          "width": 32,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_se_4",
+          "height": 50,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_se_5",
+          "height": 52,
+          "width": 22,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_ne_0",
+          "height": 51,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_ne_1",
+          "height": 51,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_ne_2",
+          "height": 52,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_ne_3",
+          "height": 52,
+          "width": 32,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_ne_4",
+          "height": 51,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "run_ne_5",
+          "height": 52,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_shoot": {
+      "anim": "shoot",
+      "scale": 0.12621,
+      "note": "공통 배율",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "shoot_se_0",
+          "height": 52,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 3
+        },
+        {
+          "key": "shoot_se_1",
+          "height": 51,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "shoot_se_2",
+          "height": 52,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 5
+        },
+        {
+          "key": "shoot_se_3",
+          "height": 50,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_ne_0",
+          "height": 52,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "shoot_ne_1",
+          "height": 51,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 3
+        },
+        {
+          "key": "shoot_ne_2",
+          "height": 52,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 6
+        },
+        {
+          "key": "shoot_ne_3",
+          "height": 51,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 1
+        }
+      ]
+    },
+    "player_slash": {
+      "anim": "slash",
+      "scale": 0.12621,
+      "note": "공통 배율",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "slash_se_0",
+          "height": 50,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "slash_se_1",
+          "height": 50,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "slash_se_2",
+          "height": 49,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 6
+        },
+        {
+          "key": "slash_se_3",
+          "height": 49,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "slash_se_4",
+          "height": 50,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "slash_ne_0",
+          "height": 50,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "slash_ne_1",
+          "height": 50,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 7
+        },
+        {
+          "key": "slash_ne_2",
+          "height": 49,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 10
+        },
+        {
+          "key": "slash_ne_3",
+          "height": 50,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "slash_ne_4",
+          "height": 51,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 3
+        }
+      ]
+    },
+    "player_thrust": {
+      "anim": "thrust",
+      "scale": 0.12621,
+      "note": "공통 배율",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "thrust_se_0",
+          "height": 52,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_se_1",
+          "height": 50,
+          "width": 36,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_se_2",
+          "height": 48,
+          "width": 46,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "thrust_se_3",
+          "height": 50,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "thrust_ne_0",
+          "height": 52,
+          "width": 22,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_ne_1",
+          "height": 51,
+          "width": 35,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "thrust_ne_2",
+          "height": 48,
+          "width": 46,
+          "specks": 0,
+          "outlineFixed": 2
+        },
+        {
+          "key": "thrust_ne_3",
+          "height": 52,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 1
+        }
+      ]
+    }
+  },
+  "weapons": {
+    "lantern": {
+      "size": [
+        8,
+        18
+      ],
+      "target": [
+        14,
+        18
+      ],
+      "scale": 0.01364,
+      "offhand": true
+    },
+    "shield": {
+      "size": [
+        18,
+        18
+      ],
+      "target": [
+        18,
+        18
+      ],
+      "scale": 0.01742,
+      "offhand": true
+    },
+    "crowbar": {
+      "size": [
+        52,
+        7
+      ],
+      "target": [
+        52,
+        8
+      ],
+      "scale": 0.02537,
+      "offhand": false,
+      "grip": {
+        "x": 16,
+        "y": 3
+      },
+      "tip": {
+        "x": 51,
+        "y": 2
+      },
+      "rot": {
+        "cell": 57,
+        "dirs": 16
+      }
+    },
+    "felling_blade": {
+      "size": [
+        48,
+        8
+      ],
+      "target": [
+        48,
+        12
+      ],
+      "scale": 0.02279,
+      "offhand": false,
+      "grip": {
+        "x": 10,
+        "y": 3
+      },
+      "tip": {
+        "x": 47,
+        "y": 1
+      },
+      "rot": {
+        "cell": 53,
+        "dirs": 16
+      }
+    },
+    "machete": {
+      "size": [
+        32,
+        6
+      ],
+      "target": [
+        32,
+        8
+      ],
+      "scale": 0.01597,
+      "offhand": false,
+      "grip": {
+        "x": 5,
+        "y": 2
+      },
+      "tip": {
+        "x": 31,
+        "y": 0
+      },
+      "rot": {
+        "cell": 37,
+        "dirs": 16
+      }
+    },
+    "pickaxe": {
+      "size": [
+        44,
+        17
+      ],
+      "target": [
+        44,
+        16
+      ],
+      "scale": 0.02344,
+      "offhand": false,
+      "grip": {
+        "x": 10,
+        "y": 8
+      },
+      "tip": {
+        "x": 43,
+        "y": 8
+      },
+      "rot": {
+        "cell": 52,
+        "dirs": 16
+      }
+    },
+    "revolver": {
+      "size": [
+        20,
+        10
+      ],
+      "target": [
+        20,
+        10
+      ],
+      "scale": 0.01168,
+      "offhand": false,
+      "grip": {
+        "x": 4,
+        "y": 6
+      },
+      "tip": {
+        "x": 19,
+        "y": 3
+      },
+      "rot": {
+        "cell": 27,
+        "dirs": 16
+      }
+    },
+    "shotgun": {
+      "size": [
+        44,
+        10
+      ],
+      "target": [
+        44,
+        10
+      ],
+      "scale": 0.02256,
+      "offhand": false,
+      "grip": {
+        "x": 13,
+        "y": 6
+      },
+      "tip": {
+        "x": 43,
+        "y": 2
+      },
+      "rot": {
+        "cell": 50,
+        "dirs": 16
+      }
+    }
+  },
+  "palette": [
+    "#f0e6c8",
+    "#e8dcb8",
+    "#b09a68",
+    "#9a845a",
+    "#5a4a32",
+    "#3a2a1a",
+    "#6a4a2a",
+    "#8a6a40",
+    "#e0b48a",
+    "#1e140c",
+    "#583725",
+    "#e4c9a6",
+    "#805837",
+    "#cf9e74"
+  ],
+  "issues": [
+    "player_death: 1번 프레임 키 329px = 대기의 80% → 시트 보정 배율 1.215",
+    "player_reference_se_ne: 1번 프레임 키 835px = 대기의 203% → 시트 보정 배율 0.493",
+    "player_run: 1번 프레임 키 367px = 대기의 89% → 시트 보정 배율 1.123",
+    "felling_blade: 결과 48×8 (목표 48×12) — 원본 비율 유지",
+    "machete: 결과 32×6 (목표 32×8) — 원본 비율 유지"
+  ]
+}

@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-03 · 현재 버전 **v0.13.0**
+> 마지막 갱신: 2026-12-04 · 현재 버전 **v0.14.0**
 
 ---
 
@@ -39,7 +39,7 @@ npm install
 npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
 npm run app          # 빌드 후 Electron 데스크톱 앱
 npm run app:dev      # Vite 핫 리로드 + Electron
-npm test             # Vitest (현재 185개)
+npm test             # Vitest (현재 189개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
@@ -47,6 +47,9 @@ node scripts/archer-chase.mjs   # 전사가 궁수에게 붙는 시간 10회 측
 node scripts/input-tests.mjs    # 실제 마우스·키 입력 테스트 (build 필요)
 node scripts/bot-breakables.mjs # 파괴 오브젝트 끔/켬 같은 시드 짝 비교 (클리어 시간·골드·아이템)
 node scripts/label-jitter.mjs after  # 바닥 라벨 떨림 재현 (변화 횟수 + docs/videos 영상)
+node scripts/sprites/analyze.mjs && node scripts/sprites/clean.mjs && node scripts/sprites/anchors.mjs && node scripts/sprites/matrix.mjs
+                     # v0.14.0 플레이어 스프라이트 다시 만들기 (assets/raw → assets/sprites, 앵커 edited 항목은 보존)
+node scripts/v014-sprites.mjs [shots|scale|video]   # 층별 스프라이트 스크린샷·배율 비교·무기 6종 영상 (build 필요)
 npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
 ```
 
@@ -54,6 +57,7 @@ Playwright를 처음 쓸 때는 `npx playwright install chromium`을 먼저 실�
 
 **디버그 훅:** 게임 씬에서 `window.__debug`로 사용합니다(`src/scenes/GameScene.ts` 하단).
 - `levelUp()`, `pickFirstChoice()`, `chooseReturn()`, `giveSkill(id)`, `depart()` 등
+- **앵커 편집기:** `?anchors` 주소(개발 서버면 저장 버튼이 `src/data/weaponAnchors.json`에 바로 씀).
 - 자동화 스크립트는 화면 클릭 대신 이 훅을 씁니다. 단, **입력 관련 변경은 `scripts/input-tests.mjs`처럼 실제 클릭·키로 검증**합니다.
   - 그때 훅은 상황 준비와 판정에만 씁니다: `toClient`, `labelClient`, `dropAt`, `uiState`, `counters`, `setSetting` 등.
 
@@ -106,6 +110,8 @@ src/
     Breakables.ts        파괴 오브젝트 동작 (몬스터 목록에 Monster.breakable로 들어감 · 드문 빛 · 위험 단서 · 저주·독가스)
     MonsterAI.ts / BossAI.ts / spawner.ts / Loot.ts / RunState.ts / profile.ts / actors.ts
   view/          렌더링 — 코드로 그린 도형을 텍스처로 구움 (★ 스프라이트 교체 지점)
+    PlayerRig.ts    v0.14.0 플레이어 도트 스프라이트: 몸체 → 무기(앞/뒤) → 손 덮개 → 보조구, 4방향(반전), 궤적 잔상, 사망 시 무기 떨어짐
+    playerSprites.ts v0.14.0 스프라이트 로드(assets/sprites)·무기 그림 선택·회전본 쥐는 점 계산
   ui/            DOM 오버레이 UI (HUD, 인벤토리, 툴팁, 도감, 선택창) — 1280×720 기준 좌표
     UiStack.ts      v0.9.0 열린 패널 스택 — ESC는 맨 위 하나만 닫는다 (선택창은 넣지 않음)
     PauseMenu.ts    v0.9.0 일시정지 메뉴 · 설정 · 키 설정 · 조작 안내
@@ -116,11 +122,15 @@ src/
     SkillInfo.ts    v0.12.0 스킬 정보 창 (기본→카드→장비→최종)
     skillIcon.ts    v0.12.0 스킬 아이콘·보유 스킬 판정
     Tutorial.ts     v0.11.0 튜토리얼(스포트라이트·? 버튼·대기열). 자동화는 주소에 ?notut
+    AnchorEditor.ts v0.14.0 무기 앵커 편집기 (?anchors)
     Minimap.ts      v0.10.0 미니맵(오른쪽 위)·큰 지도(M) — 마름모 투영, 안개는 RunState.revealed
   scenes/        Boot → Town(거점) → Game(필드/보스) → Result
   audio/sfx.ts   효과음 자리 (현재 무음 placeholder)
   data/*.json    ★ 모든 밸런스 수치
+assets/raw/      GPT 원본 (★ 수정 금지) + sheets.json(자동 생성 칸 설정)
+assets/sprites/  v0.14.0 정리된 스프라이트·아틀라스 (scripts/sprites가 생성)
 electron/        main.cjs, preload.cjs(window.desktop), steam.cjs
+scripts/sprites/ v0.14.0 analyze → clean → anchors → matrix
 scripts/         screenshots.mjs, bot-playtest.mjs, electron-dev.mjs
 tests/           drops, stats, inventory, runewords, progression, movement
 docs/screenshots/  Playwright 결과물
@@ -180,6 +190,9 @@ docs/screenshots/  Playwright 결과물
 | 발동 전용 스킬 6종 (`kind: proc`) | `src/data/skills.json` |
 | 튜토리얼 27종 문구·스포트라이트 대상 | `src/data/tutorials.json` |
 | 카메라 흔들림 단계·기본 세기 35%·쿨다운·상한·줌 | `src/data/fx.json` |
+| 플레이어 스프라이트 배율(기본 1.5 / 선명 4/3) | `src/config.ts` `VIEW.playerSprite` |
+| 무기 부착(손 위치·각도·앞뒤 레이어·쥐는 점·무기 그림 매핑) | `src/data/weaponAnchors.json` (편집기 `?anchors`) |
+| 무기별 궤적 잔상 색·두께 | `src/data/fx.json` `weaponTrail` |
 | 키 설정 기본값 (조작 모드별)·예약 키 | `src/data/keybinds.json` |
 | 빠른 줍기 반경·연속 간격, 주변 패널 반경, 입력 버퍼, 라벨 판정 여유, 흔들림 단계 | `src/data/controls.json` |
 | 궁수 후퇴·근접 당황·피격 경직 | `src/data/monsters.json` 궁수 항목 (`retreat*`, `panicRange`, `hitStagger`) |
@@ -271,13 +284,18 @@ docs/screenshots/  Playwright 결과물
 | 0.12.0 | 다음 버전은 사용자 최우선 요청(바닥 라벨·각인 홈)으로, 전투 재미·스킬 확장은 v0.14·v0.15 | 사용자 지시 |
 | 0.13.0 | **hover는 강조만**, 라벨 배치는 순수 함수(hover 입력 없음)로 정해진 때만 다시 계산 | 떨림의 근본 원인(hover ↔ 배치 순환) 제거 |
 | 0.13.0 | 겹친 아이템은 더미(0.6타일) 단위로 공개·접힘 | 겹침·줍기 어려움 |
+| 0.14.0 | 플레이어는 맨손 몸체 + 무기 분리 부착(앵커 JSON), 무기는 16방향 미리 회전 | 무기 교체 시 그림 하나만 바꾸고, 회전 번짐 없이 도트 유지 (지시서) |
+| 0.14.0 | 도트 선명 모드 기본 켬 = 캐릭터 배율만 4/3(화면 2배), 카메라 줌은 유지 | 줌 2는 시야 56%로 줄어 영향이 큼 |
+| 0.14.0 | 남서·북서는 그리지 않고 좌우 반전 | 지시서 |
 
 ---
 
 ## 7. 알려진 문제 · 제약
 
 - **게임 깊이가 얕습니다.** 사용자 평가는 "전체적인 구성은 좋은데 너무 단순해졌다"입니다. 다음 작업의 최우선 후보입니다.
-- **아트:** 플레이스홀더 도형을 1.5배로 확대해 써서 1080p에서 약간 흐립니다. 실제 스프라이트로 교체하면 해결됩니다.
+- **아트:** 플레이어만 도트 스프라이트(v0.14.0)입니다. 몬스터·타일·장식은 아직 코드 도형이라 캐릭터와 질감이 다릅니다.
+  - 다시 뽑으면 좋을 원본 시트(달리기·사망 크기, 원본 질감)와 앵커를 손볼 프레임 목록은 CHANGELOG v0.14.0에 있습니다.
+- **입력 테스트 타이밍:** `scripts/input-tests.mjs`는 소프트웨어 렌더러에서 ESC 일시정지·입력 버퍼 등 3~8건이 들쭉날쭉 실패합니다(v0.13.0 코드에서도 동일).
 - **사운드:** 효과음이 없습니다. `playSfx`는 로그만 남깁니다.
 - **세이브:** localStorage에 저장합니다(Electron에서는 userData 안). Steam Cloud를 쓰려면 파일 저장으로 옮겨야 합니다.
 - **Steam 연동:** 실제 앱 ID로 테스트한 적이 없습니다.

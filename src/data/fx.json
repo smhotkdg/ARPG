@@ -6,5 +6,28 @@
   "maxIntensity": 0.0045,
   "zoomScale": 0.5,
   "zoomCooldown": 0.25,
-  "playerHurtShakePct": 15
+  "playerHurtShakePct": 15,
+  "weaponTrail": {
+    "_comment": "v0.14.0 무기 끝(tip) 궤적 잔상: 색·두께(px)·사라지는 시간(ms)",
+    "machete": {
+      "color": "#f0f4ff",
+      "width": 2,
+      "ms": 130
+    },
+    "felling_blade": {
+      "color": "#ffe0b0",
+      "width": 4,
+      "ms": 200
+    },
+    "pickaxe": {
+      "color": "#ffc890",
+      "width": 4,
+      "ms": 220
+    },
+    "crowbar": {
+      "color": "#d8e8ff",
+      "width": 2,
+      "ms": 110
+    }
+  }
 }

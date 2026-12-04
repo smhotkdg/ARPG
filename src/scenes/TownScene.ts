@@ -160,7 +160,7 @@ export class TownScene extends Phaser.Scene {
     this.tweens.add({ targets: flame, scaleY: 3.6, alpha: 0.8, duration: 180, yoyo: true, repeat: -1 });
     const hero = tileToScreen(-0.5, 0.6);
     this.add.image(cx + hero.x, cy + hero.y, 'shadow');
-    this.add.image(cx + hero.x, cy + hero.y, 'warrior').setOrigin(0.5, 90 / 96).setDepth(depthOf(-0.5, 0.6));
+    this.add.image(cx + hero.x, cy + hero.y, 'player', 'idle_se_0').setOrigin(0.5, 59 / 64).setScale(1.5).setDepth(depthOf(-0.5, 0.6));
     const grave = tileToScreen(-4, 1);
     this.add.image(cx + grave.x, cy + grave.y, 'decor_jar').setOrigin(0.5, 56 / 72);
     // 원정대 천막
@@ -179,7 +179,7 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.13.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.14.0</small>');
     const st = profile.stats;
     el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 지하 ${st.maxDepth}층 · 도감 ${codexCount(profile)}/${codexTotal()}`);
 

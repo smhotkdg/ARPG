@@ -127,6 +127,7 @@ export class PauseMenu {
     row('화면 흔들림', [['끔', () => s.shake === 0, () => { s.shake = 0; }], ['약하게', () => s.shake === 1, () => { s.shake = 1; }], ['보통', () => s.shake === 2, () => { s.shake = 2; }], ['강하게', () => s.shake === 3, () => { s.shake = 3; }]], '기본: 약하게');
     row('줌 효과', [['켬', () => s.zoomFx, () => { s.zoomFx = true; }], ['끔', () => !s.zoomFx, () => { s.zoomFx = false; }]], '강한 타격 때 화면이 살짝 당겨짐');
     row('스킬 시전', [['즉시', () => s.castMode === 'instant', () => { s.castMode = 'instant'; }], ['누르고 떼서', () => s.castMode === 'release', () => { s.castMode = 'release'; }]], '누르고 떼서: 누르는 동안 바닥에 범위 표시');
+    row('도트 선명 모드', [['켬', () => s.pixelCrisp, () => { s.pixelCrisp = true; }], ['끔', () => !s.pixelCrisp, () => { s.pixelCrisp = false; }]], '캐릭터 도트를 정수 배율(화면 2배)로 — 끄면 2.25배로 조금 더 크지만 도트 크기가 고르지 않음');
     row('각인 홈 표시', [['항상', () => s.socketDisplay === 'always', () => { s.socketDisplay = 'always'; }], ['마우스 올렸을 때', () => s.socketDisplay === 'hover', () => { s.socketDisplay = 'hover'; }]], '아이템 그림 위에 홈·박힌 석판');
     row('미니맵', [['켬', () => s.minimap, () => { s.minimap = true; }], ['끔', () => !s.minimap, () => { s.minimap = false; }]]);
     row('미니맵 크기', [['작게', () => s.minimapSize === 's', () => { s.minimapSize = 's'; }], ['보통', () => s.minimapSize === 'm', () => { s.minimapSize = 'm'; }], ['크게', () => s.minimapSize === 'l', () => { s.minimapSize = 'l'; }]]);
