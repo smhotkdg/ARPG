@@ -102,7 +102,7 @@ export class PlayerRig {
 
   /** 공격 프레임 배분: 예비동작(1번 프레임)을 길게 잡고, 타격 프레임으로 빠르게 넘어간다 (fx.json weaponTiming) */
   private attackCurve(anim: RigAnim, p: number) {
-    const timing = (FX as { weaponTiming?: Record<string, { windupShare: number }> }).weaponTiming?.[anim];
+    const timing = (FX as unknown as { weaponTiming?: Record<string, { windupShare: number }> }).weaponTiming?.[anim];
     const w = timing?.windupShare ?? 0.3;
     const n = anchors.anims[anim].frames;
     // 0~w: 1번 프레임, 이후 나머지를 고르게
@@ -176,7 +176,7 @@ export class PlayerRig {
   private drawTrail(s: RigState) {
     const tip = this.tipWorld();
     if (!s.attack || !tip || this.anim === 'shoot') { this.lastTip = null; return; }
-    const cfg = (FX as { weaponTrail?: Record<string, { color: string; width: number; ms: number }> }).weaponTrail?.[this.weaponId!] ?? { color: '#fff0d0', width: 3, ms: 160 };
+    const cfg = (FX as unknown as { weaponTrail?: Record<string, { color: string; width: number; ms: number }> }).weaponTrail?.[this.weaponId!] ?? { color: '#fff0d0', width: 3, ms: 160 };
     if (this.lastTip && Math.hypot(tip.x - this.lastTip.x, tip.y - this.lastTip.y) > 2) {
       const g = this.scene.add.graphics().setDepth(this.view.root.depth + 0.5).setBlendMode(Phaser.BlendModes.ADD);
       const c = Phaser.Display.Color.HexStringToColor(cfg.color).color;

@@ -34,7 +34,7 @@ describe('플레이어 스프라이트 데이터', () => {
     for (const [a, n] of Object.entries(want)) expect(A.anims[a].frames, a).toBe(n);
   });
   it('무기 종류·베이스·보조구가 모두 그림을 가진다', () => {
-    const W = WEAPONS as Record<string, { size: [number, number]; rot?: { cell: number; dirs: number } }>;
+    const W = WEAPONS as unknown as Record<string, { size: [number, number]; rot?: { cell: number; dirs: number } }>;
     for (const [t, id] of Object.entries(A.weaponTypes)) { expect(ITEMS.weaponTypes, t).toHaveProperty(t); expect(W[id]?.rot?.dirs, id).toBe(16); }
     for (const id of Object.values(A.byBase)) expect(W[id]?.rot, id).toBeTruthy();
     for (const id of Object.values(A.offhands)) expect(W[id], id).toBeTruthy();
@@ -44,7 +44,7 @@ describe('플레이어 스프라이트 데이터', () => {
     for (const b of ITEMS.bases as { id: string; slot: string }[]) if (b.slot === 'shield') expect(A.offhands, b.id).toHaveProperty(b.id);
   });
   it('무기 공격 동작은 4계열 중 하나, 쥐는 점은 그림 안', () => {
-    const W = WEAPONS as Record<string, { size: [number, number] }>;
+    const W = WEAPONS as unknown as Record<string, { size: [number, number] }>;
     for (const [id, w] of Object.entries(A.weapons)) {
       if (w.offhand) continue;
       expect(['slash', 'heavy', 'thrust', 'shoot']).toContain(w.attackAnim);
