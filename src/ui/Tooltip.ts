@@ -99,6 +99,8 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   if (item.rarity === 'normal' && !item.runeword) h.push(`<div class="tt-base dim">최대 각인 홈 ${maxSocketsFor(item)}</div>`);
   if (item.unid) h.push(`<div class="tt-unid">미감정 — 옵션 숨김 (감정 전엔 기본 스탯만 적용)<br>탈출 후 감정되거나, 현장 감정 키트로 바로 감정</div>`);
   if (item.corrupted) h.push(`<div class="tt-corrupt">저주받음 — 대장간·재각인 불가</div>`);
+  if (item.kind === 'equip' && item.bought) h.push(`<div class="tt-supply">보급관에게 산 물건 — 수집가 납품 불가</div>`);
+  if (item.kind === 'equip' && item.supply) h.push(`<div class="tt-supply">보급품 — 가치 없음 · 판매·분해·납품·기증 불가<br><span class="hint">창고에 둘 수 없고, 탈출하면 장착 중이 아닌 보급품은 반납된다</span></div>`);
   for (const a of item.affixes) {
     const meta = AFFIX_META.get(a.affixId ?? '');
     h.push(linkedLine({ stat: a.stat, value: a.value, ...(meta ?? {}) }, owned, '') ?? `<div class="tt-mod">${describeEffect(a)}</div>`);

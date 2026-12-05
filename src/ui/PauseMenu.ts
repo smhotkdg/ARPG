@@ -127,6 +127,9 @@ export class PauseMenu {
     row('화면 흔들림', [['끔', () => s.shake === 0, () => { s.shake = 0; }], ['약하게', () => s.shake === 1, () => { s.shake = 1; }], ['보통', () => s.shake === 2, () => { s.shake = 2; }], ['강하게', () => s.shake === 3, () => { s.shake = 3; }]], '기본: 약하게');
     row('줌 효과', [['켬', () => s.zoomFx, () => { s.zoomFx = true; }], ['끔', () => !s.zoomFx, () => { s.zoomFx = false; }]], '강한 타격 때 화면이 살짝 당겨짐');
     row('스킬 시전', [['즉시', () => s.castMode === 'instant', () => { s.castMode = 'instant'; }], ['누르고 떼서', () => s.castMode === 'release', () => { s.castMode = 'release'; }]], '누르고 떼서: 누르는 동안 바닥에 범위 표시');
+    row('허공 공격 방지', [['켬', () => s.whiffGuard, () => { s.whiffGuard = true; }], ['끔', () => !s.whiffGuard, () => { s.whiffGuard = false; }]], '액션 모드: 적이 없는 바닥을 누르면 휘두르지 않고 걷는다 · Shift+클릭 = 제자리 공격');
+    row('사거리 표시', [['항상', () => s.rangeDisplay === 'always', () => { s.rangeDisplay = 'always'; }], ['공격할 때만', () => s.rangeDisplay === 'attack', () => { s.rangeDisplay = 'attack'; }], ['끄기', () => s.rangeDisplay === 'off', () => { s.rangeDisplay = 'off'; }]], '발밑에 주력 스킬 사거리 · 사거리 밖 적 위에서는 붉게');
+    row('구역 이동 확인', [['항상 묻기', () => s.exitConfirm === 'always', () => { s.exitConfirm = 'always'; }], ['희귀 이상 남았을 때만', () => s.exitConfirm === 'rare', () => { s.exitConfirm = 'rare'; }], ['묻지 않기', () => s.exitConfirm === 'never', () => { s.exitConfirm = 'never'; }]], '다음 구역 계단을 누르면 바닥에 남은 아이템·정예·탐험률을 보여 준다');
     row('도트 선명 모드', [['켬', () => s.pixelCrisp, () => { s.pixelCrisp = true; }], ['끔', () => !s.pixelCrisp, () => { s.pixelCrisp = false; }]], '캐릭터 도트를 정수 배율(화면 2배)로 — 끄면 2.25배로 조금 더 크지만 도트 크기가 고르지 않음');
     row('각인 홈 표시', [['항상', () => s.socketDisplay === 'always', () => { s.socketDisplay = 'always'; }], ['마우스 올렸을 때', () => s.socketDisplay === 'hover', () => { s.socketDisplay = 'hover'; }]], '아이템 그림 위에 홈·박힌 석판');
     const lv = (get: () => number, set: (v: number) => void): [string, () => boolean, () => void][] =>

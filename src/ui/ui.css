@@ -562,3 +562,19 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .codex-card.reaction .cc-name { font-size: 16px; }
 .codex-card.reaction .cc-line span { flex-shrink: 0; margin-right: 8px; }
 .codex-card.reaction .cc-line b { text-align: right; }
+
+/* v0.17.0 포탈·출구 확인창 */
+.overlay.gate .gate-card { width: 380px; cursor: default; }
+.overlay.gate .gate-card:hover { transform: none; }
+.overlay.gate-extract .gate-card { border-color: #d0a050; }
+.overlay.gate-deeper .gate-card { border-color: #9a60e0; }
+.gate-left { margin-top: 10px; padding: 6px 8px; border-radius: 3px; background: rgba(120, 90, 20, .25); color: #f0dca0; }
+.gate-left.rare { background: rgba(160, 40, 20, .35); color: #ffd0a0; border: 1px solid #c05030; }
+.gate-left.none { background: none; color: #8a8070; }
+.gate-row { display: flex; gap: 14px; margin-top: 16px; }
+.gate-check { margin-top: 12px; font-size: 13px; color: #c8b890; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+
+.tt-supply { margin-top: 6px; color: #b8b0a0; border-top: 1px dashed #6a6050; padding-top: 4px; }
+.smith-supply { padding: 10px; color: #c8a080; }
+/* 머무르기는 잠금 중에도 바로 (실수로 연 창을 빨리 닫게) */
+.overlay.gate.arming .gate-stay { pointer-events: auto; opacity: 1; filter: none; transform: none; }

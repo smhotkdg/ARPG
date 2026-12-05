@@ -9,6 +9,7 @@ import { cardCount, describeSkill, FAMILY_COLORS, FAMILY_NAMES, type CardStacks 
 const familyTag = (f?: string) => (f && f !== 'physical' ? ` · <span class="fam" style="color:${FAMILY_COLORS[f]}">${FAMILY_NAMES[f]}</span>` : '');
 import { clear, el, uiRoot } from './dom';
 import { skillGlyph } from './Hud';
+import { uiStack } from './UiStack';
 
 function overlay(cls = '') {
   return el('div', `overlay ${cls}`, uiRoot());
@@ -134,32 +135,74 @@ export function showLevelUp(level: number, first: Choice[], opts: LevelUpOpts) {
   return o;
 }
 
-export interface ExtractChoiceInfo {
+/** v0.17.0 포탈·출구 확인창 정보 */
+export interface GateInfo {
   depth: number;
-  summary: HaulSummary;
-  next: { depth: number; monsterMul: number; unlockText: string };
+  /** 탈출: 가방 요약 */
+  summary?: HaulSummary;
+  /** 더 깊이: 다음 층 */
+  next?: { depth: number; monsterMul: number; unlockText: string };
+  /** 바닥에 남은 아이템 (희귀 이상 rare개) */
+  left: { n: number; rare: number };
+  /** 구역 출구: 열지 않은 드문 파괴 오브젝트 · 남은 정예 · 탐험률 · 다음 구역 이름 */
+  zone?: { rareObjects: number; elites: number; explored: number; nextName: string; boss: boolean };
+  /** 구역 출구: '희귀 이상 남았을 때만 묻기' 체크 상태 */
+  onlyRare?: boolean;
 }
+export type GateMode = 'extract' | 'deeper' | 'zone';
 
-/** 보스 처치 후: 탈출 / 더 깊이 */
-export function showExtractChoice(info: ExtractChoiceInfo, onExtract: () => void, onDeeper: () => void) {
-  const o = overlay('return-stone');
-  el('h1', '', o, '탈출 밧줄');
-  el('div', 'hint', o, `지하 ${info.depth}층의 저주받은 대제사장이 쓰러졌다. 나갈 것인가, 더 내려갈 것인가.`).style.marginBottom = '16px';
+/**
+ * v0.17.0 포탈·출구 확인창 (탈출 밧줄 / 심연의 균열 / 구역 출구). 닫을 수 있다: ESC·[머무른다] = 취소.
+ * UI 스택에 'gate'로 등록. 빠른 연타 오작동을 막는 0.9초 잠금은 레벨업과 같다.
+ */
+export function showGateConfirm(mode: GateMode, info: GateInfo, onGo: () => void, onStay: () => void, onOnlyRare?: (v: boolean) => void) {
+  const o = overlay(`return-stone gate gate-${mode}`);
+  const TITLE = { extract: '탈출 밧줄 — 지상으로', deeper: `심연의 균열 — 지하 ${info.next?.depth ?? info.depth + 1}층`, zone: info.zone?.boss ? '보스방 — 저주받은 대제사장' : `▼ 지하 ${info.depth}층 다음 구역` };
+  el('h1', '', o, TITLE[mode]);
+  const SUB = {
+    extract: `지하 ${info.depth}층의 저주받은 대제사장이 쓰러졌다. 지금 올라가면 가진 것을 전부 가져간다.`,
+    deeper: '더 내려가면 보상이 커지지만, 죽으면 반입 장비까지 잃는다.',
+    zone: `${info.zone?.nextName ?? '다음 구역'}(으)로 내려간다 — <b>이 구역으로는 돌아올 수 없다</b>`,
+  };
+  el('div', 'hint', o, SUB[mode]).style.marginBottom = '14px';
   const row = el('div', 'choice-row', o);
   const g = guardChoices(o);
-  const s = info.summary;
-  const a = el('div', 'choice wide', row);
-  el('div', 'icon', a, '⌂').style.color = '#9fd0ff';
-  el('div', 'title', a, '탈출');
-  const order = ['runeword', 'unique', 'rare', 'magic', 'normal'];
-  const counts = order.filter((k) => s.byRarity[k]).map((k) => `<span style="color:${RARITY_CSS[k as keyof typeof RARITY_CSS]}">${RARITY_NAMES[k]} ${s.byRarity[k]}</span>`).join(' · ') || '<span class="hint">장비 없음</span>';
-  const runes = s.runes.length ? s.runes.map((r) => `<span class="rune-chip">${getRune(r).glyph}</span>`).join('') : '<span class="hint">없음</span>';
-  el('div', 'desc', a, `가방·장비·석판·골드를 <b>전부</b> 창고로 가져간다.<br><br>장비: ${counts}<br>석판: ${runes}<br>이번 판 골드: <b style="color:#e8d070">${s.gold}</b><br>추정 가치: <b style="color:#e8d070">${s.value} 골드</b>`);
-  g.bind(a, () => { o.remove(); onExtract(); });
-  const b = el('div', 'choice wide', row);
-  el('div', 'icon', b, '⚔').style.color = '#ff9a70';
-  el('div', 'title', b, `더 아래로 — 지하 ${info.next.depth}층`);
-  el('div', 'desc', b, `몬스터 체력·피해 <b>×${info.next.monsterMul.toFixed(1)}</b><br>새 보상: ${info.next.unlockText}<br><br><span style="color:#ff6a6a">죽으면 반입 장비까지 전부 잃는다 — 안전 주머니만 남는다</span>`);
-  g.bind(b, () => { o.remove(); onDeeper(); });
-  return o;
+  let done = false;
+  const close = () => { if (done) return; done = true; g.dispose(); uiStack.remove('gate'); o.remove(); };
+  const card = el('div', 'choice wide gate-card', row);
+  const icon = el('div', 'icon', card, mode === 'extract' ? '⌂' : mode === 'deeper' ? '✦' : '▼');
+  icon.style.color = mode === 'extract' ? '#ffc070' : mode === 'deeper' ? '#c090ff' : '#9fd0ff';
+  const lines: string[] = [];
+  if (mode === 'extract' && info.summary) {
+    const s = info.summary;
+    const order = ['runeword', 'unique', 'rare', 'magic', 'normal'];
+    const counts = order.filter((k) => s.byRarity[k]).map((k) => `<span style="color:${RARITY_CSS[k as keyof typeof RARITY_CSS]}">${RARITY_NAMES[k]} ${s.byRarity[k]}</span>`).join(' · ') || '<span class="hint">장비 없음</span>';
+    const runes = s.runes.length ? s.runes.map((r) => `<span class="rune-chip">${getRune(r).glyph}</span>`).join('') : '<span class="hint">없음</span>';
+    lines.push(`가방·장비·석판·골드를 <b>전부</b> 창고로 가져간다.`, `장비: ${counts}`, `석판: ${runes}`, `이번 판 골드: <b style="color:#e8d070">${s.gold}</b>`, `추정 가치: <b style="color:#e8d070">${s.value} 골드</b>`);
+  } else if (mode === 'deeper' && info.next) {
+    lines.push(`몬스터 체력·피해 <b>×${info.next.monsterMul.toFixed(1)}</b>`, `새 보상: ${info.next.unlockText}`, `<span style="color:#ff6a6a">죽으면 반입 장비까지 전부 잃는다 — 안전 주머니만 남는다</span>`);
+  } else if (mode === 'zone' && info.zone) {
+    const z = info.zone;
+    lines.push(`열지 않은 드문 오브젝트: <b>${z.rareObjects}</b>`, `처치하지 않은 정예: <b>${z.elites}</b>`, `탐험률: <b>${z.explored}%</b>`);
+  }
+  // 바닥에 남은 아이템 경고 (모든 모드)
+  const warn = info.left.n > 0
+    ? `<div class="gate-left ${info.left.rare ? 'rare' : ''}">⚠ 바닥에 남은 아이템 <b>${info.left.n}개</b>${info.left.rare ? ` (희귀 이상 <b>${info.left.rare}개</b>)` : ''}</div>`
+    : '<div class="gate-left none">바닥에 남은 아이템 없음</div>';
+  el('div', 'desc', card, lines.join('<br>') + warn);
+  const foot = el('div', 'gate-row', o);
+  const go = el('button', 'btn go gate-go', foot, mode === 'extract' ? '탈출한다' : '내려간다');
+  const stay = el('button', 'btn gate-stay', foot, '머무른다 (Esc)');
+  g.bind(go, () => { close(); onGo(); });
+  g.bind(stay, () => { close(); onStay(); });
+  // 머무르기는 잠금 없이 바로 (실수로 연 창을 빨리 닫을 수 있게)
+  stay.addEventListener('click', () => { if (!done) { close(); onStay(); } });
+  if (mode === 'zone' && onOnlyRare) {
+    const lab = el('label', 'gate-check', o);
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!info.onlyRare;
+    cb.onchange = () => onOnlyRare(cb.checked);
+    lab.prepend(cb); lab.append(' 희귀 이상 아이템이 남아 있을 때만 묻기 (설정 › 구역 이동 확인)');
+  }
+  uiStack.push({ id: 'gate', close: () => { close(); onStay(); }, el: o });
+  return { el: o, close };
 }

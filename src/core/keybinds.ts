@@ -2,7 +2,9 @@
 import data from '../data/keybinds.json';
 
 export type ControlModeKey = 'action' | 'classic';
-export type BindAction = 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dash' | 'pickup' | 'nearby' | 'inventory' | 'codex' | 'map' | 'potion' | 'skillInfo';
+export type BindAction = 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dash' | 'pickup' | 'nearby' | 'inventory' | 'codex' | 'map' | 'potion' | 'skillInfo' | 'interact';
+/** v0.17.0 문맥 키: 다른 행동과 키를 같이 써도 된다 (근처에 상호작용 대상이 있을 때만 먼저 처리) */
+export const CONTEXT_ACTIONS: BindAction[] = ['interact'];
 export type Keymap = Record<BindAction, string>;
 export type KeybindOverrides = Partial<Record<ControlModeKey, Partial<Keymap>>>;
 
@@ -36,9 +38,10 @@ export function keyLabel(key: string): string {
   return ({ SPACE: 'Space', TAB: 'Tab', ESCAPE: 'Esc', SHIFT: 'Shift', CTRL: 'Ctrl', CAPS: 'Caps' } as Record<string, string>)[key] ?? key;
 }
 
-/** 키 이름 → 행동 */
+/** 키 이름 → 행동 (문맥 키는 그 키를 쓰는 다른 행동이 없을 때만) */
 export function actionOfKey(map: Keymap, key: string): BindAction | null {
-  for (const a of BIND_ACTIONS) if (map[a] === key) return a;
+  for (const a of BIND_ACTIONS) if (map[a] === key && !CONTEXT_ACTIONS.includes(a)) return a;
+  for (const a of CONTEXT_ACTIONS) if (map[a] === key) return a;
   return null;
 }
 
@@ -52,7 +55,8 @@ export function rebind(ov: KeybindOverrides, mode: ControlModeKey, action: BindA
   const cur = keymapOf(mode, ov);
   const prev = cur[action];
   if (prev === key) return { ok: true, swappedWith: null };
-  const other = actionOfKey(cur, key);
+  // 문맥 키(상호작용)는 다른 행동과 겹쳐도 맞바꾸지 않는다
+  const other = CONTEXT_ACTIONS.includes(action) ? null : (BIND_ACTIONS.find((a) => cur[a] === key && !CONTEXT_ACTIONS.includes(a)) ?? null);
   const next: Partial<Keymap> = { ...(ov[mode] ?? {}), [action]: key };
   if (other) next[other] = prev;
   // 기본값과 같은 항목은 지워 둔다 (기본값이 바뀌면 따라가도록)

@@ -1,6 +1,6 @@
 // 베이스캠프 시설 패널: 보급관 · 수집가 · 후원 재단 의뢰 · 시설 · 도박(4종) · 박물관
 import { getBase, getRune, HIDEOUT, RUNES, WEAPON_TYPES } from '../core/data';
-import { itemColorKey, itemDisplayName } from '../core/items';
+import { itemColorKey, itemDisplayName, supplyBlock } from '../core/items';
 import {
   buyStock, claimQuest, describeQuest, describeRequest, exhibit, FACILITIES, FACILITY_IDS, facilityLevel, facilityUpgradeCost,
   fulfillRequest, requestMatches, rerollQuest, sell, sellPrice, unexhibit, upgradeFacility, vendorLevel, type Reward,
@@ -103,7 +103,7 @@ export function renderVendor(body: HTMLElement, ctx: HideoutCtx) {
   if (!it) el('div', 'hint', row, '선택한 아이템 없음');
   else {
     itemChip(row, it);
-    btn(row, `판매 ${sellPrice(it)} 골드`, null, () => {
+    btn(row, `판매 ${sellPrice(it)} 골드`, supplyBlock(it, 'sell'), () => {
       if (!removeOwned(it)) return;
       const g = sell(p(), it); ctx.select(null); persist(); playSfx('gold'); toast(`판매 +${g} 골드`); ctx.rerender();
     });

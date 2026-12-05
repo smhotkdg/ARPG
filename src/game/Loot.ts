@@ -1,4 +1,5 @@
 // 바닥 아이템: 드랍 연출, 등급색 라벨, Alt 전체 표시, 줍기
+import { inAvoid } from '../core/portals';
 import Phaser from 'phaser';
 import { depthOf, tileToScreen, type Vec } from '../core/iso';
 import { itemColorKey, itemDisplayName, type Drop } from '../core/items';
@@ -63,10 +64,10 @@ export class LootManager {
   }
   private onBlur = () => { this.altHeld = false; this.dirty = true; };
 
-  /** 드랍 목록을 (x,y) 주변에 흩뿌린다 */
-  spawnDrops(x: number, y: number, drops: Drop[]) {
+  /** 드랍 목록을 (x,y) 주변에 흩뿌린다. avoid: v0.17.0 금지 영역(보스방 포탈 자리) */
+  spawnDrops(x: number, y: number, drops: Drop[], avoid: { x: number; y: number; r: number }[] = []) {
     // v0.13.0 나선형 분산: 서로·기존 아이템과 최소 0.45타일 (벽 밖으로 안 나감)
-    const spots = spreadDrops(x, y, drops.length, this.items.map((g) => ({ x: g.x, y: g.y })), (px, py) => this.w.map.walkableR(px, py, 0.2));
+    const spots = spreadDrops(x, y, drops.length, this.items.map((g) => ({ x: g.x, y: g.y })), (px, py) => this.w.map.walkableR(px, py, 0.2) && !inAvoid(px, py, avoid));
     drops.forEach((d, i) => this.spawn(d, spots[i], { x, y }));
   }
 

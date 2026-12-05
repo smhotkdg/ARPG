@@ -264,7 +264,7 @@ export class SkillRunner {
         playSfx(ws.swing);
         w.moveActor(p, -dir.x * COMBAT.step.gunRecoil, -dir.y * COMBAT.step.gunRecoil);
         p.view.attackLunge(-sp.x / l, -sp.y / l, 6, 60);
-        w.fx.shellCasing(p.x, p.y, ang);
+        w.fx.shellCasing(p.x, p.y, ang, w.rig?.gripWorld());
         if (ws.shell) playSfx(ws.shell, { delay: 0.28 });
         return;
       }
@@ -275,9 +275,11 @@ export class SkillRunner {
   arrow(id: string, dir: Vec, q: Prm, pct: number, pierce: number, width: number, color: number, extra: (m: Monster) => void = () => {}) {
     const w = this.w; const p = this.p;
     const endEx = this.mod(id, 'endExplode');
-    { const sp = tileToScreen(dir.x, dir.y); w.fx.muzzleFlash(p.x, p.y, Math.atan2(sp.y, sp.x)); }
+    // v0.17.0 총구 섬광·탄 궤적은 무기 끝(tip)에서 + 리그 반동
+    const muzzle = w.gunFired();
+    { const sp = tileToScreen(dir.x, dir.y); w.fx.muzzleFlash(p.x, p.y, Math.atan2(sp.y, sp.x), muzzle); }
     w.firePlayerProjectile({
-      from: p, dir, speed: (q.speed ?? 16) * 1.25, range: q.range ?? 9, width, pierce, texture: 'bullet', tint: color,
+      from: p, dir, speed: (q.speed ?? 16) * 1.25, range: q.range ?? 9, width, pierce, texture: 'bullet', tint: color, muzzle,
       onHit: (m, pr) => {
         const killed = this.hit(m, id, pct, { knockback: q.knockback ?? 0.25, hitstop: 40, ranged: true });
         w.fx.sparks(m.x, m.y, m.view.height * 0.55, 0xfff0c0, 8, 1);
@@ -433,17 +435,18 @@ export class SkillRunner {
           for (const m of w.monstersInRadius(x, y, q.radius)) onHit(m);
           if (q.field) w.addField({ pts: [{ x, y }], r: q.radius * 0.8, dpsMul: 0.5, until: w.time + q.field, tick: 0.5, color, status: def.family === 'fire' ? 'burn' : def.family === 'poison' ? 'poison' : undefined });
         };
+        const muzzle = w.gunFired();
         for (let i = 0; i < count; i++) {
           const a = count === 1 ? 0 : -spread / 2 + (spread * i) / (count - 1);
           const d = this.rotate(dir, a);
           let boomed = false;
           w.firePlayerProjectile({
-            from: p, dir: d, speed: (q.speed ?? 16) * 1.25, range: q.range ?? 9, width: 0.35, pierce: q.radius ? 0 : Math.round(q.pierce ?? 0), texture: 'bullet', tint: color,
+            from: p, dir: d, speed: (q.speed ?? 16) * 1.25, range: q.range ?? 9, width: 0.35, pierce: q.radius ? 0 : Math.round(q.pierce ?? 0), texture: 'bullet', tint: color, muzzle,
             onHit: (m) => { if (q.radius) { boomed = true; explode(m.x, m.y); } else onHit(m, q.damage, { ranged: true }); },
             onEnd: (pr) => { if (q.radius && !boomed) explode(pr.x, pr.y); },
           });
         }
-        { const sp = tileToScreen(dir.x, dir.y); w.fx.muzzleFlash(p.x, p.y, Math.atan2(sp.y, sp.x)); }
+        { const sp = tileToScreen(dir.x, dir.y); w.fx.muzzleFlash(p.x, p.y, Math.atan2(sp.y, sp.x), muzzle); }
         break;
       }
       case 'field': {

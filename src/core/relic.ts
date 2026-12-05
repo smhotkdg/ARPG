@@ -139,7 +139,7 @@ export const museumEffect = (p: Profile, key: 'questRewardMul' | 'vendorDepthBon
 /** 기증 가능: 진품 유물(최종 감정) 또는 장비 */
 export function canDonate(it: Item): string | null {
   if (it.kind === 'consumable') return it.cid === 'relic' && finalAuthentic(it) ? null : '최종 감정에서 진품으로 확인된 유물만 기증할 수 있습니다';
-  if (it.kind === 'equip') return it.unid ? '먼저 감정해야 합니다' : null;
+  if (it.kind === 'equip') return it.supply ? '보급품은 기증할 수 없습니다' : it.unid ? '먼저 감정해야 합니다' : null;
   return '석판은 기증할 수 없습니다';
 }
 export function donationFame(it: Item) {

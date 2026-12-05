@@ -22,7 +22,10 @@ export async function startAnchorEditor() {
   const anims = Object.keys(data.anims).filter((a) => a !== 'reference');
   const weaponIds = Object.keys(data.weapons).filter((w) => !(data.weapons[w] as { offhand?: boolean }).offhand);
   const offIds = Object.keys(data.weapons).filter((w) => (data.weapons[w] as { offhand?: boolean }).offhand);
-  const st = { anim: 'slash', dir: 'se' as 'se' | 'ne', frame: 0, weapon: 'machete', off: '' as string, hand: 'main' as 'main' | 'off', mirror: false, playing: false, dirty: false };
+  const DIRS = ['s', 'se', 'e', 'ne', 'n'];   // v0.17.0 그림 방향 (sw·w·nw는 M 반전 미리보기)
+  const DIR_KO: Record<string, string> = { s: '정면', se: '남동', e: '정측면', ne: '북동', n: '정후면' };
+  const MIR_KO: Record<string, string> = { s: '정면 반전', se: '남서', e: '서', ne: '북서', n: '정후면 반전' };
+  const st = { anim: 'slash', dir: 'se' as string, frame: 0, weapon: 'machete', off: '' as string, hand: 'main' as 'main' | 'off', mirror: false, playing: false, dirty: false };
 
   document.body.innerHTML = '';
   document.body.style.cssText = 'margin:0;background:#1a1612;color:#e8dcb8;font:14px "Malgun Gothic",sans-serif;';
@@ -39,7 +42,7 @@ export async function startAnchorEditor() {
   row('보조구', sel(['', ...offIds], '', (v) => { st.off = v; }));
   const info = document.createElement('pre'); info.style.cssText = 'background:#0e0c0a;padding:8px;white-space:pre-wrap;margin:0;'; side.append(info);
   const help = document.createElement('div');
-  help.innerHTML = '클릭 = 손 위치 · 휠 = 각도(Shift: 1°) · <b>F</b> 앞/뒤 · <b>Tab</b> 주/보조 손 · <b>←/→</b> 프레임 · <b>↑/↓</b> 동작 · <b>D</b> 남동/북동 · <b>M</b> 좌우 반전(남서·북서) 미리보기 · <b>Space</b> 재생 · <b>G</b> 무기 쥐는 점을 클릭 위치로';
+  help.innerHTML = '클릭 = 손 위치 · 휠 = 각도(Shift: 1°) · <b>F</b> 앞/뒤 · <b>Tab</b> 주/보조 손 · <b>←/→</b> 프레임 · <b>↑/↓</b> 동작 · <b>D</b> 방향(정면·남동·정측면·북동·정후면) · <b>M</b> 좌우 반전(남서·북서) 미리보기 · <b>Space</b> 재생 · <b>G</b> 무기 쥐는 점을 클릭 위치로';
   side.append(help);
   const save = document.createElement('button'); save.textContent = '저장'; save.style.cssText = 'padding:8px;font-size:16px;'; side.append(save);
   const status = document.createElement('div'); side.append(status);
@@ -65,10 +68,10 @@ export async function startAnchorEditor() {
     };
     const drawOff = () => { if (!st.off || (data.weapons[st.weapon] as WeaponDef).twoHanded) return; const img = wImgs[st.off]; if (!img) return; ctx.drawImage(img, (a.offHand.x - img.width / 2) * Z, (a.offHand.y - img.height * 0.3) * Z, img.width * Z, img.height * Z); };
     if (a.weaponLayer === 'back') drawWeapon();
-    if (st.dir === 'ne') drawOff();
+    if (st.dir === 'ne' || st.dir === 'n') drawOff();
     ctx.drawImage(body, f.x, f.y, f.w, f.h, 0, 0, f.w * Z, f.h * Z);
     if (a.weaponLayer === 'front') drawWeapon();
-    if (st.dir === 'se') drawOff();
+    if (st.dir !== 'ne' && st.dir !== 'n') drawOff();
     // 앵커 표시
     const mark = (p: { x: number; y: number; angle: number }, col: string, on: boolean) => {
       const x = (p.x + 0.5) * Z, y = (p.y + 0.5) * Z;
@@ -78,7 +81,7 @@ export async function startAnchorEditor() {
     mark(a.mainHand, '#ff5050', st.hand === 'main'); mark(a.offHand, '#50a0ff', st.hand === 'off');
     ctx.restore();
     ctx.fillStyle = '#e8dcb8'; ctx.font = '16px sans-serif';
-    ctx.fillText(`${key()}  ${st.mirror ? (st.dir === 'se' ? '(남서 미리보기)' : '(북서 미리보기)') : st.dir === 'se' ? '남동' : '북동'}  레이어 ${a.weaponLayer}${a.edited ? '  · 수정됨' : ''}${gripMode ? '  · [쥐는 점 지정 중]' : ''}`, 8, c[1] * Z + 26);
+    ctx.fillText(`${key()}  ${st.mirror ? `(${MIR_KO[st.dir]} 미리보기)` : DIR_KO[st.dir]}  레이어 ${a.weaponLayer}${a.edited ? '  · 수정됨' : ''}${gripMode ? '  · [쥐는 점 지정 중]' : ''}`, 8, c[1] * Z + 26);
     info.textContent = JSON.stringify({ frame: key(), ...a, weapon: { id: st.weapon, ...(data.weapons[st.weapon] as WeaponDef) } }, null, 1);
     animSel.value = st.anim;
   }
@@ -113,7 +116,7 @@ export async function startAnchorEditor() {
     else if (e.key === 'f' || e.key === 'F') { fr().weaponLayer = fr().weaponLayer === 'front' ? 'back' : 'front'; touch(); }
     else if (e.key === 'Tab') st.hand = st.hand === 'main' ? 'off' : 'main';
     else if (e.key === 'm' || e.key === 'M') st.mirror = !st.mirror;
-    else if (e.key === 'd' || e.key === 'D') st.dir = st.dir === 'se' ? 'ne' : 'se';
+    else if (e.key === 'd' || e.key === 'D') { const have = DIRS.filter((d) => atlas.frames[`${st.anim}_${d}_0`]); st.dir = have[(have.indexOf(st.dir) + 1) % have.length] ?? 'se'; }
     else if (e.key === 'g' || e.key === 'G') gripMode = !gripMode;
     else if (e.key === ' ') {
       st.playing = !st.playing;

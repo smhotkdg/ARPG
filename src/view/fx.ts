@@ -217,11 +217,11 @@ export class Fx {
     this.scene.tweens.add({ targets: img, scaleX: 0.1, scaleY: 0.1, alpha: 0, duration: 320, ease: 'Cubic.easeIn', onComplete: () => img.destroy() });
   }
 
-  /** 먼지 */
-  dust(tx: number, ty: number, count = 6, spread = 1) {
+  /** 먼지 (v0.17.0 색 지정: 바이옴 바닥색) */
+  dust(tx: number, ty: number, count = 6, spread = 1, color = 0x8a7a66) {
     const p = tileToScreen(tx, ty);
     for (let i = 0; i < count; i++) {
-      const d = this.scene.add.image(p.x, p.y, 'glow').setTint(0x8a7a66).setAlpha(0.55).setScale(0.4).setDepth(depthOf(tx, ty, 2));
+      const d = this.scene.add.image(p.x, p.y, 'glow').setTint(color).setAlpha(0.55).setScale(0.4).setDepth(depthOf(tx, ty, 2));
       const a = Phaser.Math.FloatBetween(0, Math.PI * 2);
       const r = Phaser.Math.Between(16, 40) * spread;
       this.scene.tweens.add({ targets: d, x: d.x + Math.cos(a) * r, y: d.y + Math.sin(a) * r * 0.5 - 8, scale: 1.1, alpha: 0,
@@ -255,19 +255,25 @@ export class Fx {
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 3).setScale(0.7, 0.5).setAlpha(0.7);
     this.scene.tweens.add({ targets: s, alpha: 0, scaleX: 0.2, duration: 160, onComplete: () => s.destroy() });
   }
-  /** 총구 섬광 */
-  muzzleFlash(tx: number, ty: number, rot: number) {
+  /** 투사체 꼬리 (화면 좌표) */
+  trailAt(sx: number, sy: number, rot: number, color = 0xfff4d0) {
+    const s = this.scene.add.image(sx, sy, 'streak').setRotation(rot + Math.PI).setOrigin(0, 0.5).setTint(color)
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 3).setScale(0.7, 0.5).setAlpha(0.7);
+    this.scene.tweens.add({ targets: s, alpha: 0, scaleX: 0.2, duration: 160, onComplete: () => s.destroy() });
+  }
+  /** 총구 섬광. at: v0.17.0 무기 끝(tip) 화면 좌표 — 없으면 플레이어 앞 */
+  muzzleFlash(tx: number, ty: number, rot: number, at?: { x: number; y: number } | null) {
     const p = tileToScreen(tx, ty);
-    const s = this.scene.add.image(p.x + Math.cos(rot) * 18, p.y - 34 + Math.sin(rot) * 18, 'spark').setTint(0xffd060).setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 1).setScale(2.2, 1.2).setRotation(rot);
+    const s = this.scene.add.image(at ? at.x + Math.cos(rot) * 3 : p.x + Math.cos(rot) * 18, at ? at.y + Math.sin(rot) * 3 : p.y - 34 + Math.sin(rot) * 18, 'spark').setTint(0xffd060).setBlendMode(Phaser.BlendModes.ADD).setDepth(FX_DEPTH - 1).setScale(2.2, 1.2).setRotation(rot);
     this.scene.tweens.add({ targets: s, alpha: 0, scaleX: 0.6, duration: 90, onComplete: () => s.destroy() });
   }
   /** v0.15.0 탄피: 총 옆으로 튀어 바닥에 떨어짐 */
-  shellCasing(tx: number, ty: number, rot: number) {
+  shellCasing(tx: number, ty: number, rot: number, from?: { x: number; y: number } | null) {
     const p = tileToScreen(tx, ty);
     const side = Math.cos(rot) >= 0 ? -1 : 1;
-    const g = this.scene.add.rectangle(p.x, p.y - 34, 3, 2, 0xd8b050).setDepth(FX_DEPTH - 2);
+    const g = this.scene.add.rectangle(from?.x ?? p.x, from?.y ?? p.y - 34, 3, 2, 0xd8b050).setDepth(FX_DEPTH - 2);
     this.scene.tweens.add({ targets: g, x: p.x + side * (14 + Math.random() * 8), duration: 320, ease: 'Quad.easeOut' });
-    this.scene.tweens.add({ targets: g, y: p.y - 48, duration: 120, ease: 'Quad.easeOut', yoyo: false, onComplete: () => {
+    this.scene.tweens.add({ targets: g, y: (from?.y ?? p.y - 34) - 14, duration: 120, ease: 'Quad.easeOut', yoyo: false, onComplete: () => {
       this.scene.tweens.add({ targets: g, y: p.y - 2 + Math.random() * 4, angle: 200, duration: 200, ease: 'Bounce.easeOut', onComplete: () => {
         this.scene.tweens.add({ targets: g, alpha: 0, delay: 900, duration: 400, onComplete: () => g.destroy() });
       } });

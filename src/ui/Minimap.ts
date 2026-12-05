@@ -6,15 +6,16 @@ import type { Vec } from '../core/iso';
 import { el, uiRoot } from './dom';
 import { uiStack } from './UiStack';
 
-export type MinimapIconKind = 'exit' | 'bossDoor' | 'sealed' | 'rope' | 'item' | 'unique' | 'elite' | 'boss' | 'rare';
+export type MinimapIconKind = 'exit' | 'bossDoor' | 'sealed' | 'rope' | 'rift' | 'item' | 'unique' | 'elite' | 'boss' | 'rare';
 export interface MinimapIcon { kind: MinimapIconKind; x: number; y: number }
 export const MINIMAP = cfg;
 
-const ICON_STYLE: Record<MinimapIconKind, { color: string; r: number; shape: 'dot' | 'diamond' | 'tri' | 'ring' | 'square' }> = {
+const ICON_STYLE: Record<MinimapIconKind, { color: string; r: number; shape: 'dot' | 'diamond' | 'tri' | 'up' | 'ring' | 'square' }> = {
   exit: { color: '#7fc0ff', r: 5, shape: 'tri' },
   bossDoor: { color: '#c080ff', r: 6, shape: 'tri' },
   sealed: { color: '#9fe6ff', r: 5, shape: 'ring' },
-  rope: { color: '#9fff9f', r: 6, shape: 'tri' },
+  rope: { color: '#ffc070', r: 6, shape: 'up' },        // v0.17.0 탈출 밧줄(지상으로): 따뜻한 색 위 삼각형
+  rift: { color: '#b070ff', r: 5.5, shape: 'diamond' }, // v0.17.0 심연의 균열(더 깊이): 보라 마름모
   item: { color: '#ffe14a', r: 2.6, shape: 'square' },
   unique: { color: '#ff9a2a', r: 3, shape: 'square' },
   elite: { color: '#ff6a3a', r: 3.2, shape: 'dot' },
@@ -99,6 +100,7 @@ export class Minimap {
     if (st.shape === 'dot') ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
     else if (st.shape === 'square') ctx.rect(c.x - r, c.y - r, r * 2, r * 2);
     else if (st.shape === 'diamond') { ctx.moveTo(c.x, c.y - r * 1.3); ctx.lineTo(c.x + r, c.y); ctx.lineTo(c.x, c.y + r * 1.3); ctx.lineTo(c.x - r, c.y); ctx.closePath(); }
+    else if (st.shape === 'up') { ctx.moveTo(c.x - r, c.y + r * 0.7); ctx.lineTo(c.x + r, c.y + r * 0.7); ctx.lineTo(c.x, c.y - r); ctx.closePath(); }
     else if (st.shape === 'tri') { ctx.moveTo(c.x - r, c.y - r * 0.7); ctx.lineTo(c.x + r, c.y - r * 0.7); ctx.lineTo(c.x, c.y + r); ctx.closePath(); }
     else { ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.lineWidth = 2 / scale; ctx.strokeStyle = st.color; ctx.stroke(); this.lastIcons.push({ kind: ic.kind, px: c.x, py: c.y }); return; }
     ctx.fill(); ctx.stroke();

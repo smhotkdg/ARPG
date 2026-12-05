@@ -23,7 +23,7 @@ const tierKey = (it: EquipItem): keyof typeof data.yield => (it.runeword ? 'rune
 
 /** 분해 미리보기 (재료는 범위, 석판은 회수 개수) */
 export function salvagePreview(it: Item): { mats: Partial<Record<MaterialId, [number, number]>>; runes: number } | null {
-  if (it.kind !== 'equip') return null;
+  if (it.kind !== 'equip' || it.supply) return null;   // v0.17.0 보급품: 분해 결과 없음
   const y = data.yield[tierKey(it)] as Partial<Record<MaterialId, [number, number]>>;
   const out: Partial<Record<MaterialId, [number, number]>> = {};
   for (const m of MATERIAL_IDS) if (y[m]) out[m] = [y[m]![0], y[m]![1]];
@@ -75,7 +75,7 @@ export function bulkTargets(p: Profile, f: BulkFilter): { targets: EquipItem[]; 
   const targets: EquipItem[] = []; const excluded: Partial<Record<ExcludeReason, number>> = {};
   const ex = (r: ExcludeReason) => { excluded[r] = (excluded[r] ?? 0) + 1; };
   for (const it of p.stash.items()) {
-    if (it.kind !== 'equip') continue;
+    if (it.kind !== 'equip' || it.supply) continue;
     if (RARITY_ORDER.indexOf(it.rarity) > RARITY_ORDER.indexOf(f.maxRarity) && !it.runeword) continue;
     if (f.maxQuality !== 'any' && QUALITY_ORDER.indexOf(it.quality ?? 'normal') > QUALITY_ORDER.indexOf(f.maxQuality)) continue;
     if (f.unrelatedOnly && relatedToBuild(p, it)) continue;
@@ -106,7 +106,7 @@ export function makeBulkRequest(rng: Rng): BulkRequest {
   return { type: 'bulk', slot: rng.pick(BASE_SLOTS), rarity: rng.pick(data.bulk.rarities) as 'magic' | 'rare', count: rng.int(data.bulk.count[0], data.bulk.count[1]) };
 }
 export function bulkMatches(r: BulkRequest, it: EquipItem) {
-  return getBase(it.baseId).slot === r.slot && it.rarity === r.rarity && !it.runeword && !it.locked;
+  return !it.supply && !it.bought && getBase(it.baseId).slot === r.slot && it.rarity === r.rarity && !it.runeword && !it.locked;
 }
 /** 창고에서 맞는 것을 값이 낮은 순으로 골라 납품 (잠긴 것 제외) */
 export function bulkCandidates(p: Profile, r: BulkRequest): EquipItem[] {
@@ -124,7 +124,7 @@ export function maybeJunkCart(p: Profile, rng: Rng): boolean {
   return true;
 }
 export const junkPrice = (it: Item) => Math.round(sellPrice(it) * data.junkCart.premium);
-export function junkMatch(o: JunkOffer, it: Item) { return it.kind === 'equip' && !it.locked && !it.runeword && getBase(it.baseId).slot === o.slot && it.rarity === o.rarity; }
+export function junkMatch(o: JunkOffer, it: Item) { return it.kind === 'equip' && !it.supply && !it.locked && !it.runeword && getBase(it.baseId).slot === o.slot && it.rarity === o.rarity; }
 export function sellToCart(p: Profile, offerIndex: number, it: EquipItem): number | null {
   const o = p.junkCart?.offers[offerIndex];
   if (!o || o.left <= 0 || !junkMatch(o, it) || !p.stash.get(it.uid)) return null;

@@ -15,7 +15,8 @@ import { banner, toast } from '../ui/Notify';
 import SKILLS_JSON from '../data/skills.json';
 import { COMBAT_CFG, getReaction } from '../core/combat';
 import { tooltip } from '../ui/Tooltip';
-import { showExtractChoice, showLevelUp } from '../ui/Overlays';
+import { showGateConfirm, showLevelUp, type GateInfo, type GateMode } from '../ui/Overlays';
+import { exploredPct, leftoverSummary, pickPortalSpots, shouldAskExit } from '../core/portals';
 import { xpToNext } from '../core/stats';
 import { CARDS, DROPTABLES, SKILL_CONFIG, UNIQUES, getDepth, getRune, getRuneword } from '../core/data';
 import { createRune, generateItem, itemColorKey, itemDisplayName, itemValue, rollDrops, type Drop } from '../core/items';
@@ -47,7 +48,7 @@ import { PauseMenu } from '../ui/PauseMenu';
 import { clearTutorialQueue, closeTutorial, showTutorial, tutorialActive, tutorialHooks } from '../ui/Tutorial';
 import { uiStack } from '../ui/UiStack';
 import { CURSORS, type CursorKind } from '../ui/cursors';
-import { actionOfKey, codeToKey, SKILL_ACTIONS } from '../core/keybinds';
+import { actionOfKey, codeToKey, keyLabel, SKILL_ACTIONS } from '../core/keybinds';
 import { currentKeymap } from '../game/keys';
 import { CONTROLS, quickPickTarget, sortNearby } from '../core/controls';
 import { Fx } from '../view/fx';
@@ -79,6 +80,14 @@ export class GameScene extends Phaser.Scene {
   private modal: HTMLElement | null = null;   // 레벨업/탈출 밧줄/사망 오버레이
   private pendingLevelUps = 0;
   private exitPortal: { x: number; y: number; open: boolean; sprite?: Phaser.GameObjects.Image; label?: Phaser.GameObjects.Text } | null = null;
+  /** v0.17.0 보스 처치 후 포탈 두 개 (탈출 밧줄 · 심연의 균열). 밟아도 아무 일 없고 클릭/E로 확인창 */
+  private portals: { kind: 'rope' | 'rift'; x: number; y: number; sprite: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text }[] = [];
+  private portalSpots: [{ x: number; y: number }, { x: number; y: number }] | null = null;
+  /** v0.17.0 포탈·출구 확인창 (닫을 수 있음 — ESC/머무른다) */
+  private gate: { close: () => void; mode: GateMode } | null = null;
+  /** 검증용 카운터: 확인창 열림·출구 통과 */
+  readonly gateLog = { opened: 0, stayed: 0, went: 0 };
+  static readonly INTERACT_R = 1.6;
   private leaving = false;
   private boss: Monster | null = null;
   private targetRing: Phaser.GameObjects.Image | null = null;
@@ -116,6 +125,7 @@ export class GameScene extends Phaser.Scene {
   create() {
     this.targetRing = null;
     this.modal = null; this.pendingLevelUps = 0; this.leaving = false; this.boss = null; this.exitPortal = null;
+    this.portals = []; this.portalSpots = null; this.gate = null;
     this.sealed = null; this.channel = null; this.traps = null; this.pause = null; this.pickupHeld = false; this.breakables = null; this.mmT = 0;
     uiStack.clear();
     Fx.shakeScale = FXCFG.levels[profile.settings.shake] ?? 1; Fx.zoomEnabled = profile.settings.zoomFx;
@@ -125,7 +135,7 @@ export class GameScene extends Phaser.Scene {
     this.world = new World(this, map);
     const p = this.world.spawnPlayer(map.start);
     this.ctrl = new PlayerController(this, this.world);
-    this.ctrl.inputBlocked = () => !!this.modal || !!this.pause;
+    this.ctrl.inputBlocked = () => !!this.modal || !!this.pause || !!this.gate;
     this.ctrl.attackBlocked = () => this.inv.isOpen || this.codex.isOpen;
     this.loot = new LootManager(this, this.world);
     this.hud = new Hud();
@@ -185,13 +195,8 @@ export class GameScene extends Phaser.Scene {
       return this.interactAt(wx, wy);
     };
     this.loot.onAutoPickup = (gi) => this.tryPickup(gi, 'bag', true);
-    // E: 무너진 갱 위에서는 스킬 대신 탈출 채널링
-    this.ctrl.keyInterceptor = (k) => {
-      if (k !== 'E' || !this.sealed || this.channel) return false;
-      if (dist(this.world.player, this.sealed) > 1.2) return false;
-      this.startChannel();
-      return true;
-    };
+    // v0.17.0 상호작용 키(기본 E): 근처에 무너진 갱·출구·포탈이 있으면 스킬 대신 상호작용
+    this.ctrl.keyInterceptor = (k) => k === currentKeymap().interact && this.tryInteract();
 
     this.world.on('monsterKilled', (m: Monster) => this.onMonsterKilled(m));
     // v0.15.0 상태 반응 도감 기록 · 기력 생성 반짝임
@@ -336,7 +341,7 @@ export class GameScene extends Phaser.Scene {
     const key = codeToKey(e.code);
     if (key === 'ESCAPE') { this.onEsc(); return; }
     if (key === 'TAB') e.preventDefault?.();
-    if (this.pause || this.leaving) return;
+    if (this.pause || this.leaving || this.gate) return;
     const action = actionOfKey(currentKeymap(), key);
     if (!action) return;
     const si = SKILL_ACTIONS.indexOf(action);
@@ -350,6 +355,7 @@ export class GameScene extends Phaser.Scene {
       case 'map': this.toggleBigMap(); break;
       case 'potion': this.usePotion(); break;
       case 'skillInfo': this.skillInfo.toggle(); break;
+      case 'interact': this.tryInteract(); break;
     }
   }
   private onKeyUp(e: KeyboardEvent) {
@@ -425,7 +431,8 @@ export class GameScene extends Phaser.Scene {
   minimapIcons(): MinimapIcon[] {
     const mm = this.minimap; const p = this.world.player; const out: MinimapIcon[] = [];
     const ex = this.exitPortal;
-    if (ex?.open && mm.isRevealed(ex.x, ex.y)) out.push({ kind: this.isBossMap ? 'rope' : run.mapIndex + 1 === BOSS_MAP ? 'bossDoor' : 'exit', x: ex.x, y: ex.y });
+    if (ex?.open && mm.isRevealed(ex.x, ex.y)) out.push({ kind: run.mapIndex + 1 === BOSS_MAP ? 'bossDoor' : 'exit', x: ex.x, y: ex.y });
+    for (const po of this.portals) out.push({ kind: po.kind, x: po.x, y: po.y });
     if (this.sealed && mm.isRevealed(this.sealed.x, this.sealed.y)) out.push({ kind: 'sealed', x: this.sealed.x, y: this.sealed.y });
     for (const gi of this.loot.items) {
       const rank = this.loot.candidate(gi).rank;
@@ -455,13 +462,31 @@ export class GameScene extends Phaser.Scene {
   /** 커서 아래 상호작용 대상 (출구 · 무너진 갱) → 클릭 동작 */
   private interactAt(wx: number, wy: number): (() => void) | null {
     const ex = this.exitPortal;
-    if (ex?.open && ex.sprite && Math.hypot(ex.sprite.x - wx, ex.sprite.y - 40 - wy) < 40) return () => this.ctrl.moveTo(ex);
+    if (ex?.open && ex.sprite && Math.hypot(ex.sprite.x - wx, ex.sprite.y - 40 - wy) < 40) return () => this.walkThen(ex, () => this.openZoneGate());
+    for (const po of this.portals) if (Math.hypot(po.sprite.x - wx, po.sprite.y - 40 - wy) < 40) return () => this.walkThen(po, () => this.openPortal(po.kind));
     const se = this.sealed;
     if (se && Math.hypot(se.ring.x - wx, se.ring.y - wy) < 36) {
       return () => { if (dist(this.world.player, se) <= 1.2) this.startChannel(); else this.ctrl.moveTo(se, () => this.startChannel()); };
     }
     return null;
   }
+  /** 가까우면 바로, 멀면 걸어가서 (상호작용 반경 안에 들면) 실행 */
+  private walkThen(t: { x: number; y: number }, f: () => void) {
+    if (dist(this.world.player, t) <= GameScene.INTERACT_R) f();
+    else this.ctrl.moveTo(t, f, GameScene.INTERACT_R - 0.2);
+  }
+  /** 상호작용 키: 가장 가까운 무너진 갱 · 출구 · 포탈 (반경 안). 처리했으면 true */
+  tryInteract(): boolean {
+    if (this.modal || this.gate || this.leaving || this.world.player.dead) return false;
+    const p = this.world.player;
+    if (this.sealed && !this.channel && dist(p, this.sealed) <= 1.2) { this.startChannel(); return true; }
+    const ex = this.exitPortal;
+    if (ex?.open && dist(p, ex) <= GameScene.INTERACT_R) { this.openZoneGate(); return true; }
+    const po = this.portals.filter((x) => dist(p, x) <= GameScene.INTERACT_R).sort((a, b) => dist(p, a) - dist(p, b))[0];
+    if (po) { this.openPortal(po.kind); return true; }
+    return false;
+  }
+
   /** 걸어가서 줍기 (몬스터가 다가와도 이동을 끝내고 줍는다. 새 클릭·스킬·구르기·WASD가 들어오면 취소) */
   private walkPickup(gi: GroundItem) {
     // v0.13.0 집어 올리기 거리: reachRadius 안이면 걷지 않고 바로
@@ -598,9 +623,11 @@ export class GameScene extends Phaser.Scene {
     const sprite = this.add.image(p.x, p.y, 'portal').setOrigin(0.5, 0.92).setBlendMode(Phaser.BlendModes.ADD).setDepth(depthOf(x, y, 0.3));
     this.tweens.add({ targets: sprite, alpha: 0.65, scaleX: 0.92, duration: 800, yoyo: true, repeat: -1 });
     const next = run.mapIndex + 1;
-    const label = this.add.text(p.x, p.y - 96, next <= BOSS_MAP ? `▶ ${MAP_NAMES[next]}` : '탈출 밧줄', {
-      fontFamily: 'sans-serif', fontSize: '14px', color: '#9fd0ff', stroke: '#000', strokeThickness: 3,
-    }).setOrigin(0.5).setDepth(1e7 - 20);
+    const key = keyLabel(currentKeymap().interact);
+    const label = this.add.text(p.x, p.y - 96, next === BOSS_MAP ? `보스방 — 저주받은 대제사장 (${key})` : `▼ 지하 ${run.depth}층 다음 구역 (${key})`, {
+      fontFamily: '"Malgun Gothic", sans-serif', fontSize: '14px', color: next === BOSS_MAP ? '#d8a0ff' : '#9fd0ff', stroke: '#000', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(1e7 - 20).setAlpha(0.6);
+    if (next === BOSS_MAP) sprite.setTint(0xc080ff);
     this.exitPortal = { x, y, open, sprite, label };
   }
 
@@ -649,10 +676,72 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private checkExit() {
-    const ex = this.exitPortal;
-    if (!ex?.open || this.leaving || this.modal) return;
-    if (dist(this.world.player, ex) < 0.9) this.gotoNextMap();
+  /** v0.17.0 출구·포탈 라벨: 가까이 가면 밝아지고 키 안내가 커진다 (밟는 것만으로는 아무 일 없음) */
+  private updateGateLabels() {
+    const p = this.world.player;
+    const hi = (lab: Phaser.GameObjects.Text | undefined, x: number, y: number) => {
+      if (!lab) return;
+      const near = Math.hypot(p.x - x, p.y - y) <= GameScene.INTERACT_R + 0.6;
+      lab.setAlpha(near ? 1 : 0.6).setScale(near ? 1.12 : 1);
+    };
+    const ex = this.exitPortal; if (ex?.open) hi(ex.label, ex.x, ex.y);
+    for (const po of this.portals) hi(po.label, po.x, po.y);
+  }
+
+  /** 바닥에 남은 아이템 요약 (희귀 이상 = 줍기 우선순위 6 이상) */
+  private leftover() { return leftoverSummary(this.loot.items.map((g) => this.loot.candidate(g))); }
+
+  /** v0.17.0 구역 출구: 설정(항상/희귀 이상 남았을 때만/묻지 않기)에 따라 확인창 → 다음 구역 */
+  openZoneGate() {
+    if (this.gate || this.modal || this.leaving || this.world.player.dead) return;
+    const left = this.leftover();
+    if (!shouldAskExit(profile.settings.exitConfirm, left.rare)) { this.gateLog.went++; this.gotoNextMap(); return; }
+    const m = this.world.map;
+    const next = run.mapIndex + 1;
+    const info: GateInfo = {
+      depth: run.depth, left, onlyRare: profile.settings.exitConfirm === 'rare',
+      zone: {
+        rareObjects: this.breakables?.rareLeft().length ?? 0,
+        elites: this.world.monsters.filter((o) => !o.dead && o.isElite && !o.breakable).length,
+        explored: run.revealed ? exploredPct(run.revealed, (i) => m.isFloor(i % m.width, Math.floor(i / m.width))) : 0,
+        nextName: MAP_NAMES[next] ?? '다음 구역', boss: next === BOSS_MAP,
+      },
+    };
+    this.showGate('zone', info, () => this.gotoNextMap(), (v) => { profile.settings.exitConfirm = v ? 'rare' : 'always'; persist(); });
+  }
+
+  /** v0.17.0 보스방 포탈: 탈출 밧줄(지상) / 심연의 균열(더 깊이) 확인창 */
+  openPortal(kind: 'rope' | 'rift') {
+    if (this.gate || this.modal || this.leaving || this.world.player.dead) return;
+    const left = this.leftover();
+    if (kind === 'rope') {
+      this.showGate('extract', { depth: run.depth, left, summary: summarizeHaul(runHaul()) }, () => this.finishRun('extract', 'boss'));
+    } else {
+      const next = getDepth(run.depth + 1);
+      this.showGate('deeper', { depth: run.depth, left, next: { depth: next.depth, monsterMul: next.monsterMul, unlockText: next.unlockText } }, () => this.goDeeper());
+    }
+  }
+  private showGate(mode: GateMode, info: GateInfo, onGo: () => void, onOnlyRare?: (v: boolean) => void) {
+    this.inv.toggle(false); this.codex.toggle(false);
+    this.ctrl.pointerDown = false; this.ctrl.pressKind = null; this.world.player.path = []; this.world.player.pending = null;
+    this.gateLog.opened++;
+    const h = showGateConfirm(mode, info,
+      () => { this.gate = null; this.gateLog.went++; onGo(); },
+      () => { this.gate = null; this.gateLog.stayed++; playSfx('ui'); },
+      onOnlyRare);
+    this.gate = { close: h.close, mode };
+    playSfx('portal', { vol: 0.5 });
+    if (mode !== 'zone') setTimeout(() => showTutorial('boss_choice'), 0);
+  }
+  private goDeeper() {
+    const p = this.world.player;
+    run.depth++; run.mapIndex = 0; run.hp = p.hp; run.mana = p.mana;
+    profile.stats.maxDepth = Math.max(profile.stats.maxDepth, run.depth);
+    persist();
+    this.leaving = true;
+    playSfx('portal');
+    this.cameras.main.fadeOut(300, 0, 0, 0);
+    this.time.delayedCall(320, () => this.scene.restart());
   }
 
   gotoNextMap() {
@@ -679,7 +768,14 @@ export class GameScene extends Phaser.Scene {
       const prm = getResonance('moonlit_treasury').params!;
       drops.push({ type: 'gold', amount: Math.round(rng.int(prm.goldMin, prm.goldMax) * (1 + s.goldFind / 100)) });
     }
-    if (drops.length) this.loot.spawnDrops(m.x, m.y, drops);
+    // v0.17.0 보스: 포탈 자리를 먼저 정하고 드랍은 그 자리를 피해 흩뿌린다
+    let avoid: { x: number; y: number; r: number }[] = [];
+    if (m.isBoss) {
+      const arena = this.world.map.rooms[1] ?? this.world.map.rooms[0];
+      this.portalSpots = pickPortalSpots(arena, m, (x, y) => this.world.map.walkableR(x, y, 0.45));
+      avoid = this.portalSpots.map((s) => ({ ...s, r: 1.4 }));
+    }
+    if (drops.length) this.loot.spawnDrops(m.x, m.y, drops, avoid);
     if (m.isElite) run.elitesKilled++;
     if (m.isBoss && weaponTag(run.equipment) === 'ranged') run.bossKilledWithBow = true;
     if (m.isBoss) this.onBossKilled(m);
@@ -691,32 +787,30 @@ export class GameScene extends Phaser.Scene {
     for (const o of this.world.monsters) if (o.summonedBy === m && !o.dead) this.world.killMonster(o);
     this.world.fx.shake(0.012, 600);
     this.world.hitstop(220);
-    banner('저주받은 대제사장 처치', '전리품을 챙긴 뒤 탈출 밧줄로 — 지상으로 오르거나 더 아래로', 3000, '#c080ff');
+    banner('저주받은 대제사장 처치', '전리품을 다 챙긴 뒤 포탈을 고른다 — 탈출 밧줄(지상) · 심연의 균열(더 깊이)', 3200, '#c080ff');
+    const spots = this.portalSpots ?? pickPortalSpots(this.world.map.rooms[1] ?? this.world.map.rooms[0], m, (x, y) => this.world.map.walkableR(x, y, 0.45));
     this.time.delayedCall(1200, () => {
-      this.createExit(m.x + 2, m.y + 2, true);
-      // 보스방 출구 = 탈출 밧줄
-      this.exitPortal!.label!.setText('탈출 밧줄 (클릭)');
+      this.createPortal('rope', spots[0]);
+      this.createPortal('rift', spots[1]);
+      this.time.delayedCall(900, () => showTutorial('boss_portals'));
     });
   }
 
-  private openReturnStone() {
-    if (this.modal) return;
-    this.inv.toggle(false); this.codex.toggle(false);
-    const next = getDepth(run.depth + 1);
-    setTimeout(() => showTutorial('boss_choice'), 0);
-    this.modal = showExtractChoice(
-      { depth: run.depth, summary: summarizeHaul(runHaul()), next: { depth: next.depth, monsterMul: next.monsterMul, unlockText: next.unlockText } },
-      () => { this.modal = null; this.finishRun('extract', 'boss'); },
-      () => {
-        this.modal = null;
-        const p = this.world.player;
-        run.depth++; run.mapIndex = 0; run.hp = p.hp; run.mana = p.mana;
-        profile.stats.maxDepth = Math.max(profile.stats.maxDepth, run.depth);
-        persist();
-        this.leaving = true;
-        this.cameras.main.fadeOut(300, 0, 0, 0);
-        this.time.delayedCall(320, () => this.scene.restart());
-      });
+  /** v0.17.0 보스방 포탈: 탈출 밧줄(따뜻한 빛) · 심연의 균열(보라빛) */
+  private createPortal(kind: 'rope' | 'rift', at: { x: number; y: number }) {
+    const p = tileToScreen(at.x, at.y);
+    const tint = kind === 'rope' ? 0xffc070 : 0xa060ff;
+    const glow = this.add.image(p.x, p.y, 'ring').setTint(tint).setScale(1.5, 1.5).setAlpha(0.7).setDepth(-3600).setBlendMode(Phaser.BlendModes.ADD);
+    const sprite = this.add.image(p.x, p.y, 'portal').setOrigin(0.5, 0.92).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setDepth(depthOf(at.x, at.y, 0.3));
+    this.tweens.add({ targets: sprite, alpha: 0.7, scaleX: 0.9, duration: kind === 'rope' ? 900 : 650, yoyo: true, repeat: -1 });
+    this.tweens.add({ targets: glow, alpha: 0.35, duration: 1000, yoyo: true, repeat: -1 });
+    const key = keyLabel(currentKeymap().interact);
+    const label = this.add.text(p.x, p.y - 96, kind === 'rope' ? `⌂ 탈출 밧줄 — 지상으로 (${key})` : `✦ 심연의 균열 — 지하 ${run.depth + 1}층 (${key})`, {
+      fontFamily: '"Malgun Gothic", sans-serif', fontSize: '14px', color: kind === 'rope' ? '#ffd090' : '#d0a0ff', stroke: '#000', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(1e7 - 20).setAlpha(0.6);
+    this.world.fx.ring(at.x, at.y, 2, tint, 500, true);
+    playSfx('portal', { vol: 0.6 });
+    this.portals.push({ kind, x: at.x, y: at.y, sprite, glow, label });
   }
 
   private onPlayerDied() {
@@ -895,7 +989,7 @@ export class GameScene extends Phaser.Scene {
     if (this.pickupHeld && !this.modal) { this.pickupT -= delta / 1000; if (this.pickupT <= 0) { this.pickupT = CONTROLS.quickPickupRepeat; this.quickPickup(); } }
     if (this.inv.isOpen) { this.nearbyT -= delta / 1000; if (this.nearbyT <= 0) { this.nearbyT = 0.2; this.inv.refreshNearby(); } }
     // 자동화(?simspeed=N): 봇 측정용 — 한 프레임에 로직을 N번 돌린다 (렌더는 한 번)
-    for (let k = 0; k < SIM_SPEED && !this.modal; k++) {
+    for (let k = 0; k < SIM_SPEED && !this.modal && !this.gate; k++) {
       (window as unknown as { __botStep?: (s: GameScene) => void }).__botStep?.(this);   // 자동화 봇: 로직 단계마다 판단
       this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt));
       if (!this.world.frozen) { this.traps?.update(Math.min(delta / 1000, 0.05)); this.breakables?.update(Math.min(delta / 1000, 0.05)); }
@@ -924,9 +1018,8 @@ export class GameScene extends Phaser.Scene {
       this.hud.setLowHp(k);
       setHeartbeat(this.pause ? 0 : k > 0 ? 0.2 + k * 0.8 : 0, lh.heartbeatMin, lh.heartbeatMax);
     }
-    if (this.isBossMap && this.exitPortal?.open && !this.modal && !this.leaving && dist(this.world.player, this.exitPortal) < 0.9) this.openReturnStone();
-    else if (!this.isBossMap) this.checkExit();
-    if (!this.modal) this.updateChannel();
+    this.updateGateLabels();
+    if (!this.modal && !this.gate) this.updateChannel();
   }
 
   /** 커서 방향으로 카메라를 살짝 앞당겨 시야 확보 (PC 마우스 조준용) */
@@ -1010,11 +1103,22 @@ export class GameScene extends Phaser.Scene {
         w.player.x = b.x - 4; w.player.y = b.y + 1; w.player.invulnUntil = w.time + 999;
         b.aggro = true; b.aggroTime = w.time; b.patternT = 0.3;
       },
-      killBoss() {
+      killBoss(teleport = true) {
         const w = self.world; const b = w.monsters.find((m) => m.isBoss);
         if (b) w.damageMonster(b, 1e6, {});
-        self.time.delayedCall(1300, () => { const ex = self.exitPortal; if (ex) { w.player.x = ex.x - 0.3; w.player.y = ex.y; } });
+        if (teleport) self.time.delayedCall(1300, () => { const po = self.portals[0]; if (po) { w.player.x = po.x - 0.6; w.player.y = po.y; } });
       },
+      // ---- v0.17.0 포탈·출구 ----
+      portals() { return self.portals.map((po) => ({ kind: po.kind, x: po.x, y: po.y })); },
+      exitPos() { const ex = self.exitPortal; return ex ? { x: ex.x, y: ex.y } : null; },
+      gate() { return self.gate ? { mode: self.gate.mode } : null; },
+      gateLog() { return { ...self.gateLog }; },
+      leftover() { return self.leftover(); },
+      mapIndex() { return run.mapIndex; },
+      openGate(kind: 'rope' | 'rift' | 'zone') { if (kind === 'zone') self.openZoneGate(); else self.openPortal(kind); return !!self.gate; },
+      rigFacing() { const r = self.world.rig; return r ? { ...r.facing, anim: r.currentAnim, weaponAngle: r.drawnWeaponAngle, aim: r.aim, tip: r.tipWorld(), turns: r.counters.turns, shots: r.counters.shots } : null; },
+      rangeState() { return { ...self.ctrl.rangeState }; },
+      pending() { const pd = self.world.player.pending; return pd ? { kind: pd.kind, target: pd.target?.id ?? null } : null; },
       giveSkill(id: string) {
         if (!run.skills.includes(id)) run.skills.push(id);
         if (getSkillDef(id).kind === 'active' && !run.slots.includes(id)) { const i = run.slots.indexOf(null); run.slots[i >= 0 ? i : 3] = id; }
@@ -1040,8 +1144,8 @@ export class GameScene extends Phaser.Scene {
       setDepth(d: number) { const p = self.world.player; run.depth = d; run.mapIndex = 0; run.hp = p.hp; run.mana = p.mana; profile.stats.maxDepth = Math.max(profile.stats.maxDepth, d); self.leaving = true; self.scene.restart(); },
       clearSlots() { run.slots.fill(null); run.skills = run.skills.filter((s) => getSkillDef(s).kind !== 'active'); self.hud.invalidateSlots(); },
       slotOf(id: string) { return run.slots.indexOf(id); },
-      chooseReturn() { (document.querySelector('.overlay.return-stone .choice') as unknown as { __pick?: () => void } | null)?.__pick?.(); },
-      chooseDeeper() { (document.querySelectorAll('.overlay.return-stone .choice')[1] as unknown as { __pick?: () => void } | null)?.__pick?.(); },
+      chooseReturn() { if (!self.gate) self.openPortal('rope'); (document.querySelector('.overlay.gate .gate-go') as unknown as { __pick?: () => void } | null)?.__pick?.(); },
+      chooseDeeper() { if (!self.gate) self.openPortal('rift'); (document.querySelector('.overlay.gate .gate-go') as unknown as { __pick?: () => void } | null)?.__pick?.(); },
       killPlayer() {
         run.inventory.add(createRune('scarab')); run.inventory.add(createRune('flame')); run.inventory.add(createRune('scales'));
         self.world.player.invulnUntil = 0; self.world.damagePlayer(1e6, 'phys', null);

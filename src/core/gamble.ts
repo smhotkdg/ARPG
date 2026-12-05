@@ -150,6 +150,7 @@ export function rollRuneDice(p: Profile, runes: string[], rng: Rng): GambleResul
 
 // ---------- 4. 저주 각인 ----------
 export function canCorrupt(item: EquipItem): string | null {
+  if (item.supply) return '보급품은 도박 대상이 될 수 없습니다';
   if (item.corrupted) return '이미 저주받은 장비입니다';
   if (item.unid) return '먼저 감정해야 합니다';
   return null;

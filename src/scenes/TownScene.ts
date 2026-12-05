@@ -25,7 +25,7 @@ import { dismantleCost, mainRerollCost, rerollMainSkill } from '../core/blacksmi
 import { weaponTypeOf } from '../core/weapons';
 import { getSkill as getSkillDef } from '../core/data';
 import { BLACKSMITH, canPunch, dismantle, dismantleRecoverCount, expandStash, punchSocket, qualityUpgradeInfo, reroll, rerollCost, socketPunchCost, stashExpandCost, upgradeQuality, type SmithResult } from '../core/blacksmith';
-import { itemColorKey, itemDisplayName, maxSocketsFor } from '../core/items';
+import { isSupply, itemColorKey, itemDisplayName, maxSocketsFor, supplyBlock } from '../core/items';
 import { getDepth, getQuality } from '../core/data';
 import { RARITY_CSS } from '../view/textures';
 import { escapeHtml } from '../ui/dom';
@@ -180,7 +180,7 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.16.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.17.0</small>');
     const st = profile.stats;
     el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 지하 ${st.maxDepth}층 · 도감 ${codexCount(profile)}/${codexTotal()}`);
 
@@ -207,11 +207,17 @@ export class TownScene extends Phaser.Scene {
     this.board.selectedUid = this.selected?.uid ?? null;
     this.board.mountEquip(eqCol);
     const kit = el('button', 'btn small kit', eqCol, '기본 보급 받기 (무료)');
-    kit.title = '짧은 검·누빈 작업복·버클러. 빈 반입 슬롯에 장착하고, 이미 차 있으면 창고로 넣습니다. 무제한.';
+    kit.title = '짧은 검·누빈 작업복·버클러. 빈 반입 슬롯에만 장착합니다(보급품: 가치 없음 · 판매·분해·납품·기증 불가 · 창고 보관 불가).';
     kit.onclick = () => { const n = grantBasicKit(profile); persist(); playSfx('ui'); toast(n ? `기본 보급 ${n}개 지급` : '빈 자리가 없습니다'); this.render(); };
     const stCol = el('div', 'stash-grid-col', body);
     el('div', 'town-sec', stCol, `창고 <span class="hint">${profile.stash.cols}×${profile.stash.rows}</span>`);
-    this.board.mountGrid(stCol, { id: 'stash', inv: profile.stash });
+    // v0.17.0 보급품은 창고에 둘 수 없다 (반입 장비 칸에만)
+    let warnAt = 0;
+    this.board.mountGrid(stCol, { id: 'stash', inv: profile.stash, accept: (it) => {
+      if (!isSupply(it) || profile.stash.get(it.uid)) return true;
+      if (performance.now() - warnAt > 1500) { warnAt = performance.now(); toast(supplyBlock(it, 'stash')!); }
+      return false;
+    } });
     this.board.render();
 
     // ---- 오른쪽: 석판 · 주머니 · 출발 ----
@@ -310,10 +316,10 @@ export class TownScene extends Phaser.Scene {
     const matText = (pv: NonNullable<ReturnType<typeof salvagePreview>>) => MATERIAL_IDS.filter((m) => pv.mats[m]).map((m) => `${materialName(m)} ${pv.mats[m]![0]}~${pv.mats[m]![1]}`).join(' · ');
     const items: MenuItem[] = [];
     if (it.kind === 'equip' && !where.slot) items.push({ label: '반입 장비로', action: () => { const b = this.board!; if (b.equipFrom(b.grids[0], it)) done('반입 장비로 옮겼습니다'); else toast('옮길 수 없습니다'); } });
-    if (where.slot) items.push({ label: '창고로', action: () => { if (this.board!.unequipTo(where.slot!, this.board!.grids[0])) done('창고로 옮겼습니다'); else toast('창고에 공간이 없습니다'); } });
-    items.push({ label: '판매', hint: `${sellPrice(it)} 골드`, disabled: locked, action: () => { if (removeOwned(it)) done(`판매 +${sell(profile, it)} 골드`, 'gold'); } });
+    if (where.slot) items.push({ label: '창고로', disabled: supplyBlock(it, 'stash'), action: () => { if (this.board!.unequipTo(where.slot!, this.board!.grids[0])) done('창고로 옮겼습니다'); else toast('창고에 공간이 없습니다'); } });
+    items.push({ label: '판매', hint: `${sellPrice(it)} 골드`, disabled: locked ?? supplyBlock(it, 'sell'), action: () => { if (removeOwned(it)) done(`판매 +${sell(profile, it)} 골드`, 'gold'); } });
     const pv = salvagePreview(it);
-    items.push({ label: '분해', hint: pv ? `${matText(pv)}${pv.runes ? ` · 석판 ${pv.runes}개 회수` : ''}` : '장비만', disabled: locked ?? (pv ? null : '장비만 분해할 수 있습니다'), action: () => {
+    items.push({ label: '분해', hint: pv ? `${matText(pv)}${pv.runes ? ` · 석판 ${pv.runes}개 회수` : ''}` : isSupply(it) ? '보급품' : '장비만', disabled: locked ?? supplyBlock(it, 'salvage') ?? (pv ? null : '장비만 분해할 수 있습니다'), action: () => {
       const doIt = () => { if (!removeOwned(it)) return; const r = salvage(profile, it, rng)!; done(`분해 — ${formatMaterials(r.mats) || '재료 없음'}${r.runes.length ? ` · 석판 ${r.runes.map((x) => getRune(x).name).join(', ')}` : ''}`, 'runeword'); };
       if (it.kind === 'equip' && pv && (it.rarity === 'rare' || it.rarity === 'unique' || it.runeword || it.socketed.length)) confirmBox('분해', `<b>${escapeHtml(itemDisplayName(it))}</b>을(를) 분해합니다.<br>얻는 것: ${matText(pv)}${pv.runes ? `<br>박힌 석판 ${it.socketed.length}개 중 <b>${pv.runes}개</b>만 무작위 회수` : ''}`, '분해', doIt);
       else doIt();
@@ -385,7 +391,8 @@ export class TownScene extends Phaser.Scene {
       }
     };
     const gold = (c: number) => (profile.gold < c ? `골드 부족 (${c})` : null);
-    if (it) {
+    if (it && isSupply(it)) el('div', 'hint smith-supply', acts, supplyBlock(it, 'smith')!);
+    if (it && !isSupply(it)) {
       const punchWhy = canPunch(it);
       const pc = socketPunchCost(it, profile);
       act('각인 홈 파기', `${pc} 골드 · 각인 홈 ${it.sockets} → ${it.sockets + 1} (최대 ${maxSocketsFor(it)})`, punchWhy ?? gold(pc), (u) => punchSocket(profile, it, u), { cost: altCost('socketPunch', it), base: punchWhy });
@@ -400,7 +407,7 @@ export class TownScene extends Phaser.Scene {
       act('재련 (수치 다시 굴림)', rc.rune ? `${rc.gold} 골드 + ${getRune(rc.rune).glyph} ${getRune(rc.rune).name} 석판 ${rc.runeCount}개 (보유 ${have})` : '',
         !it.runeword ? '고대 주문 아이템만' : have < rc.runeCount ? `${getRune(rc.rune!).name} 석판이 필요합니다` : gold(rc.gold), () => reroll(profile, it, rng));
     }
-    if (it) {
+    if (it && !isSupply(it)) {
       const mc = mainRerollCost(it, profile);
       act('주력 스킬 재굴림', it.mainSkill ? `${mc} 골드 · 지금: ${getSkillDef(it.mainSkill).name} → 같은 무기 종류의 다른 주력` : '',
         weaponTypeOf(it) ? gold(mc) : '무기만', (u) => rerollMainSkill(profile, it, rng, u), { cost: altCost('mainReroll', it), base: weaponTypeOf(it) ? null : '무기만' });

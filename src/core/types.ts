@@ -159,6 +159,8 @@ export interface EquipItem {
   skillMod2?: { card: string; stacks: number };  // v0.12.0 반지만 2줄째
   unid?: boolean;         // 미감정 (레어): 감정 전엔 기본 스탯만
   locked?: boolean;       // v0.11.0 잠금: 판매·분해·버리기·일괄 정리 대상에서 제외
+  bought?: boolean;       // v0.17.0 보급관(상인)에게 산 장비: 수집가·처분형 요청 납품 불가 (사서 납품하는 골드 순환 차단)
+  supply?: boolean;       // v0.17.0 기본 보급품: 가치 0 · 판매·분해·납품·기증·도박·각인 불가 · 창고 보관 불가 (탈출 시 장착 중이 아니면 반납)
   seed?: number;          // 감정 결과를 정하는 시드 (결정적)
   hintSkills?: string[];  // 드랍 당시 스킬 (스마트 드랍용, 감정 시 사용)
   corrupted?: boolean;    // 저주 각인: 대장간·재각인 불가

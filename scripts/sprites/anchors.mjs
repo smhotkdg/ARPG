@@ -25,6 +25,8 @@ const ANGLES = {
   roll: [60, 120, 200, 300, 40], hit: [80, 60], death: [80, 110, 140, 170, 180, 180], cast: [60, -70, -80, 40],
 };
 const NE_OFFSET = -53;
+/** v0.17.0 방향별 공격 각도 보정 (남동 기준 화면 각도 차이: e −27 · ne −53 · s +63 · n −117) */
+const DIR_OFFSET = { se: 0, e: -27, ne: NE_OFFSET, s: 63, n: -117 };
 const ATTACK = new Set(['slash', 'heavy', 'thrust', 'shoot']);
 /** 무기가 몸 뒤로 가는 프레임 (남동). 북동은 대부분 뒤 */
 const SE_BACK = { slash: [0], heavy: [0], cast: [1, 2] };
@@ -78,8 +80,9 @@ for (const key of keys) {
   if (!main) issues.push(`${key}: 주먹을 찾지 못함 (기본 위치)`);
   if (main && main.cream === 0) issues.push(`${key}: 붕대 단서 없음 — 주 손 판정 불확실`);
   const base = (ANGLES[anim] ?? [45])[col] ?? 45;
-  const angle = dir === 'ne' && ATTACK.has(anim) ? base + NE_OFFSET : base;   // 쉬는 자세(대기·달리기 등)는 방향과 상관없이 아래로 늘어뜨림
-  const layer = dir === 'se' ? ((SE_BACK[anim] ?? []).includes(col) ? 'back' : 'front') : ((NE_FRONT[anim] ?? []).includes(col) ? 'front' : 'back');
+  const angle = ATTACK.has(anim) ? base + (DIR_OFFSET[dir] ?? 0) : base;   // 쉬는 자세(대기·달리기 등)는 방향과 상관없이 아래로 늘어뜨림
+  // 레이어: 남동·정면·정측면은 앞(예비동작 일부만 뒤), 북동은 일부만 앞, 정후면은 몸에 가려 항상 뒤
+  const layer = dir === 'n' ? 'back' : dir === 'ne' ? ((NE_FRONT[anim] ?? []).includes(col) ? 'front' : 'back') : ((SE_BACK[anim] ?? []).includes(col) ? 'back' : 'front');
   const auto = { mainHand: { x: mh.x, y: mh.y, angle }, offHand: { x: oh.x, y: oh.y, angle: angle + 10 }, weaponLayer: layer };
   const old = prev?.frames?.[key];
   frames[key] = old?.edited ? old : auto;
@@ -114,9 +117,16 @@ for (const [id, m] of Object.entries(weapons)) {
   if (m.offhand) { W[id] = { offhand: true, size: m.size, grip: { x: Math.round(m.size[0] / 2), y: Math.round(m.size[1] * 0.3) } }; continue; }
   const old = prev?.weapons?.[id];
   W[id] = old?.edited ? old : { grip: m.grip, tip: m.tip, twoHanded: TWO[id], attackAnim: ANIM[id], size: m.size };
+  // v0.17.0 엽총(양손): 보조 손 = 총열 아래 (길이 60% 지점 열의 가장 아래 불투명 픽셀 바로 밑)
+  if (id === 'shotgun' && !W[id].foreGrip) {
+    const img = load(path.join(ROOT, 'assets/sprites/weapons', id + '.png'));
+    const fx = Math.round(img.w * 0.6); let fy = 0;
+    for (let y = 0; y < img.h; y++) if (opaque(img, fx, y)) fy = y;
+    W[id].foreGrip = { x: fx, y: fy };
+  }
 }
 const out = {
-  _comment: '무기 부착 데이터 (scripts/sprites/anchors.mjs가 초기값 생성, ?anchors 편집기로 수정). 좌표는 몸체 칸(동작별 셀) 픽셀, 각도는 화면 기준 0=오른쪽·시계 방향 +. 남서·북서는 런타임에 x·각도를 좌우 반전. edited: true인 항목은 다시 생성해도 보존.',
+  _comment: '무기 부착 데이터 (scripts/sprites/anchors.mjs가 초기값 생성, ?anchors 편집기로 수정). 좌표는 몸체 칸(동작별 셀) 픽셀, 각도는 화면 기준 0=오른쪽·시계 방향 +. 남서·서·북서는 런타임에 남동·동·북동을 x·각도 좌우 반전. 그림 방향: s 정면 · se 남동 · e 정측면 · ne 북동 · n 정후면. edited: true인 항목은 다시 생성해도 보존.',
   anims: atlas.meta.anims,
   frames,
   weapons: W,

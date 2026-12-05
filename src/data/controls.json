@@ -7,5 +7,9 @@
   "inputBufferSec": 0.25,
   "labelPadY": 4,
   "spritePickRadius": 26,
-  "autoPickupRadius": 0.9
+  "autoPickupRadius": 0.9,
+  "_v017": "v0.17.0 공격 이동: assistRadius = 액션 모드에서 빈 바닥을 눌렀을 때 커서 주변 이 반경(타일) 안의 적을 대상으로 잡는다. aheadPad = 주력 사거리 + 이만큼 안의 커서 방향 적이 있으면 그 자리에서 휘두른다. range = 사거리 표시 색·투명도",
+  "assistRadius": 1.2,
+  "aheadPad": 0.6,
+  "range": { "color": "#e8dcb8", "outColor": "#ff5a4a", "alpha": 0.5, "fillAlpha": 0.07 }
 }

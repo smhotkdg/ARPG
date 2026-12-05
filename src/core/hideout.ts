@@ -2,7 +2,7 @@
 import facilitiesJson from '../data/facilities.json';
 import { SALVAGE, bulkCandidates, makeBulkRequest, type BulkRequest } from './salvage';
 import { BASES, CARDS, getBase, getSkill, HIDEOUT, RUNES, WEAPON_TYPES } from './data';
-import { createConsumable, createItem, generateItem, itemValue, rollSockets, maxSocketsFor } from './items';
+import { createConsumable, createItem, generateItem, itemValue, rollSockets, maxSocketsFor, isSupply } from './items';
 import { addRunes, takeRune, type Profile } from './save';
 import { museumEffect } from './relic';
 import type { Rng } from './rng';
@@ -39,8 +39,8 @@ export function vendorLevel(p: Profile) {
   for (let i = 1; i < r.length; i++) if (p.vendor.soldGold >= r[i]) lv = i;
   return lv;
 }
-export const sellPrice = (item: Item) => Math.max(1, Math.round((itemValue(item) * HIDEOUT.vendor.sellPct) / 100));
-/** 판매 (호출 측에서 아이템을 창고/반입 장비에서 빼 둔다) */
+export const sellPrice = (item: Item) => (isSupply(item) ? 0 : Math.max(1, Math.round((itemValue(item) * HIDEOUT.vendor.sellPct) / 100)));
+/** 판매 (호출 측에서 아이템을 창고/반입 장비에서 빼 둔다). 보급품은 0 골드 */
 export function sell(p: Profile, item: Item) {
   const g = sellPrice(item);
   p.gold += g; p.vendor.soldGold += g;
@@ -72,6 +72,7 @@ export function buyStock(p: Profile, index: number): { ok: true; item: Item } | 
   if (!e) return { ok: false, reason: '없는 물건입니다' };
   if (p.gold < e.price) return { ok: false, reason: `골드가 부족합니다 (${e.price})` };
   if (!p.stash.add(e.item)) return { ok: false, reason: '창고에 공간이 없습니다' };
+  if (e.item.kind === 'equip') e.item.bought = true;   // v0.17.0 산 장비는 납품 불가
   p.gold -= e.price;
   p.vendor.stock.splice(index, 1);
   return { ok: true, item: e.item };
@@ -95,6 +96,7 @@ export function describeRequest(r: CollectorRequest) {
   }
 }
 export function requestMatches(r: CollectorRequest, item: EquipItem) {
+  if (isSupply(item) || item.bought) return false;   // v0.17.0 보급품·상인에게 산 장비는 납품 불가
   const b = getBase(item.baseId);
   switch (r.type) {
     case 'mainSkill': return b.weaponType === r.weaponType && item.mainSkill === r.skill;
@@ -223,6 +225,7 @@ export function updateRecords(p: Profile, rep: RunReport) {
   return out;
 }
 export function exhibit(p: Profile, item: Item): boolean {
+  if (isSupply(item)) return false;
   if (p.gallery.length >= museumEffect(p, 'displaySlots')) return false;
   p.gallery.push(item);
   return true;

@@ -89,8 +89,13 @@
       { "target": null, "text": "항아리·상자는 공격해서 부술 수 있다. 빛나는 것은 귀한 물건이 들었다." },
       { "target": null, "text": "가까이 갔을 때 흔들리는 것은 위험하다. 저주나 독가스가 들었다." }
     ]},
-    "boss_choice": { "title": "탈출 밧줄", "steps": [
-      { "target": ".overlay.return-stone .choice-row", "text": "지금 나가면 전부 가져간다. 더 내려가면 보상이 커지지만 죽으면 반입 장비까지 잃는다." }
+    "boss_portals": { "title": "포탈 두 개", "steps": [
+      { "target": null, "text": "보스가 쓰러지면 방 가장자리에 포탈 두 개가 열린다. 따뜻한 빛 = 탈출 밧줄(지상으로), 보라빛 = 심연의 균열(더 깊이)." },
+      { "target": null, "text": "포탈은 밟아도 아무 일 없다. 전리품을 다 챙긴 뒤 포탈을 클릭하거나 근처에서 E(상호작용 키)를 누르면 확인창이 뜬다." }
+    ]},
+    "boss_choice": { "title": "탈출 밧줄 · 심연의 균열", "steps": [
+      { "target": ".overlay.gate .gate-card", "text": "탈출하면 가진 것을 전부 가져간다. 더 내려가면 보상이 커지지만 죽으면 반입 장비까지 잃는다. 바닥에 남은 아이템 수도 여기서 확인한다." },
+      { "target": ".overlay.gate .gate-row", "text": "[머무른다] 또는 Esc로 닫고 마저 주운 뒤 다시 고를 수 있다." }
     ]},
     "weapon_swap": { "title": "무기 교체", "steps": [
       { "target": ".skill-row", "text": "무기가 바뀌면 좌클릭 주력 스킬도 바뀐다. 근접·원거리가 바뀌면 맞지 않는 스킬은 잠긴다." },

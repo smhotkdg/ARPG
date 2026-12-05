@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-04T06:09:26.139Z",
+  "generated": "2026-12-05T13:05:44.892Z",
   "scale": {
     "base": 0.12621,
     "sourceBlockPx": 7.92,
@@ -8,7 +8,7 @@
   "sheets": {
     "player_cast": {
       "anim": "cast",
-      "scale": 0.12621,
+      "scale": 0.12652,
       "note": "공통 배율",
       "bgRemovedPx": 0,
       "frames": [
@@ -17,35 +17,35 @@
           "height": 52,
           "width": 26,
           "specks": 0,
-          "outlineFixed": 2
+          "outlineFixed": 3
         },
         {
           "key": "cast_se_1",
           "height": 52,
           "width": 28,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 2
         },
         {
           "key": "cast_se_2",
           "height": 53,
           "width": 25,
           "specks": 0,
-          "outlineFixed": 5
+          "outlineFixed": 2
         },
         {
           "key": "cast_se_3",
           "height": 52,
           "width": 27,
           "specks": 0,
-          "outlineFixed": 0
+          "outlineFixed": 2
         },
         {
           "key": "cast_ne_0",
           "height": 51,
           "width": 24,
           "specks": 0,
-          "outlineFixed": 0
+          "outlineFixed": 1
         },
         {
           "key": "cast_ne_1",
@@ -59,21 +59,247 @@
           "height": 53,
           "width": 25,
           "specks": 0,
-          "outlineFixed": 5
+          "outlineFixed": 1
         },
         {
           "key": "cast_ne_3",
           "height": 51,
           "width": 25,
           "specks": 0,
-          "outlineFixed": 2
+          "outlineFixed": 3
         }
       ]
     },
-    "player_death": {
+    "player_cast_sen": {
+      "anim": "cast",
+      "scale": 0.16099,
+      "note": "보정 ×1.276",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "cast_s_0",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_s_1",
+          "height": 52,
+          "width": 32,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_s_2",
+          "height": 53,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_s_3",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_e_0",
+          "height": 53,
+          "width": 20,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_e_1",
+          "height": 53,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_e_2",
+          "height": 53,
+          "width": 19,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_e_3",
+          "height": 53,
+          "width": 20,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_n_0",
+          "height": 51,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_n_1",
+          "height": 51,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_n_2",
+          "height": 53,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "cast_n_3",
+          "height": 51,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_death_sen": {
       "anim": "death",
-      "scale": 0.15331,
-      "note": "보정 ×1.215",
+      "scale": 0.20257,
+      "note": "보정 ×1.605",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "death_s_0",
+          "height": 51,
+          "width": 34,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_s_1",
+          "height": 46,
+          "width": 34,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_s_2",
+          "height": 38,
+          "width": 41,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_s_3",
+          "height": 27,
+          "width": 47,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_s_4",
+          "height": 21,
+          "width": 52,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_s_5",
+          "height": 21,
+          "width": 52,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_e_0",
+          "height": 50,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_e_1",
+          "height": 45,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_e_2",
+          "height": 37,
+          "width": 40,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_e_3",
+          "height": 28,
+          "width": 52,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_e_4",
+          "height": 20,
+          "width": 57,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_e_5",
+          "height": 20,
+          "width": 57,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_n_0",
+          "height": 49,
+          "width": 35,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_n_1",
+          "height": 44,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_n_2",
+          "height": 37,
+          "width": 42,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_n_3",
+          "height": 28,
+          "width": 48,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_n_4",
+          "height": 22,
+          "width": 55,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "death_n_5",
+          "height": 22,
+          "width": 54,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_death_v2": {
+      "anim": "death",
+      "scale": 0.16377,
+      "note": "보정 ×1.298",
       "bgRemovedPx": 0,
       "frames": [
         {
@@ -81,32 +307,32 @@
           "height": 50,
           "width": 29,
           "specks": 0,
-          "outlineFixed": 2
+          "outlineFixed": 0
         },
         {
           "key": "death_se_1",
-          "height": 47,
-          "width": 31,
+          "height": 46,
+          "width": 30,
           "specks": 0,
           "outlineFixed": 0
         },
         {
           "key": "death_se_2",
           "height": 40,
-          "width": 42,
+          "width": 41,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "death_se_3",
-          "height": 28,
-          "width": 53,
+          "height": 30,
+          "width": 50,
           "specks": 0,
-          "outlineFixed": 2
+          "outlineFixed": 0
         },
         {
           "key": "death_se_4",
-          "height": 21,
+          "height": 22,
           "width": 53,
           "specks": 0,
           "outlineFixed": 0
@@ -114,49 +340,49 @@
         {
           "key": "death_se_5",
           "height": 22,
-          "width": 53,
+          "width": 55,
           "specks": 0,
-          "outlineFixed": 2
+          "outlineFixed": 1
         },
         {
           "key": "death_ne_0",
-          "height": 51,
-          "width": 29,
+          "height": 49,
+          "width": 31,
           "specks": 0,
-          "outlineFixed": 4
+          "outlineFixed": 0
         },
         {
           "key": "death_ne_1",
-          "height": 44,
+          "height": 45,
           "width": 28,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "death_ne_2",
-          "height": 39,
-          "width": 42,
+          "height": 40,
+          "width": 43,
           "specks": 0,
-          "outlineFixed": 3
+          "outlineFixed": 0
         },
         {
           "key": "death_ne_3",
-          "height": 26,
+          "height": 31,
           "width": 52,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "death_ne_4",
-          "height": 19,
+          "height": 22,
           "width": 55,
           "specks": 0,
           "outlineFixed": 0
         },
         {
           "key": "death_ne_5",
-          "height": 19,
-          "width": 54,
+          "height": 21,
+          "width": 56,
           "specks": 0,
           "outlineFixed": 1
         }
@@ -164,13 +390,13 @@
     },
     "player_heavy": {
       "anim": "heavy",
-      "scale": 0.12621,
-      "note": "공통 배율",
+      "scale": 0.125,
+      "note": "보정 ×0.990",
       "bgRemovedPx": 0,
       "frames": [
         {
           "key": "heavy_se_0",
-          "height": 53,
+          "height": 52,
           "width": 26,
           "specks": 0,
           "outlineFixed": 4
@@ -180,42 +406,42 @@
           "height": 49,
           "width": 27,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 3
         },
         {
           "key": "heavy_se_2",
           "height": 42,
           "width": 27,
           "specks": 0,
-          "outlineFixed": 5
+          "outlineFixed": 1
         },
         {
           "key": "heavy_se_3",
           "height": 34,
           "width": 28,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 3
         },
         {
           "key": "heavy_se_4",
           "height": 45,
           "width": 25,
           "specks": 0,
-          "outlineFixed": 0
+          "outlineFixed": 3
         },
         {
           "key": "heavy_ne_0",
-          "height": 53,
+          "height": 52,
           "width": 26,
           "specks": 0,
-          "outlineFixed": 4
+          "outlineFixed": 5
         },
         {
           "key": "heavy_ne_1",
           "height": 50,
           "width": 27,
           "specks": 0,
-          "outlineFixed": 7
+          "outlineFixed": 6
         },
         {
           "key": "heavy_ne_2",
@@ -226,32 +452,145 @@
         },
         {
           "key": "heavy_ne_3",
-          "height": 35,
+          "height": 34,
           "width": 27,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 3
         },
         {
           "key": "heavy_ne_4",
-          "height": 46,
+          "height": 45,
           "width": 25,
           "specks": 0,
-          "outlineFixed": 3
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_heavy_sen": {
+      "anim": "heavy",
+      "scale": 0.17391,
+      "note": "보정 ×1.378",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "heavy_s_0",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_s_1",
+          "height": 47,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_s_2",
+          "height": 41,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_s_3",
+          "height": 35,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_s_4",
+          "height": 46,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_e_0",
+          "height": 52,
+          "width": 18,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_e_1",
+          "height": 47,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_e_2",
+          "height": 42,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_e_3",
+          "height": 36,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_e_4",
+          "height": 45,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_n_0",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_n_1",
+          "height": 47,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_n_2",
+          "height": 40,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_n_3",
+          "height": 35,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "heavy_n_4",
+          "height": 45,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
         }
       ]
     },
     "player_hit": {
       "anim": "hit",
-      "scale": 0.12621,
+      "scale": 0.12591,
       "note": "공통 배율",
       "bgRemovedPx": 0,
       "frames": [
         {
           "key": "hit_se_0",
           "height": 52,
-          "width": 31,
+          "width": 30,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "hit_se_1",
@@ -271,6 +610,56 @@
           "key": "hit_ne_1",
           "height": 52,
           "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_hit_sen": {
+      "anim": "hit",
+      "scale": 0.15029,
+      "note": "보정 ×1.191",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "hit_s_0",
+          "height": 52,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "hit_s_1",
+          "height": 53,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "hit_e_0",
+          "height": 52,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "hit_e_1",
+          "height": 52,
+          "width": 16,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "hit_n_0",
+          "height": 53,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "hit_n_1",
+          "height": 54,
+          "width": 28,
           "specks": 0,
           "outlineFixed": 0
         }
@@ -340,6 +729,98 @@
         }
       ]
     },
+    "player_idle_sen": {
+      "anim": "idle",
+      "scale": 0.15663,
+      "note": "보정 ×1.241",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "idle_s_0",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_s_1",
+          "height": 53,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_s_2",
+          "height": 53,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_s_3",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_e_0",
+          "height": 52,
+          "width": 19,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_e_1",
+          "height": 53,
+          "width": 19,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "idle_e_2",
+          "height": 53,
+          "width": 18,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "idle_e_3",
+          "height": 52,
+          "width": 18,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_n_0",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_n_1",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_n_2",
+          "height": 53,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "idle_n_3",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
     "player_reference_se_ne": {
       "anim": "reference",
       "scale": 0.06228,
@@ -351,7 +832,7 @@
           "height": 52,
           "width": 22,
           "specks": 0,
-          "outlineFixed": 8
+          "outlineFixed": 7
         },
         {
           "key": "reference_ne_1",
@@ -364,8 +845,8 @@
     },
     "player_roll": {
       "anim": "roll",
-      "scale": 0.12621,
-      "note": "구르기 1번 프레임은 웅크린 자세라 보정하지 않음",
+      "scale": 0.12652,
+      "note": "같은 캔버스 시트(player_cast) 배율",
       "bgRemovedPx": 0,
       "frames": [
         {
@@ -380,7 +861,7 @@
           "height": 35,
           "width": 40,
           "specks": 0,
-          "outlineFixed": 2
+          "outlineFixed": 1
         },
         {
           "key": "roll_se_2",
@@ -401,28 +882,28 @@
           "height": 38,
           "width": 29,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "roll_ne_0",
           "height": 43,
           "width": 26,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "roll_ne_1",
           "height": 41,
           "width": 38,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "roll_ne_2",
           "height": 29,
           "width": 30,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "roll_ne_3",
@@ -440,102 +921,441 @@
         }
       ]
     },
-    "player_run": {
-      "anim": "run",
-      "scale": 0.14169,
-      "note": "보정 ×1.123",
+    "player_roll_sen": {
+      "anim": "roll",
+      "scale": 0.15119,
+      "note": "player_roll 1번 프레임 키에 맞춤",
       "bgRemovedPx": 0,
       "frames": [
         {
-          "key": "run_se_0",
+          "key": "roll_s_0",
+          "height": 42,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_s_1",
+          "height": 38,
+          "width": 36,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_s_2",
+          "height": 32,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_s_3",
+          "height": 32,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_s_4",
+          "height": 41,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_e_0",
+          "height": 43,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_e_1",
+          "height": 41,
+          "width": 43,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_e_2",
+          "height": 35,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_e_3",
+          "height": 31,
+          "width": 36,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_e_4",
+          "height": 42,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_n_0",
+          "height": 43,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_n_1",
+          "height": 41,
+          "width": 34,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_n_2",
+          "height": 34,
+          "width": 31,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_n_3",
+          "height": 32,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "roll_n_4",
+          "height": 42,
+          "width": 33,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_run_sen": {
+      "anim": "run",
+      "scale": 0.19623,
+      "note": "보정 ×1.555",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "run_s_0",
+          "height": 52,
+          "width": 32,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_s_1",
+          "height": 51,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_s_2",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_s_3",
+          "height": 52,
+          "width": 35,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_s_4",
+          "height": 51,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_s_5",
+          "height": 52,
+          "width": 32,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_e_0",
+          "height": 53,
+          "width": 40,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_e_1",
+          "height": 53,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_e_2",
+          "height": 53,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_e_3",
+          "height": 53,
+          "width": 39,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_e_4",
+          "height": 53,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_e_5",
           "height": 52,
           "width": 29,
           "specks": 0,
           "outlineFixed": 0
         },
         {
+          "key": "run_n_0",
+          "height": 51,
+          "width": 32,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_n_1",
+          "height": 52,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_n_2",
+          "height": 52,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_n_3",
+          "height": 51,
+          "width": 35,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_n_4",
+          "height": 51,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_n_5",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_run_v2": {
+      "anim": "run",
+      "scale": 0.15294,
+      "note": "보정 ×1.212",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "run_se_0",
+          "height": 52,
+          "width": 32,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
           "key": "run_se_1",
           "height": 51,
-          "width": 26,
+          "width": 29,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "run_se_2",
-          "height": 52,
-          "width": 23,
+          "height": 51,
+          "width": 25,
           "specks": 0,
           "outlineFixed": 0
         },
         {
           "key": "run_se_3",
           "height": 51,
-          "width": 32,
+          "width": 33,
           "specks": 0,
           "outlineFixed": 0
         },
         {
           "key": "run_se_4",
+          "height": 51,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_se_5",
+          "height": 51,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_ne_0",
+          "height": 49,
+          "width": 33,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_ne_1",
+          "height": 50,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "run_ne_2",
           "height": 50,
           "width": 25,
           "specks": 0,
           "outlineFixed": 0
         },
         {
-          "key": "run_se_5",
-          "height": 52,
-          "width": 22,
-          "specks": 0,
-          "outlineFixed": 0
-        },
-        {
-          "key": "run_ne_0",
-          "height": 51,
-          "width": 31,
-          "specks": 0,
-          "outlineFixed": 0
-        },
-        {
-          "key": "run_ne_1",
-          "height": 51,
-          "width": 25,
-          "specks": 0,
-          "outlineFixed": 0
-        },
-        {
-          "key": "run_ne_2",
-          "height": 52,
-          "width": 23,
-          "specks": 0,
-          "outlineFixed": 0
-        },
-        {
           "key": "run_ne_3",
-          "height": 52,
-          "width": 32,
+          "height": 50,
+          "width": 35,
           "specks": 0,
           "outlineFixed": 0
         },
         {
           "key": "run_ne_4",
-          "height": 51,
-          "width": 25,
+          "height": 50,
+          "width": 27,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "run_ne_5",
-          "height": 52,
-          "width": 23,
+          "height": 51,
+          "width": 25,
           "specks": 0,
           "outlineFixed": 0
         }
       ]
     },
-    "player_shoot": {
+    "player_shoot_sen": {
       "anim": "shoot",
-      "scale": 0.12621,
-      "note": "공통 배율",
+      "scale": 0.16,
+      "note": "보정 ×1.268",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "shoot_s_0",
+          "height": 52,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_s_1",
+          "height": 52,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_s_2",
+          "height": 52,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_s_3",
+          "height": 52,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_e_0",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_e_1",
+          "height": 52,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_e_2",
+          "height": 53,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_e_3",
+          "height": 52,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_n_0",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_n_1",
+          "height": 51,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_n_2",
+          "height": 51,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_n_3",
+          "height": 51,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_shoot_v2": {
+      "anim": "shoot",
+      "scale": 0.1253,
+      "note": "보정 ×0.993",
       "bgRemovedPx": 0,
       "frames": [
         {
@@ -543,141 +1363,254 @@
           "height": 52,
           "width": 26,
           "specks": 0,
-          "outlineFixed": 3
+          "outlineFixed": 0
         },
         {
           "key": "shoot_se_1",
           "height": 51,
           "width": 27,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "shoot_se_2",
+          "height": 52,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "shoot_se_3",
+          "height": 51,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 1
+        },
+        {
+          "key": "shoot_ne_0",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_ne_1",
+          "height": 51,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_ne_2",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "shoot_ne_3",
+          "height": 51,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_slash": {
+      "anim": "slash",
+      "scale": 0.13065,
+      "note": "보정 ×1.035",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "slash_se_0",
           "height": 52,
           "width": 27,
           "specks": 0,
           "outlineFixed": 5
         },
         {
-          "key": "shoot_se_3",
-          "height": 50,
+          "key": "slash_se_1",
+          "height": 52,
           "width": 27,
           "specks": 0,
-          "outlineFixed": 0
-        },
-        {
-          "key": "shoot_ne_0",
-          "height": 52,
-          "width": 26,
-          "specks": 0,
-          "outlineFixed": 2
-        },
-        {
-          "key": "shoot_ne_1",
-          "height": 51,
-          "width": 26,
-          "specks": 0,
-          "outlineFixed": 3
-        },
-        {
-          "key": "shoot_ne_2",
-          "height": 52,
-          "width": 24,
-          "specks": 0,
-          "outlineFixed": 6
-        },
-        {
-          "key": "shoot_ne_3",
-          "height": 51,
-          "width": 25,
-          "specks": 0,
           "outlineFixed": 1
-        }
-      ]
-    },
-    "player_slash": {
-      "anim": "slash",
-      "scale": 0.12621,
-      "note": "공통 배율",
-      "bgRemovedPx": 0,
-      "frames": [
-        {
-          "key": "slash_se_0",
-          "height": 50,
-          "width": 26,
-          "specks": 0,
-          "outlineFixed": 1
-        },
-        {
-          "key": "slash_se_1",
-          "height": 50,
-          "width": 26,
-          "specks": 0,
-          "outlineFixed": 2
         },
         {
           "key": "slash_se_2",
-          "height": 49,
-          "width": 31,
+          "height": 51,
+          "width": 33,
           "specks": 0,
-          "outlineFixed": 6
+          "outlineFixed": 4
         },
         {
           "key": "slash_se_3",
-          "height": 49,
-          "width": 26,
-          "specks": 0,
-          "outlineFixed": 2
-        },
-        {
-          "key": "slash_se_4",
-          "height": 50,
-          "width": 26,
-          "specks": 0,
-          "outlineFixed": 2
-        },
-        {
-          "key": "slash_ne_0",
-          "height": 50,
-          "width": 24,
+          "height": 51,
+          "width": 27,
           "specks": 0,
           "outlineFixed": 1
         },
         {
-          "key": "slash_ne_1",
-          "height": 50,
+          "key": "slash_se_4",
+          "height": 52,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 4
+        },
+        {
+          "key": "slash_ne_0",
+          "height": 52,
           "width": 25,
           "specks": 0,
-          "outlineFixed": 7
+          "outlineFixed": 2
+        },
+        {
+          "key": "slash_ne_1",
+          "height": 52,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 4
         },
         {
           "key": "slash_ne_2",
-          "height": 49,
-          "width": 29,
+          "height": 51,
+          "width": 30,
           "specks": 0,
-          "outlineFixed": 10
+          "outlineFixed": 5
         },
         {
           "key": "slash_ne_3",
-          "height": 50,
-          "width": 27,
+          "height": 52,
+          "width": 28,
           "specks": 0,
           "outlineFixed": 2
         },
         {
           "key": "slash_ne_4",
-          "height": 51,
+          "height": 52,
           "width": 24,
           "specks": 0,
           "outlineFixed": 3
         }
       ]
     },
+    "player_slash_sen": {
+      "anim": "slash",
+      "scale": 0.17808,
+      "note": "보정 ×1.411",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "slash_s_0",
+          "height": 52,
+          "width": 32,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_s_1",
+          "height": 52,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_s_2",
+          "height": 51,
+          "width": 27,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_s_3",
+          "height": 51,
+          "width": 28,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_s_4",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_e_0",
+          "height": 53,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_e_1",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_e_2",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_e_3",
+          "height": 52,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_e_4",
+          "height": 52,
+          "width": 26,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_n_0",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_n_1",
+          "height": 52,
+          "width": 29,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_n_2",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_n_3",
+          "height": 52,
+          "width": 32,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "slash_n_4",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        }
+      ]
+    },
     "player_thrust": {
       "anim": "thrust",
-      "scale": 0.12621,
-      "note": "공통 배율",
+      "scale": 0.12714,
+      "note": "보정 ×1.007",
       "bgRemovedPx": 0,
       "frames": [
         {
@@ -689,24 +1622,24 @@
         },
         {
           "key": "thrust_se_1",
-          "height": 50,
+          "height": 51,
           "width": 36,
           "specks": 0,
-          "outlineFixed": 0
+          "outlineFixed": 1
         },
         {
           "key": "thrust_se_2",
           "height": 48,
           "width": 46,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "thrust_se_3",
-          "height": 50,
+          "height": 51,
           "width": 25,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "thrust_ne_0",
@@ -720,21 +1653,113 @@
           "height": 51,
           "width": 35,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
         },
         {
           "key": "thrust_ne_2",
-          "height": 48,
-          "width": 46,
+          "height": 49,
+          "width": 47,
           "specks": 0,
-          "outlineFixed": 2
+          "outlineFixed": 0
         },
         {
           "key": "thrust_ne_3",
           "height": 52,
           "width": 26,
           "specks": 0,
-          "outlineFixed": 1
+          "outlineFixed": 0
+        }
+      ]
+    },
+    "player_thrust_sen": {
+      "anim": "thrust",
+      "scale": 0.15951,
+      "note": "보정 ×1.264",
+      "bgRemovedPx": 0,
+      "frames": [
+        {
+          "key": "thrust_s_0",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_s_1",
+          "height": 51,
+          "width": 33,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_s_2",
+          "height": 50,
+          "width": 42,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_s_3",
+          "height": 52,
+          "width": 25,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_e_0",
+          "height": 52,
+          "width": 19,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_e_1",
+          "height": 50,
+          "width": 37,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_e_2",
+          "height": 48,
+          "width": 46,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_e_3",
+          "height": 52,
+          "width": 21,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_n_0",
+          "height": 52,
+          "width": 24,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_n_1",
+          "height": 52,
+          "width": 30,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_n_2",
+          "height": 50,
+          "width": 36,
+          "specks": 0,
+          "outlineFixed": 0
+        },
+        {
+          "key": "thrust_n_3",
+          "height": 52,
+          "width": 23,
+          "specks": 0,
+          "outlineFixed": 0
         }
       ]
     }
@@ -862,49 +1887,49 @@
     },
     "revolver": {
       "size": [
-        20,
-        10
+        24,
+        11
       ],
       "target": [
-        20,
-        10
+        24,
+        12
       ],
-      "scale": 0.01168,
+      "scale": 0.01401,
       "offhand": false,
       "grip": {
-        "x": 4,
-        "y": 6
+        "x": 5,
+        "y": 7
       },
       "tip": {
-        "x": 19,
+        "x": 23,
         "y": 3
       },
       "rot": {
-        "cell": 27,
+        "cell": 31,
         "dirs": 16
       }
     },
     "shotgun": {
       "size": [
-        44,
+        46,
         10
       ],
       "target": [
-        44,
-        10
+        46,
+        12
       ],
-      "scale": 0.02256,
+      "scale": 0.02359,
       "offhand": false,
       "grip": {
-        "x": 13,
+        "x": 14,
         "y": 6
       },
       "tip": {
-        "x": 43,
+        "x": 45,
         "y": 2
       },
       "rot": {
-        "cell": 50,
+        "cell": 52,
         "dirs": 16
       }
     }
@@ -920,15 +1945,24 @@
     "#8a6a40",
     "#e0b48a",
     "#1e140c",
-    "#583725",
-    "#e4c9a6",
-    "#805837",
-    "#cf9e74"
+    "#b2895d",
+    "#5a3926",
+    "#9c734b",
+    "#d8a579"
   ],
   "issues": [
-    "player_death: 1번 프레임 키 329px = 대기의 80% → 시트 보정 배율 1.215",
+    "player_cast_sen: 1번 프레임 키 323px = 대기의 78% → 시트 보정 배율 1.276",
+    "player_death_sen: 1번 프레임 키 249px = 대기의 60% → 시트 보정 배율 1.605",
+    "player_death_v2: 1번 프레임 키 308px = 대기의 75% → 시트 보정 배율 1.298",
+    "player_heavy_sen: 1번 프레임 키 299px = 대기의 73% → 시트 보정 배율 1.378",
+    "player_hit_sen: 1번 프레임 키 346px = 대기의 84% → 시트 보정 배율 1.191",
+    "player_idle_sen: 1번 프레임 키 332px = 대기의 81% → 시트 보정 배율 1.241",
     "player_reference_se_ne: 1번 프레임 키 835px = 대기의 203% → 시트 보정 배율 0.493",
-    "player_run: 1번 프레임 키 367px = 대기의 89% → 시트 보정 배율 1.123",
+    "player_run_sen: 1번 프레임 키 265px = 대기의 64% → 시트 보정 배율 1.555",
+    "player_run_v2: 1번 프레임 키 340px = 대기의 83% → 시트 보정 배율 1.212",
+    "player_shoot_sen: 1번 프레임 키 325px = 대기의 79% → 시트 보정 배율 1.268",
+    "player_slash_sen: 1번 프레임 키 292px = 대기의 71% → 시트 보정 배율 1.411",
+    "player_thrust_sen: 1번 프레임 키 326px = 대기의 79% → 시트 보정 배율 1.264",
     "felling_blade: 결과 48×8 (목표 48×12) — 원본 비율 유지",
     "machete: 결과 32×6 (목표 32×8) — 원본 비율 유지"
   ]

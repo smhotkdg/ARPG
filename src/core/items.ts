@@ -254,11 +254,32 @@ export function itemSize(item: Item) {
   return { w: b.w, h: b.h };
 }
 
+/** v0.17.0 기본 보급품인가 */
+export const isSupply = (item: Item | null | undefined): boolean => !!item && item.kind === 'equip' && !!item.supply;
+/** 보급품이면 막는 이유 (판매·분해·납품·기증·도박·각인·창고) */
+export const SUPPLY_REASON = '보급품 — 가치 없음 · 판매·분해·납품·기증 불가';
+export function supplyBlock(item: Item | null | undefined, what: 'sell' | 'salvage' | 'deliver' | 'donate' | 'gamble' | 'socket' | 'stash' | 'smith'): string | null {
+  if (!isSupply(item)) return null;
+  return {
+    sell: '보급품은 팔 수 없습니다 (가치 없음)', salvage: '보급품은 분해할 수 없습니다', deliver: '보급품은 납품할 수 없습니다',
+    donate: '보급품은 기증할 수 없습니다', gamble: '보급품은 도박 대상이 될 수 없습니다', socket: '보급품에는 석판을 박을 수 없습니다 (석판 낭비 방지)',
+    stash: '보급품은 창고에 둘 수 없습니다 (반입 장비 칸·원정 가방에만)', smith: '보급품은 대장간에서 다룰 수 없습니다',
+  }[what];
+}
+
+/** v0.17.0 옛 세이브의 기본 보급품 판별: 기본 보급 베이스 + 일반 등급 + 조잡/보통 품질 + 옵션·각인 홈·석판·스킬 옵션 없음 + 감정됨 */
+export function looksLikeSupply(it: Item): boolean {
+  if (it.kind !== 'equip' || it.supply) return false;
+  return ECONOMY.basicKit.includes(it.baseId) && it.rarity === 'normal' && (it.quality === 'crude' || it.quality === 'normal' || !it.quality)
+    && it.affixes.length === 0 && it.sockets === 0 && it.socketed.length === 0 && !it.skillMod && !it.unid && !it.runeword && !it.corrupted && !it.uniqueId;
+}
+
 export function itemDisplayName(item: Item) {
   if (item.kind === 'rune') return `${RUNES.find((r) => r.id === item.runeId)!.name} 석판`;
   if (item.kind === 'consumable') return item.relic ? relicNameHook(item) : item.tier ? `${consumableDef(item.cid).name} (${item.tier}등급)` : consumableDef(item.cid).name;
   const q = getQuality(item.quality).name;
-  const base = q ? `${q} ${item.name}` : item.name;
+  const base0 = q ? `${q} ${item.name}` : item.name;
+  const base = item.supply ? `보급품 ${base0}` : base0;
   return item.mainSkill ? `${base} [${getSkill(item.mainSkill).name}]` : base;
 }
 
@@ -274,6 +295,7 @@ export function runeValue(runeId: string) {
 export function itemValue(item: Item): number {
   if (item.kind === 'rune') return runeValue(item.runeId);
   if (item.kind === 'consumable') { if (item.relic) return relicValueHook(item); const d = consumableDef(item.cid); return d.valueByTier ? d.valueByTier[String(item.tier ?? 1)] : d.value ?? 10; }
+  if (item.supply) return 0;   // v0.17.0 보급품: 가치 없음 (판매·탈출 가치·자동 판매 모두 0)
   const v = ECONOMY.itemValue;
   if (item.unid) return Math.round(v.rarity.rare * 1.6 * (v.qualityMul?.[item.quality ?? 'normal'] ?? 1));
   let total = (v.rarity[item.rarity] + item.sockets * v.perSocket) * (v.qualityMul?.[item.quality ?? 'normal'] ?? 1);

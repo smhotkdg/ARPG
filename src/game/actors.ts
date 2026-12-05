@@ -124,6 +124,8 @@ export interface PlayerProjectile {
   x: number; y: number; vx: number; vy: number; ttl: number;
   width: number; pierce: number; hit: Set<number>;
   sprite: Phaser.GameObjects.Image; spin?: number; trail?: number;
+  /** v0.17.0 총구에서 나올 때 화면 오프셋 (0.1초 동안 원래 높이로 합류) */
+  muzzleOff?: { x: number; y: number; t: number };
   onHit: (m: Monster, pr: PlayerProjectile) => void;
   onEnd?: (pr: PlayerProjectile) => void;
   ended?: boolean;

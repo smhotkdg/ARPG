@@ -1,5 +1,5 @@
 {
-  "_comment": "v0.9.0 키 설정 기본값. 조작 모드마다 한 벌. 키 이름은 KeyboardEvent.code에서 'Key'/'Digit'을 뗀 것(Q, 1, SPACE, TAB ...). 사용자가 바꾼 값은 프로필 settings.keybinds[모드]에 덮어쓴다. reserved: 그 모드에서 다시 지정할 수 없는 키(이동·ESC·Alt). v0.12.0: 구급 상자 1, 스킬 정보 창(액션 C — S는 이동 / 클래식 S).",
+  "_comment": "v0.9.0 키 설정 기본값. 조작 모드마다 한 벌. 키 이름은 KeyboardEvent.code에서 'Key'/'Digit'을 뗀 것(Q, 1, SPACE, TAB ...). 사용자가 바꾼 값은 프로필 settings.keybinds[모드]에 덮어쓴다. reserved: 그 모드에서 다시 지정할 수 없는 키(이동·ESC·Alt). v0.12.0: 구급 상자 1, 스킬 정보 창(액션 C — S는 이동 / 클래식 S). v0.17.0: 상호작용(interact)은 문맥 키 — 다른 행동과 같은 키를 써도 되고(맞바꾸지 않음), 포탈·출구·무너진 갱 근처에서만 먼저 처리되고 아니면 그 키의 원래 행동(스킬)이 나간다.",
   "actions": {
     "skill1": "스킬 1",
     "skill2": "스킬 2",
@@ -12,7 +12,8 @@
     "codex": "해독 도감",
     "map": "큰 지도",
     "potion": "구급 상자 (벨트)",
-    "skillInfo": "스킬 정보 창"
+    "skillInfo": "스킬 정보 창",
+    "interact": "상호작용 (포탈·출구·무너진 갱)"
   },
   "defaults": {
     "action": {
@@ -27,7 +28,8 @@
       "codex": "K",
       "map": "M",
       "potion": "1",
-      "skillInfo": "C"
+      "skillInfo": "C",
+      "interact": "E"
     },
     "classic": {
       "skill1": "Q",
@@ -41,7 +43,8 @@
       "codex": "K",
       "map": "M",
       "potion": "1",
-      "skillInfo": "S"
+      "skillInfo": "S",
+      "interact": "E"
     }
   },
   "reserved": {

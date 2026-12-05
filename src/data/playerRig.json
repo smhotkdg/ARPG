@@ -1,0 +1,18 @@
+{
+  "_comment": "v0.17.0 플레이어 리그 조정값. dirs: 방향별 각도 중심 — 화면 각도가 아니라 타일(논리) 각도(0=타일 +x=화면 남동, 시계 방향 +). 화면에서는 동↔남동이 27°밖에 안 떨어져 히스테리시스가 대각선을 삼키므로 8방향이 45°씩 고른 타일 각도로 고른다. 그림이 있는 방향(drawn)은 아틀라스에 프레임이 있으면 쓰고, 없으면 가장 가까운 방향으로 대체. mirror: 좌우 반전으로 만드는 방향. hysteresisDeg: 지금 방향을 경계 밖으로 이만큼 더 넘어가야 바꾼다. minHoldSec: 방향을 바꾼 뒤 최소 유지 시간. aimHoldSec: 공격을 멈춘 뒤 이 시간 동안은 이동해도 조준 방향 유지.",
+  "dirs": { "se": 0, "s": 45, "sw": 90, "w": 135, "nw": 180, "n": -135, "ne": -90, "e": -45 },
+  "mirror": { "sw": "se", "w": "e", "nw": "ne" },
+  "hysteresisDeg": 15,
+  "minHoldSec": 0.08,
+  "aimHoldSec": 0.25,
+  "shoot": {
+    "_comment": "총기: 각도는 실제 조준 방향, 반동은 위로 kickDeg만큼 kickSec 동안. 연사 중엔 조준(2번) 프레임 유지, 발사 순간만 반동(3번) recoilFrameSec. sustainSec 안에 다시 쏘면 들어 올리기(1번)로 돌아가지 않음. moveLeanDeg: 이동 중 사격 몸 기울임",
+    "kickDeg": 10,
+    "kickSec": 0.09,
+    "recoilFrameSec": 0.06,
+    "sustainSec": 0.35,
+    "moveLeanDeg": 5
+  },
+  "lean": { "_comment": "달리기 시작·정지 때 몸 기울임(px)과 지속 시간", "startPx": 2, "stopPx": 1, "sec": 0.12 },
+  "dust": { "_comment": "방향 전환 먼지 1개, 달리기 발 디딤 먼지 (달리기 프레임 번호)", "turn": true, "stepFrames": [1, 4] }
+}

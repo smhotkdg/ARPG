@@ -37,6 +37,7 @@ export function socketPunchCost(item: EquipItem, p?: Profile) {
   return Math.round(c.baseCost * Math.pow(c.growth, item.sockets) * costMul(p));
 }
 export function canPunch(item: EquipItem): string | null {
+  if (item.supply) return '보급품은 대장간에서 다룰 수 없습니다';
   if (item.corrupted) return '저주받은 장비는 대장간에서 다룰 수 없습니다';
   if (item.rarity !== 'normal') return '일반 등급 아이템만 각인 홈을 팔 수 있습니다';
   if (item.runeword) return '고대 주문 아이템은 각인 홈을 팔 수 없습니다';

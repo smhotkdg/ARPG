@@ -92,6 +92,8 @@ export class World extends Phaser.Events.EventEmitter {
   /** v0.14.0 플레이어 스프라이트 리그 (몸체·무기·손 덮개·보조구) */
   rig: PlayerRig | null = null;
   private rigLast = { x: 0, y: 0, now: -1, moving: 0, face: { x: 1, y: 1 } };
+  /** v0.17.0 조준 방향(화면 벡터): 공격 버튼·스킬 키를 누르고 있거나 방금 공격했으면 커서 방향, 아니면 null (PlayerController가 연결) */
+  aimFace: (() => { x: number; y: number } | null) | null = null;
   /** v0.12.0 장착 장비의 발동·변환·변형 부여 (GameScene이 장비가 바뀔 때 갱신) */
   specials: EquipSpecials | null = null;
 
@@ -140,6 +142,10 @@ export class World extends Phaser.Events.EventEmitter {
     const view = new ActorView(this.scene, { texture: 'player', frame: 'idle_se_0', footY: 59, texH: 64, scale });
     const p = new Player(view);
     this.rig = new PlayerRig(this.scene, view);
+    // v0.17.0 방향 전환 먼지 1개 · 달리기 발 디딤 먼지 (바이옴 바닥색)
+    const dustColor = Phaser.Display.Color.HexStringToColor(getDepth(run.depth).biome.floor[0]).lighten(25).color;
+    this.rig.onTurn = () => this.fx.dust(p.x, p.y, 1, 0.35, dustColor);
+    this.rig.onStep = () => this.fx.dust(p.x, p.y, 1, 0.25, dustColor);
     this.syncRigEquipment();
     this.on('playerDamaged', () => { if (!p.swing) this.rig?.play('hit'); });
     this.on('skillCast', (id: string) => {
@@ -323,6 +329,9 @@ export class World extends Phaser.Events.EventEmitter {
     else L.moving = Math.max(0, L.moving - dt);
     L.x = p.x; L.y = p.y; L.now = now;
     let attack: RigState['attack'] = null;
+    // v0.17.0 공격·조준 중엔 커서 방향, 이동만 할 땐 이동 방향
+    const aim = this.aimFace?.() ?? null;
+    if (aim && !p.motion) L.face = { x: aim.x, y: aim.y };
     const sw = p.swing;
     if (sw) {
       const act = sw.action;
@@ -332,7 +341,7 @@ export class World extends Phaser.Events.EventEmitter {
       attack = { anim: rig.attackAnim, progress: Math.min(1, sw.t / sw.total) };
     }
     if (p.motion) { const s = tileToScreen(p.motion.toX - p.motion.fromX, p.motion.toY - p.motion.fromY); if (Math.hypot(s.x, s.y) > 0.01) L.face = { x: s.x, y: s.y }; }
-    rig.update(dt, { dead: p.dead, attack, rolling: !!p.motion && p.motion.arc > 0, moving: L.moving > 0 && !p.motion, face: L.face });
+    rig.update(dt, { dead: p.dead, attack, rolling: !!p.motion && p.motion.arc > 0, moving: L.moving > 0 && !p.motion, face: L.face, aim: aim ?? L.face });
   }
 
   /** 플레이어 앞(화면 아래쪽)에 있는 벽을 반투명 처리 */
@@ -996,8 +1005,14 @@ export class World extends Phaser.Events.EventEmitter {
   }
 
   // ---------------- 플레이어 투사체 · 장판 · 덫 · 깃발 ----------------
+  /** v0.17.0 총 발사: 총구(무기 tip) 화면 좌표를 돌려주고 리그에 반동을 알린다. 무기 그림이 없으면 null */
+  gunFired(): { x: number; y: number } | null {
+    const tip = this.rig?.tipWorld() ?? null;
+    this.rig?.fire();
+    return tip;
+  }
   firePlayerProjectile(o: { from: Vec; dir: Vec; speed: number; range: number; width?: number; pierce?: number; texture?: string; tint?: number; spin?: number; scale?: number;
-    onHit: (m: Monster, pr: PlayerProjectile) => void; onEnd?: (pr: PlayerProjectile) => void }) {
+    onHit: (m: Monster, pr: PlayerProjectile) => void; onEnd?: (pr: PlayerProjectile) => void; muzzle?: { x: number; y: number } | null }) {
     const s = tileToScreen(o.dir.x, o.dir.y);
     const sprite = this.scene.add.image(0, 0, o.texture ?? 'arrow').setRotation(Math.atan2(s.y, s.x)).setScale(o.scale ?? 1);
     if (o.tint) sprite.setTint(o.tint);
@@ -1005,6 +1020,8 @@ export class World extends Phaser.Events.EventEmitter {
       x: o.from.x + o.dir.x * 0.4, y: o.from.y + o.dir.y * 0.4, vx: o.dir.x * o.speed, vy: o.dir.y * o.speed, ttl: o.range / o.speed,
       width: o.width ?? 0.35, pierce: o.pierce ?? 0, hit: new Set(), sprite, spin: o.spin, onHit: o.onHit, onEnd: o.onEnd,
     };
+    // 총구에서 나와 0.1초 동안 원래 높이(발 위 30px)로 합류
+    if (o.muzzle) { const st = tileToScreen(pr.x, pr.y); pr.muzzleOff = { x: o.muzzle.x - st.x, y: o.muzzle.y - st.y, t: 0 }; }
     this.playerProjectiles.push(pr);
     return pr;
   }
@@ -1013,10 +1030,13 @@ export class World extends Phaser.Events.EventEmitter {
       if (pr.ended) continue;
       pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.ttl -= dt;
       const sp = tileToScreen(pr.x, pr.y);
-      pr.sprite.setPosition(sp.x, sp.y - 30).setDepth(depthOf(pr.x, pr.y, 2));
+      let ox = 0, oy = -30;
+      const mo = pr.muzzleOff;
+      if (mo && mo.t < 0.1) { mo.t += dt; const k = Math.min(1, mo.t / 0.1); ox = mo.x * (1 - k); oy = mo.y * (1 - k) - 30 * k; }
+      pr.sprite.setPosition(sp.x + ox, sp.y + oy).setDepth(depthOf(pr.x, pr.y, 2));
       if (pr.spin) pr.sprite.rotation += pr.spin * dt;
       pr.trail = (pr.trail ?? 0) + dt;
-      if (pr.trail > 0.03) { pr.trail = 0; this.fx.trail(pr.x, pr.y, pr.sprite.rotation); }
+      if (pr.trail > 0.03) { pr.trail = 0; this.fx.trailAt(pr.sprite.x, pr.sprite.y, pr.sprite.rotation); }
       let end = pr.ttl <= 0 || !this.map.walkable(pr.x, pr.y);
       if (!end) for (const m of this.monsters) {
         if (m.dead || pr.hit.has(m.id)) continue;

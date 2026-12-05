@@ -124,6 +124,8 @@ try {
     await sleep(600);
     for (let i = 0; i < 12; i++) { await ev(() => window.__debug.pickFirstChoice()); await sleep(120); }
     await sleep(1600);
+    await ev(() => window.__debug.openGate('rope'));   // v0.17.0 포탈은 클릭/E로만 확인창
+    await sleep(1000);
     await shot('m4-return-stone');
     await ev(() => window.__debug.chooseReturn());
     await sleep(1200);
@@ -161,6 +163,8 @@ try {
     await sleep(600);
     for (let i = 0; i < 12; i++) { await ev(() => window.__debug.pickFirstChoice()); await sleep(120); }
     await sleep(1600);
+    await ev(() => window.__debug.openGate('rift'));
+    await sleep(1000);
     await shot('v030-extract-choice');
     await ev(() => window.__debug.chooseDeeper());
     await page.waitForFunction(() => window.__debug.depth?.() === 2, null, { timeout: 10000 });

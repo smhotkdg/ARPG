@@ -1,4 +1,4 @@
-// 7단계 검증: 무기 6종 × 4방향 × 동작 대표 프레임 합성 → docs/screenshots/sprites/weapon-matrix.png
+// 7단계 검증: 무기 6종 × 8방향 × 동작 대표 프레임 합성 → docs/screenshots/sprites/weapon-matrix.png
 // 게임(view/PlayerRig.ts)과 같은 규칙으로 합성한다: 뒤 레이어 무기 → 몸체 → 앞 레이어 무기 → 손 덮개. 남서·북서는 좌우 반전.
 // 사용: node scripts/sprites/matrix.mjs
 import path from 'node:path';
@@ -36,7 +36,9 @@ function mirror(img) { const o = blank(img.w, img.h); for (let y = 0; y < img.h;
 
 const list = Object.keys(A.weapons).filter((w) => !A.weapons[w].offhand);
 const cols = [];
-for (const dir of ['se', 'sw', 'ne', 'nw']) for (const pick of ['idle:0', 'run:1', 'atk:0', 'atk:2']) cols.push({ dir, pick });
+// v0.17.0 8방향: s·se·e·ne·n은 그림, sw·w·nw는 se·e·ne 좌우 반전
+const MIRROR = { sw: 'se', w: 'e', nw: 'ne' };
+for (const dir of ['s', 'se', 'e', 'ne', 'n', 'nw', 'w', 'sw']) for (const pick of ['idle:0', 'atk:2']) cols.push({ dir, pick });
 const CW = 128, CH = 128;
 const sheet = blank(cols.length * CW, list.length * CH);
 rect(sheet, 0, 0, sheet.w, sheet.h, [64, 58, 48, 255]);
@@ -44,7 +46,7 @@ list.forEach((w, ri) => {
   cols.forEach(({ dir, pick }, ci) => {
     const [anim0, col] = pick.split(':');
     const anim = anim0 === 'atk' ? A.weapons[w].attackAnim : anim0;
-    const base = dir === 'sw' ? 'se' : dir === 'nw' ? 'ne' : dir;
+    const base = MIRROR[dir] ?? dir;
     let img = compose(w, `${anim}_${base}_${col}`);
     if (dir !== base) img = mirror(img);
     if ((ri + ci) % 2) rect(sheet, ci * CW, ri * CH, CW, CH, [72, 66, 54, 255]);
@@ -55,7 +57,7 @@ save(path.join(ROOT, 'docs/screenshots/sprites/weapon-matrix.png'), scaleNearest
 // 동작 전체 프레임 시트 (무기별 공격 동작, 남동·북동) — 앵커 손볼 프레임 찾기용
 for (const w of list) {
   const anim = A.weapons[w].attackAnim; const n = A.anims[anim].frames;
-  const all = [...['idle', 'run', anim, 'cast', 'hit', 'roll'].flatMap((an) => ['se', 'ne'].map((d) => ({ an, d })))];
+  const all = [...['idle', 'run', anim, 'cast', 'hit', 'roll'].flatMap((an) => ['s', 'se', 'e', 'ne', 'n'].map((d) => ({ an, d })))];
   const maxN = Math.max(...all.map(({ an }) => A.anims[an].frames));
   const s = blank(maxN * CW, all.length * CH); rect(s, 0, 0, s.w, s.h, [64, 58, 48, 255]);
   all.forEach(({ an, d }, ri) => { for (let c = 0; c < A.anims[an].frames; c++) { const img = compose(w, `${an}_${d}_${c}`); blit(s, img, c * CW + Math.round((CW - img.w) / 2), ri * CH + Math.round((CH - img.h) / 2)); } });

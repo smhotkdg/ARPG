@@ -13,7 +13,8 @@ import { run } from './RunState';
 import { profile } from './profile';
 import { passiveMod, passiveOn, passiveParams } from './passives';
 import { SkillRunner, normDir } from './SkillRunner';
-import { CONTROLS } from '../core/controls';
+import { actionClick, assistTarget, CONTROLS, inReach } from '../core/controls';
+import { RIG } from '../core/facing';
 
 const DASH = { distance: 3.2, duration: 0.17, cooldown: 1.1, invuln: 0.3 };
 
@@ -68,6 +69,27 @@ export class PlayerController {
     this.moveKeys = input.keyboard!.addKeys('W,A,S,D', true, false) as Record<string, Phaser.Input.Keyboard.Key>;
     this.shiftKey = input.keyboard!.addKey('SHIFT', false, false);
     this.preview = scene.add.graphics().setDepth(-3300);
+    this.rangeGfx = scene.add.graphics().setDepth(-3310);
+    this.rangeText = scene.add.text(0, 0, '사거리 밖', { fontFamily: '"Malgun Gothic", sans-serif', fontSize: '12px', color: CONTROLS.range.outColor, stroke: '#000', strokeThickness: 3 })
+      .setOrigin(0, 1).setDepth(1e7 - 4).setVisible(false);
+    // v0.17.0 조준 방향 (리그가 공격·조준 중엔 커서 방향을 본다)
+    w.aimFace = () => this.aimFaceVec();
+  }
+  private rangeGfx: Phaser.GameObjects.Graphics;
+  private rangeText: Phaser.GameObjects.Text;
+  /** 마지막 공격(스윙) 시각 — 끝난 뒤 aimHoldSec 동안은 이동해도 조준 방향 유지 */
+  private lastAttackAt = -9;
+  /** 검증용: 사거리 표시 상태 */
+  rangeState: { shown: boolean; out: boolean } = { shown: false, out: false };
+  /** 공격·조준 중이면 플레이어 → 커서(또는 공격 대상) 화면 벡터 */
+  private aimFaceVec(): { x: number; y: number } | null {
+    const p = this.p; const w = this.w;
+    const aiming = (this.pointerDown && (this.pressKind === 'attack' || this.pressKind === 'inplace')) || this.holding !== null || !!p.swing || w.time - this.lastAttackAt < RIG.aimHoldSec || w.time < p.channelUntil;
+    if (!aiming || this.inputBlocked()) return null;
+    const t = p.pending?.target && !p.pending.target.dead ? p.pending.target : null;
+    const to = t ?? this.pointerTile;
+    const s = tileToScreen(to.x - p.x, to.y - p.y);
+    return Math.hypot(s.x, s.y) > 0.5 ? s : null;
   }
   private moveKeys: Record<string, Phaser.Input.Keyboard.Key>;
   private shiftKey: Phaser.Input.Keyboard.Key;
@@ -181,7 +203,7 @@ export class PlayerController {
       const hidden = this.clickResolver?.(wx, wy, true);
       if (hidden) { this.pressKind = 'item'; hidden(); return; }
     }
-    if (isActionMode()) { this.pressKind = 'attack'; this.p.path = []; return; } // 액션 모드: 누르고 있는 동안 update에서 커서 방향으로 공격
+    if (isActionMode()) { this.actionPress(shift); return; }
     if (shift) { this.pressKind = 'inplace'; this.p.path = []; this.p.pending = null; return; }   // 클래식 Shift+클릭: 제자리 공격
     if (this.hovered) {
       this.pressKind = 'attack';
@@ -191,6 +213,29 @@ export class PlayerController {
       this.pressKind = 'move';
       this.p.pending = null; this.moveTo(this.pointerTile); this.w.fx.groundMarker(this.pointerTile.x, this.pointerTile.y);
     }
+  }
+
+  /** 공격 대상 후보 (파괴 오브젝트 제외 — 오브젝트는 커서로 직접 누르거나 Shift+클릭) */
+  private enemies() { return this.w.monsters.filter((m) => !m.dead && !m.breakable); }
+  /** 커서 방향 주력 사거리 안에 적이 있는가 (파괴 오브젝트 제외) */
+  private enemyAhead(): Monster | null {
+    const t = this.aimTarget(this.runner.mainReach() + CONTROLS.aheadPad);
+    return t && !t.breakable ? t : null;
+  }
+  /** v0.17.0 액션 모드 좌클릭: 대상 → 사거리까지 걸어가서 공격 / 사거리 안 적 → 휘두름 / 없음 → 걷기(허공 공격 방지) / Shift → 제자리 */
+  private actionPress(shift: boolean) {
+    const p = this.p; p.path = [];
+    const assist = this.hovered ? null : assistTarget(this.enemies(), this.pointerTile);
+    const target = this.hovered ?? assist;
+    const kind = actionClick({ shift, target: !!target, ahead: !target && !!this.enemyAhead(), whiffGuard: profile.settings.whiffGuard });
+    if (kind === 'chase' && target) {
+      this.pressKind = 'attack';
+      p.pending = { kind: 'basic', target, dir: normDir(p, target) };
+      if (!inReach(p, target, this.runner.mainReach())) this.w.fx.groundMarker(target.x, target.y, 0xff5050);
+    } else if (kind === 'walk') {
+      this.pressKind = 'move'; p.pending = null;
+      this.moveTo(this.pointerTile); this.w.fx.groundMarker(this.pointerTile.x, this.pointerTile.y);
+    } else { this.pressKind = kind === 'inplace' ? 'inplace' : 'attack'; p.pending = null; }
   }
 
   /** 줍기·상호작용 이동: 목표에서 이 거리 안이면 도착으로 친다 (목표가 오브젝트에 가려 정확히 닿지 못해도) */
@@ -268,6 +313,35 @@ export class PlayerController {
     else ellipse(p.x, p.y, q.radius ?? range, true);
   }
 
+  /** v0.17.0 주력 사거리 표시: 근접 원 · 근접 부채꼴 스킬은 부채꼴 · 총기는 긴 원.
+   *  공격 버튼을 누르고 있을 때(또는 설정 '항상'), 커서가 사거리 밖 적 위면 붉게 + '사거리 밖' */
+  private drawRange() {
+    const g = this.rangeGfx; g.clear();
+    const mode = profile.settings.rangeDisplay; const p = this.p;
+    const reach = this.runner.mainReach();
+    const h = this.hovered && !this.hovered.dead ? this.hovered : null;
+    const out = !!h && !inReach(p, h, reach) && !this.inputBlocked() && !this.attackBlocked();
+    const pressing = this.pointerDown && (this.pressKind === 'attack' || this.pressKind === 'inplace');
+    const show = mode !== 'off' && !p.dead && !this.inputBlocked() && (mode === 'always' || pressing || out);
+    this.rangeState = { shown: show, out: show && out };
+    this.rangeText.setVisible(show && out);
+    if (!show) return;
+    const R = CONTROLS.range;
+    const color = Phaser.Display.Color.HexStringToColor(out ? R.outColor : R.color).color;
+    const id = this.runner.mainId();
+    const def = getSkill(id); const q = this.runner.params(id);
+    const pts: Phaser.Math.Vector2[] = [];
+    const at = (x: number, y: number) => { const s = tileToScreen(x, y); pts.push(new Phaser.Math.Vector2(s.x, s.y)); };
+    if (def.shape === 'cone' && def.tag !== 'ranged') {
+      const dir = h ? normDir(p, h) : this.aimDir(); const a0 = Math.atan2(dir.y, dir.x); const half = (q.angle / 2) * Math.PI / 180;
+      at(p.x, p.y);
+      for (let k = 0; k <= 16; k++) { const a = a0 - half + (2 * half * k) / 16; at(p.x + Math.cos(a) * reach, p.y + Math.sin(a) * reach); }
+    } else for (let k = 0; k <= 48; k++) { const a = (k / 48) * Math.PI * 2; at(p.x + Math.cos(a) * reach, p.y + Math.sin(a) * reach); }
+    g.fillStyle(color, R.fillAlpha).fillPoints(pts, true);
+    g.lineStyle(out ? 2 : 1.5, color, out ? 0.85 : R.alpha).strokePoints(pts, true);
+    if (out) this.rangeText.setPosition(this.pointerWorld.x + 14, this.pointerWorld.y - 6);
+  }
+
   private nearestMonster(r: number) {
     let best: Monster | null = null, bd = r;
     for (const m of this.w.monsters) { const d = dist(m, this.p); if (!m.dead && !m.breakable && d < bd) { bd = d; best = m; } }
@@ -287,6 +361,7 @@ export class PlayerController {
     if (p.buffs.some((b) => b.until <= w.time)) { p.buffs = p.buffs.filter((b) => b.until > w.time); w.markStatsDirty(); }
     if (p.rageStacks > 0 && w.time > p.rageUntil) { p.rageStacks = 0; }
     this.drawPreview();
+    this.drawRange();
     // 입력 버퍼: 바쁜 동안은 만료를 미뤄 두고, 끝나는 즉시 발동
     if (this.buffer && this.busy) this.buffer.expire = w.time + CONTROLS.inputBufferSec;
     if (w.time < p.channelUntil) return;   // 연사 채널링: 제자리
@@ -299,12 +374,23 @@ export class PlayerController {
     }
 
     if (isActionMode()) {
-      // 좌클릭 유지: 커서 방향으로 주력 스킬 연속 사용 (조준 보정)
-      if (this.pointerDown && this.pressKind === 'attack' && !this.attackBlocked() && !p.pending && p.attackCd <= 0) {
-        this.onArrive = null; p.path = [];
-        const t = this.aimTarget(this.runner.mainReach() + 0.6);
-        this.startSwing({ kind: 'basic', target: t, dir: t ? normDir(p, t) : this.aimDir() });
-        return;
+      // 좌클릭 유지 (v0.17.0): 사거리 안 커서 방향 적 → 휘두름 / 커서 주변 적 → 쫓아가서 공격 / 없으면 걷기(허공 공격 방지) · Shift(inplace)는 항상 휘두름
+      if (this.pointerDown && (this.pressKind === 'attack' || this.pressKind === 'inplace') && !this.attackBlocked() && !p.pending) {
+        const t = this.aimTarget(this.runner.mainReach() + CONTROLS.aheadPad);
+        const usable = this.pressKind === 'inplace' || (t && !t.breakable) || (t && t === this.hovered) || !profile.settings.whiffGuard;
+        if (usable) {
+          if (p.attackCd <= 0) { this.onArrive = null; p.path = []; this.startSwing({ kind: 'basic', target: t, dir: t ? normDir(p, t) : this.aimDir() }); return; }
+        } else {
+          const near = this.hovered ?? assistTarget(this.enemies(), this.pointerTile);
+          if (near) p.pending = { kind: 'basic', target: near, dir: normDir(p, near) };
+          else { this.holdRepath -= dt; if (this.holdRepath <= 0) { this.holdRepath = 0.12; this.moveTo(this.pointerTile); } }
+        }
+      }
+      // 걷기로 누른 채 커서를 적에게 가져가면 공격으로 바뀐다
+      if (this.pointerDown && this.pressKind === 'move' && !this.attackBlocked() && !this.onArrive) {
+        const near = this.hovered ?? assistTarget(this.enemies(), this.pointerTile);
+        if (near) { this.pressKind = 'attack'; p.pending = { kind: 'basic', target: near, dir: normDir(p, near) }; }
+        else { this.holdRepath -= dt; if (this.holdRepath <= 0) { this.holdRepath = 0.12; this.moveTo(this.pointerTile); } }
       }
       const mv = this.keyMoveDir();
       if (mv) {
@@ -385,6 +471,7 @@ export class PlayerController {
     const p = this.p;
     const aps = this.attackRate();
     let total: number;
+    this.lastAttackAt = this.w.time;
     if (act.kind === 'basic') {
       total = 1 / (aps * this.runner.mainSpeed());
       p.attackCd = total;

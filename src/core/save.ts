@@ -8,7 +8,7 @@ import { rollMainSkill } from './weapons';
 import { migrateSaveV2toV3 } from './idmap';
 import { rng as globalRng } from './rng';
 import { Inventory, gridFromData, gridToData, type GridData } from './inventory';
-import { deserializeItem, runeImplemented, serializeItem, type StoredItem } from './items';
+import { deserializeItem, looksLikeSupply, runeImplemented, serializeItem, type StoredItem } from './items';
 import { rollRunewordValues } from './runewords';
 import { applyMilestones, milestoneBonuses, RESONANCES } from './resonance';
 import type { Equipment, EquipItem, Item, Slot } from './types';
@@ -58,6 +58,7 @@ export interface Profile {
   stats: ProfileStats;
   settings: Settings;
   reactions: string[];                    // v0.15.0 처음 일으킨 상태 반응 (도감 반응 페이지)
+  supplyMigrated?: boolean;              // v0.17.0 옛 기본 보급품 표시를 붙였는가
 }
 
 /** 저장 형식 (JSON) */
@@ -73,6 +74,8 @@ interface SavedProfile {
   records?: Profile['records']; pity?: Profile['pity']; museum?: Profile['museum'];
   materials?: Partial<Materials>; overflow?: StoredItem[]; junkCart?: Profile['junkCart'];
   reactions?: string[];
+  /** v0.17.0 옛 기본 보급품에 보급품 표시를 붙였는가 (한 번만) */
+  supplyMigrated?: boolean;
 }
 
 /** v0.9.0 설정: 조작 모드 · 자동 줍기 · 라벨 · 흔들림 · 시전 방식 · 키 설정 · 미니맵 */
@@ -94,9 +97,14 @@ export interface Settings {
   masterVolume: number; sfxVolume: number; ambientVolume: number; muted: boolean;
   damageNumbers: 'all' | 'merged' | 'crit' | 'off';
   lowHpFx: boolean;               // 저체력 붉은 비네트 + 심장 박동
+  // v0.17.0 조작
+  whiffGuard: boolean;            // 허공 공격 방지: 액션 모드에서 적이 없는 바닥을 누르면 휘두르지 않고 걷는다 (Shift+클릭은 제자리 공격)
+  rangeDisplay: 'always' | 'attack' | 'off';   // 주력 사거리 표시
+  exitConfirm: 'always' | 'rare' | 'never';    // 구역 출구 확인창: 항상 / 희귀 이상이 남았을 때만 / 묻지 않기
 }
 export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 1, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm', tutorialsSeen: [], zoomFx: true, shakeV11: true, socketDisplay: 'always', pixelCrisp: true,
-  masterVolume: 0.8, sfxVolume: 0.9, ambientVolume: 0.55, muted: false, damageNumbers: 'merged', lowHpFx: true });
+  masterVolume: 0.8, sfxVolume: 0.9, ambientVolume: 0.55, muted: false, damageNumbers: 'merged', lowHpFx: true,
+  whiffGuard: true, rangeDisplay: 'attack', exitConfirm: 'always' });
 
 export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null, amulet: null, ring1: null, ring2: null, belt: null, boots: null });
 
@@ -128,7 +136,7 @@ export function toSaved(p: Profile): SavedProfile {
     crystals: p.crystals, facilities: p.facilities,
     vendor: { stock: p.vendor.stock.map((e) => ({ item: serializeItem(e.item), price: e.price })), soldGold: p.vendor.soldGold },
     collector: p.collector, quests: p.quests, gallery: p.gallery.map(serializeItem), records: p.records, pity: p.pity, museum: p.museum,
-    materials: p.materials, overflow: p.overflow.map(serializeItem), junkCart: p.junkCart, reactions: p.reactions,
+    materials: p.materials, overflow: p.overflow.map(serializeItem), junkCart: p.junkCart, reactions: p.reactions, supplyMigrated: true,
   };
 }
 
@@ -169,6 +177,9 @@ export function fromSaved(s: Partial<SavedProfile>): Profile {
     else if (it.runeword) it.name = getRuneword(it.runeword).name;
     else if (it.rarity === 'normal' && !it.unid) it.name = base.name;
   }
+  // v0.17.0 옛 세이브: 기본 보급품(기본 보급 베이스 + 일반 등급 + 옵션·각인 홈 없음)에 보급품 표시 (한 번만 — 이후 주운 같은 모양의 장비는 건드리지 않음)
+  if (!s.supplyMigrated) for (const it of [...SLOTS.map((sl) => p.loadout[sl]), ...p.stash.items(), ...p.overflow]) if (it && looksLikeSupply(it)) (it as EquipItem).supply = true;
+  p.supplyMigrated = true;
   // 저장된 자리에 못 놓은 아이템은 창고 빈자리에 다시 넣는다 (창고를 줄이지 않는 한 생기지 않음)
   for (const it of [...stash.overflow, ...safe.overflow]) storeItem(p, it);
   applyMilestones(p);
@@ -219,6 +230,7 @@ export function saveProfile(p: Profile, kv: KV | null = storage()) {
 
 /** 아이템을 계정에 보관: 석판은 석판 보관함, 장비는 창고 그리드. 창고가 가득 차면 false */
 export function storeItem(p: Profile, item: Item): boolean {
+  if (item.kind === 'equip' && item.supply) return false;   // v0.17.0 보급품은 창고에 두지 않는다
   if (item.kind === 'rune') { addRunes(p, [item.runeId]); return true; }
   return p.stash.add(item);
 }

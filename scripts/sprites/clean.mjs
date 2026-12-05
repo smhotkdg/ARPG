@@ -50,16 +50,23 @@ const idle = sheets.player_idle;
 const idleF1 = idle.frames[0].box[3];
 const baseScale = TARGET_H / idleF1;
 report.scale = { base: +baseScale.toFixed(5), sourceBlockPx: +(1 / baseScale).toFixed(2), basis: `player_idle 1번 프레임 키 ${idleF1}px → ${TARGET_H}px` };
+/** 시트 배율: 1번 프레임(서 있는 자세)의 키를 TARGET_H로 맞춘다 (v0.17.0: 시트마다 그린 크기가 달라 항상 맞춤).
+ *  구르기는 1번이 웅크린 자세라, 같은 캔버스 크기·같은 행 수로 그려진 다른 시트(같은 묶음)의 배율을 빌린다. */
+const rawSize = (name) => { const r = getRaw(name).orig; return `${r.w}x${r.h}`; };
 function sheetScale(name, s) {
-  if (s.anim === 'roll') return { scale: baseScale, note: '구르기 1번 프레임은 웅크린 자세라 보정하지 않음' };
-  const f1 = s.frames[0].box[3]; const ratio = f1 / idleF1;
-  if (Math.abs(ratio - 1) > 0.08) {
-    const k = s.anim === 'death' ? 0.97 : 1;   // 사망 1번은 비틀거리는 자세(살짝 굽음)
-    const sc = (TARGET_H * k) / f1;
-    report.issues.push(`${name}: 1번 프레임 키 ${f1}px = 대기의 ${(ratio * 100).toFixed(0)}% → 시트 보정 배율 ${(sc / baseScale).toFixed(3)}`);
-    return { scale: sc, note: `보정 ×${(sc / baseScale).toFixed(3)}` };
+  if (s.anim === 'roll') {
+    // 남동·북동 구르기 시트가 있으면 1번(웅크림) 키를 그것과 같게 맞춘다 (방향마다 크기가 튀지 않게)
+    const twin = Object.entries(sheets).find(([n, o]) => n !== name && o.kind === 'body' && o.anim === 'roll' && o.rows === 2);
+    if (twin && s.rows !== 2) { const t = sheetScale(twin[0], twin[1]).scale; const sc = t * twin[1].frames[0].box[3] / s.frames[0].box[3]; return { scale: sc, note: `${twin[0]} 1번 프레임 키에 맞춤` }; }
+    const sib = Object.entries(sheets).find(([n, o]) => o.kind === 'body' && o.anim !== 'roll' && o.anim !== 'death' && o.rows === s.rows && rawSize(n) === rawSize(name));
+    if (sib) { const sc = sheetScale(sib[0], sib[1]).scale; return { scale: sc, note: `같은 캔버스 시트(${sib[0]}) 배율` }; }
+    return { scale: baseScale, note: '구르기 1번 프레임은 웅크린 자세라 보정하지 않음' };
   }
-  return { scale: baseScale, note: '공통 배율' };
+  const f1 = s.frames[0].box[3]; const ratio = f1 / idleF1;
+  const k = s.anim === 'death' ? 0.97 : 1;   // 사망 1번은 비틀거리는 자세(살짝 굽음)
+  const sc = (TARGET_H * k) / f1;
+  if (Math.abs(ratio - 1) > 0.08) report.issues.push(`${name}: 1번 프레임 키 ${f1}px = 대기의 ${(ratio * 100).toFixed(0)}% → 시트 보정 배율 ${(sc / baseScale).toFixed(3)}`);
+  return { scale: sc, note: Math.abs(sc / baseScale - 1) < 0.005 ? '공통 배율' : `보정 ×${(sc / baseScale).toFixed(3)}` };
 }
 
 // ---------- 축소 + 팔레트 ----------

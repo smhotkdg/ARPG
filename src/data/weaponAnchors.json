@@ -1,5 +1,5 @@
 {
-  "_comment": "무기 부착 데이터 (scripts/sprites/anchors.mjs가 초기값 생성, ?anchors 편집기로 수정). 좌표는 몸체 칸(동작별 셀) 픽셀, 각도는 화면 기준 0=오른쪽·시계 방향 +. 남서·북서는 런타임에 x·각도를 좌우 반전. edited: true인 항목은 다시 생성해도 보존.",
+  "_comment": "무기 부착 데이터 (scripts/sprites/anchors.mjs가 초기값 생성, ?anchors 편집기로 수정). 좌표는 몸체 칸(동작별 셀) 픽셀, 각도는 화면 기준 0=오른쪽·시계 방향 +. 남서·서·북서는 런타임에 남동·동·북동을 x·각도 좌우 반전. 그림 방향: s 정면 · se 남동 · e 정측면 · ne 북동 · n 정후면. edited: true인 항목은 다시 생성해도 보존.",
   "anims": {
     "cast": {
       "frames": 4,
@@ -126,25 +126,25 @@
   "frames": {
     "cast_se_0": {
       "mainHand": {
-        "x": 22,
+        "x": 21,
         "y": 38,
         "angle": 60
       },
       "offHand": {
-        "x": 42,
-        "y": 32,
+        "x": 40,
+        "y": 31,
         "angle": 70
       },
       "weaponLayer": "front"
     },
     "cast_se_1": {
       "mainHand": {
-        "x": 22,
+        "x": 21,
         "y": 20,
         "angle": -70
       },
       "offHand": {
-        "x": 24,
+        "x": 23,
         "y": 16,
         "angle": -60
       },
@@ -152,13 +152,13 @@
     },
     "cast_se_2": {
       "mainHand": {
-        "x": 24,
+        "x": 25,
         "y": 13,
         "angle": -80
       },
       "offHand": {
-        "x": 43,
-        "y": 33,
+        "x": 26,
+        "y": 9,
         "angle": -70
       },
       "weaponLayer": "back"
@@ -170,8 +170,8 @@
         "angle": 40
       },
       "offHand": {
-        "x": 42,
-        "y": 32,
+        "x": 41,
+        "y": 31,
         "angle": 50
       },
       "weaponLayer": "front"
@@ -183,21 +183,21 @@
         "angle": 60
       },
       "offHand": {
-        "x": 22,
-        "y": 31,
+        "x": 21,
+        "y": 35,
         "angle": 70
       },
       "weaponLayer": "back"
     },
     "cast_ne_1": {
       "mainHand": {
-        "x": 43,
+        "x": 42,
         "y": 18,
         "angle": -70
       },
       "offHand": {
-        "x": 20,
-        "y": 34,
+        "x": 36,
+        "y": 18,
         "angle": -60
       },
       "weaponLayer": "back"
@@ -222,216 +222,606 @@
         "angle": 40
       },
       "offHand": {
-        "x": 21,
-        "y": 34,
+        "x": 36,
+        "y": 36,
         "angle": 50
       },
       "weaponLayer": "back"
     },
-    "death_se_0": {
+    "cast_s_0": {
+      "mainHand": {
+        "x": 44,
+        "y": 39,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 20,
+        "y": 40,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "cast_s_1": {
+      "mainHand": {
+        "x": 45,
+        "y": 39,
+        "angle": -70
+      },
+      "offHand": {
+        "x": 21,
+        "y": 20,
+        "angle": -60
+      },
+      "weaponLayer": "back"
+    },
+    "cast_s_2": {
+      "mainHand": {
+        "x": 24,
+        "y": 10,
+        "angle": -80
+      },
+      "offHand": {
+        "x": 45,
+        "y": 38,
+        "angle": -70
+      },
+      "weaponLayer": "back"
+    },
+    "cast_s_3": {
+      "mainHand": {
+        "x": 19,
+        "y": 36,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 20,
+        "y": 40,
+        "angle": 50
+      },
+      "weaponLayer": "front"
+    },
+    "cast_e_0": {
+      "mainHand": {
+        "x": 29,
+        "y": 39,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 23,
+        "y": 39,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "cast_e_1": {
+      "mainHand": {
+        "x": 43,
+        "y": 21,
+        "angle": -70
+      },
+      "offHand": {
+        "x": 37,
+        "y": 21,
+        "angle": -60
+      },
+      "weaponLayer": "back"
+    },
+    "cast_e_2": {
+      "mainHand": {
+        "x": 26,
+        "y": 14,
+        "angle": -80
+      },
+      "offHand": {
+        "x": 20,
+        "y": 14,
+        "angle": -70
+      },
+      "weaponLayer": "back"
+    },
+    "cast_e_3": {
+      "mainHand": {
+        "x": 27,
+        "y": 35,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 30,
+        "y": 40,
+        "angle": 50
+      },
+      "weaponLayer": "front"
+    },
+    "cast_n_0": {
+      "mainHand": {
+        "x": 19,
+        "y": 39,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 43,
+        "y": 36,
+        "angle": 70
+      },
+      "weaponLayer": "back"
+    },
+    "cast_n_1": {
+      "mainHand": {
+        "x": 18,
+        "y": 39,
+        "angle": -70
+      },
+      "offHand": {
+        "x": 43,
+        "y": 19,
+        "angle": -60
+      },
+      "weaponLayer": "back"
+    },
+    "cast_n_2": {
+      "mainHand": {
+        "x": 42,
+        "y": 13,
+        "angle": -80
+      },
+      "offHand": {
+        "x": 41,
+        "y": 10,
+        "angle": -70
+      },
+      "weaponLayer": "back"
+    },
+    "cast_n_3": {
+      "mainHand": {
+        "x": 19,
+        "y": 39,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 43,
+        "y": 40,
+        "angle": 50
+      },
+      "weaponLayer": "back"
+    },
+    "death_s_0": {
       "mainHand": {
         "x": 36,
         "y": 38,
         "angle": 80
       },
       "offHand": {
+        "x": 61,
+        "y": 35,
+        "angle": 90
+      },
+      "weaponLayer": "front"
+    },
+    "death_s_1": {
+      "mainHand": {
+        "x": 35,
+        "y": 41,
+        "angle": 110
+      },
+      "offHand": {
+        "x": 60,
+        "y": 38,
+        "angle": 120
+      },
+      "weaponLayer": "front"
+    },
+    "death_s_2": {
+      "mainHand": {
+        "x": 52,
+        "y": 34,
+        "angle": 140
+      },
+      "offHand": {
+        "x": 33,
+        "y": 46,
+        "angle": 150
+      },
+      "weaponLayer": "front"
+    },
+    "death_s_3": {
+      "mainHand": {
+        "x": 38,
+        "y": 55,
+        "angle": 170
+      },
+      "offHand": {
+        "x": 53,
+        "y": 43,
+        "angle": 180
+      },
+      "weaponLayer": "front"
+    },
+    "death_s_4": {
+      "mainHand": {
+        "x": 65,
+        "y": 52,
+        "angle": 180
+      },
+      "offHand": {
+        "x": 40,
+        "y": 54,
+        "angle": 190
+      },
+      "weaponLayer": "front"
+    },
+    "death_s_5": {
+      "mainHand": {
+        "x": 65,
+        "y": 52,
+        "angle": 180
+      },
+      "offHand": {
+        "x": 40,
+        "y": 54,
+        "angle": 190
+      },
+      "weaponLayer": "front"
+    },
+    "death_e_0": {
+      "mainHand": {
+        "x": 51,
+        "y": 39,
+        "angle": 80
+      },
+      "offHand": {
+        "x": 41,
+        "y": 13,
+        "angle": 90
+      },
+      "weaponLayer": "front"
+    },
+    "death_e_1": {
+      "mainHand": {
+        "x": 41,
+        "y": 43,
+        "angle": 110
+      },
+      "offHand": {
+        "x": 54,
+        "y": 19,
+        "angle": 120
+      },
+      "weaponLayer": "front"
+    },
+    "death_e_2": {
+      "mainHand": {
+        "x": 42,
+        "y": 51,
+        "angle": 140
+      },
+      "offHand": {
+        "x": 55,
+        "y": 26,
+        "angle": 150
+      },
+      "weaponLayer": "front"
+    },
+    "death_e_3": {
+      "mainHand": {
+        "x": 59,
+        "y": 35,
+        "angle": 170
+      },
+      "offHand": {
+        "x": 44,
+        "y": 54,
+        "angle": 180
+      },
+      "weaponLayer": "front"
+    },
+    "death_e_4": {
+      "mainHand": {
+        "x": 46,
+        "y": 56,
+        "angle": 180
+      },
+      "offHand": {
+        "x": 61,
+        "y": 56,
+        "angle": 190
+      },
+      "weaponLayer": "front"
+    },
+    "death_e_5": {
+      "mainHand": {
+        "x": 49,
+        "y": 56,
+        "angle": 180
+      },
+      "offHand": {
+        "x": 64,
+        "y": 52,
+        "angle": 190
+      },
+      "weaponLayer": "front"
+    },
+    "death_n_0": {
+      "mainHand": {
+        "x": 63,
+        "y": 37,
+        "angle": 80
+      },
+      "offHand": {
+        "x": 36,
+        "y": 36,
+        "angle": 90
+      },
+      "weaponLayer": "back"
+    },
+    "death_n_1": {
+      "mainHand": {
+        "x": 57,
+        "y": 41,
+        "angle": 110
+      },
+      "offHand": {
+        "x": 51,
+        "y": 41,
+        "angle": 120
+      },
+      "weaponLayer": "back"
+    },
+    "death_n_2": {
+      "mainHand": {
+        "x": 58,
+        "y": 49,
+        "angle": 140
+      },
+      "offHand": {
+        "x": 30,
+        "y": 42,
+        "angle": 150
+      },
+      "weaponLayer": "back"
+    },
+    "death_n_3": {
+      "mainHand": {
+        "x": 59,
+        "y": 53,
+        "angle": 170
+      },
+      "offHand": {
+        "x": 53,
+        "y": 53,
+        "angle": 180
+      },
+      "weaponLayer": "back"
+    },
+    "death_n_4": {
+      "mainHand": {
+        "x": 63,
+        "y": 51,
+        "angle": 180
+      },
+      "offHand": {
+        "x": 65,
+        "y": 54,
+        "angle": 190
+      },
+      "weaponLayer": "back"
+    },
+    "death_n_5": {
+      "mainHand": {
+        "x": 63,
+        "y": 51,
+        "angle": 180
+      },
+      "offHand": {
+        "x": 61,
+        "y": 56,
+        "angle": 190
+      },
+      "weaponLayer": "back"
+    },
+    "death_se_0": {
+      "mainHand": {
         "x": 38,
         "y": 13,
+        "angle": 80
+      },
+      "offHand": {
+        "x": 38,
+        "y": 20,
         "angle": 90
       },
       "weaponLayer": "front"
     },
     "death_se_1": {
       "mainHand": {
-        "x": 36,
-        "y": 39,
+        "x": 31,
+        "y": 41,
         "angle": 110
       },
       "offHand": {
-        "x": 54,
-        "y": 37,
+        "x": 49,
+        "y": 38,
         "angle": 120
       },
       "weaponLayer": "front"
     },
     "death_se_2": {
       "mainHand": {
-        "x": 54,
-        "y": 22,
+        "x": 47,
+        "y": 32,
         "angle": 140
       },
       "offHand": {
-        "x": 32,
-        "y": 38,
+        "x": 51,
+        "y": 29,
         "angle": 150
       },
       "weaponLayer": "front"
     },
     "death_se_3": {
       "mainHand": {
-        "x": 66,
-        "y": 36,
+        "x": 54,
+        "y": 31,
         "angle": 170
       },
       "offHand": {
-        "x": 62,
-        "y": 40,
+        "x": 40,
+        "y": 52,
         "angle": 180
       },
       "weaponLayer": "front"
     },
     "death_se_4": {
       "mainHand": {
-        "x": 49,
-        "y": 55,
+        "x": 61,
+        "y": 51,
         "angle": 180
       },
       "offHand": {
-        "x": 67,
-        "y": 53,
+        "x": 61,
+        "y": 56,
         "angle": 190
       },
       "weaponLayer": "front"
     },
     "death_se_5": {
       "mainHand": {
-        "x": 64,
-        "y": 50,
+        "x": 65,
+        "y": 51,
         "angle": 180
       },
       "offHand": {
-        "x": 69,
-        "y": 51,
+        "x": 64,
+        "y": 56,
         "angle": 190
       },
       "weaponLayer": "front"
     },
     "death_ne_0": {
       "mainHand": {
-        "x": 36,
-        "y": 12,
+        "x": 35,
+        "y": 14,
         "angle": 80
       },
       "offHand": {
-        "x": 39,
-        "y": 19,
+        "x": 36,
+        "y": 22,
         "angle": 90
       },
       "weaponLayer": "back"
     },
     "death_ne_1": {
       "mainHand": {
-        "x": 52,
+        "x": 48,
         "y": 19,
         "angle": 110
       },
       "offHand": {
-        "x": 50,
-        "y": 39,
+        "x": 49,
+        "y": 24,
         "angle": 120
       },
       "weaponLayer": "back"
     },
     "death_ne_2": {
       "mainHand": {
-        "x": 56,
-        "y": 28,
+        "x": 50,
+        "y": 48,
         "angle": 140
       },
       "offHand": {
-        "x": 52,
-        "y": 45,
+        "x": 48,
+        "y": 29,
         "angle": 150
       },
       "weaponLayer": "back"
     },
     "death_ne_3": {
       "mainHand": {
-        "x": 60,
-        "y": 35,
+        "x": 54,
+        "y": 54,
         "angle": 170
       },
       "offHand": {
-        "x": 59,
-        "y": 55,
+        "x": 53,
+        "y": 37,
         "angle": 180
       },
       "weaponLayer": "back"
     },
     "death_ne_4": {
       "mainHand": {
-        "x": 67,
-        "y": 52,
+        "x": 61,
+        "y": 51,
         "angle": 180
       },
       "offHand": {
-        "x": 66,
-        "y": 57,
+        "x": 59,
+        "y": 56,
         "angle": 190
       },
       "weaponLayer": "back"
     },
     "death_ne_5": {
       "mainHand": {
-        "x": 69,
+        "x": 68,
         "y": 52,
         "angle": 180
       },
       "offHand": {
         "x": 65,
-        "y": 52,
+        "y": 57,
         "angle": 190
       },
       "weaponLayer": "back"
     },
     "heavy_se_0": {
       "mainHand": {
-        "x": 26,
-        "y": 10,
+        "x": 25,
+        "y": 12,
         "angle": -100
       },
       "offHand": {
-        "x": 20,
-        "y": 10,
+        "x": 19,
+        "y": 12,
         "angle": -90
       },
       "weaponLayer": "back"
     },
     "heavy_se_1": {
       "mainHand": {
-        "x": 39,
-        "y": 12,
+        "x": 36,
+        "y": 16,
         "angle": -40
       },
       "offHand": {
-        "x": 41,
-        "y": 18,
+        "x": 31,
+        "y": 16,
         "angle": -30
       },
       "weaponLayer": "front"
     },
     "heavy_se_2": {
       "mainHand": {
-        "x": 38,
-        "y": 20,
+        "x": 40,
+        "y": 25,
         "angle": 45
       },
       "offHand": {
-        "x": 33,
-        "y": 39,
+        "x": 34,
+        "y": 41,
         "angle": 55
       },
       "weaponLayer": "front"
     },
     "heavy_se_3": {
       "mainHand": {
-        "x": 39,
-        "y": 28,
+        "x": 34,
+        "y": 50,
         "angle": 60
       },
       "offHand": {
-        "x": 40,
-        "y": 34,
+        "x": 39,
+        "y": 33,
         "angle": 70
       },
       "weaponLayer": "front"
@@ -439,7 +829,7 @@
     "heavy_se_4": {
       "mainHand": {
         "x": 35,
-        "y": 42,
+        "y": 41,
         "angle": 40
       },
       "offHand": {
@@ -452,24 +842,24 @@
     "heavy_ne_0": {
       "mainHand": {
         "x": 26,
-        "y": 13,
+        "y": 14,
         "angle": -153
       },
       "offHand": {
-        "x": 26,
-        "y": 21,
+        "x": 20,
+        "y": 14,
         "angle": -143
       },
       "weaponLayer": "back"
     },
     "heavy_ne_1": {
       "mainHand": {
-        "x": 40,
+        "x": 39,
         "y": 13,
         "angle": -93
       },
       "offHand": {
-        "x": 34,
+        "x": 33,
         "y": 13,
         "angle": -83
       },
@@ -477,7 +867,7 @@
     },
     "heavy_ne_2": {
       "mainHand": {
-        "x": 41,
+        "x": 39,
         "y": 20,
         "angle": -8
       },
@@ -490,12 +880,12 @@
     },
     "heavy_ne_3": {
       "mainHand": {
-        "x": 40,
-        "y": 27,
+        "x": 41,
+        "y": 28,
         "angle": 7
       },
       "offHand": {
-        "x": 41,
+        "x": 42,
         "y": 33,
         "angle": 17
       },
@@ -503,14 +893,209 @@
     },
     "heavy_ne_4": {
       "mainHand": {
-        "x": 41,
+        "x": 40,
         "y": 38,
         "angle": -13
       },
       "offHand": {
-        "x": 35,
-        "y": 38,
+        "x": 42,
+        "y": 39,
         "angle": -3
+      },
+      "weaponLayer": "back"
+    },
+    "heavy_s_0": {
+      "mainHand": {
+        "x": 27,
+        "y": 12,
+        "angle": -37
+      },
+      "offHand": {
+        "x": 21,
+        "y": 12,
+        "angle": -27
+      },
+      "weaponLayer": "back"
+    },
+    "heavy_s_1": {
+      "mainHand": {
+        "x": 36,
+        "y": 18,
+        "angle": 23
+      },
+      "offHand": {
+        "x": 29,
+        "y": 17,
+        "angle": 33
+      },
+      "weaponLayer": "front"
+    },
+    "heavy_s_2": {
+      "mainHand": {
+        "x": 31,
+        "y": 47,
+        "angle": 108
+      },
+      "offHand": {
+        "x": 36,
+        "y": 42,
+        "angle": 118
+      },
+      "weaponLayer": "front"
+    },
+    "heavy_s_3": {
+      "mainHand": {
+        "x": 30,
+        "y": 52,
+        "angle": 123
+      },
+      "offHand": {
+        "x": 35,
+        "y": 47,
+        "angle": 133
+      },
+      "weaponLayer": "front"
+    },
+    "heavy_s_4": {
+      "mainHand": {
+        "x": 28,
+        "y": 40,
+        "angle": 103
+      },
+      "offHand": {
+        "x": 36,
+        "y": 39,
+        "angle": 113
+      },
+      "weaponLayer": "front"
+    },
+    "heavy_e_0": {
+      "mainHand": {
+        "x": 27,
+        "y": 9,
+        "angle": -127
+      },
+      "offHand": {
+        "x": 39,
+        "y": 17,
+        "angle": -117
+      },
+      "weaponLayer": "back"
+    },
+    "heavy_e_1": {
+      "mainHand": {
+        "x": 30,
+        "y": 17,
+        "angle": -67
+      },
+      "offHand": {
+        "x": 40,
+        "y": 20,
+        "angle": -57
+      },
+      "weaponLayer": "front"
+    },
+    "heavy_e_2": {
+      "mainHand": {
+        "x": 41,
+        "y": 44,
+        "angle": 18
+      },
+      "offHand": {
+        "x": 35,
+        "y": 44,
+        "angle": 28
+      },
+      "weaponLayer": "front"
+    },
+    "heavy_e_3": {
+      "mainHand": {
+        "x": 40,
+        "y": 50,
+        "angle": 33
+      },
+      "offHand": {
+        "x": 44,
+        "y": 32,
+        "angle": 43
+      },
+      "weaponLayer": "front"
+    },
+    "heavy_e_4": {
+      "mainHand": {
+        "x": 38,
+        "y": 42,
+        "angle": 13
+      },
+      "offHand": {
+        "x": 40,
+        "y": 21,
+        "angle": 23
+      },
+      "weaponLayer": "front"
+    },
+    "heavy_n_0": {
+      "mainHand": {
+        "x": 30,
+        "y": 15,
+        "angle": -217
+      },
+      "offHand": {
+        "x": 37,
+        "y": 15,
+        "angle": -207
+      },
+      "weaponLayer": "back"
+    },
+    "heavy_n_1": {
+      "mainHand": {
+        "x": 24,
+        "y": 21,
+        "angle": -157
+      },
+      "offHand": {
+        "x": 18,
+        "y": 21,
+        "angle": -147
+      },
+      "weaponLayer": "back"
+    },
+    "heavy_n_2": {
+      "mainHand": {
+        "x": 34,
+        "y": 26,
+        "angle": -72
+      },
+      "offHand": {
+        "x": 29,
+        "y": 23,
+        "angle": -62
+      },
+      "weaponLayer": "back"
+    },
+    "heavy_n_3": {
+      "mainHand": {
+        "x": 34,
+        "y": 28,
+        "angle": -57
+      },
+      "offHand": {
+        "x": 30,
+        "y": 28,
+        "angle": -47
+      },
+      "weaponLayer": "back"
+    },
+    "heavy_n_4": {
+      "mainHand": {
+        "x": 32,
+        "y": 17,
+        "angle": -77
+      },
+      "offHand": {
+        "x": 32,
+        "y": 22,
+        "angle": -67
       },
       "weaponLayer": "back"
     },
@@ -521,8 +1106,8 @@
         "angle": 80
       },
       "offHand": {
-        "x": 25,
-        "y": 37,
+        "x": 44,
+        "y": 30,
         "angle": 90
       },
       "weaponLayer": "front"
@@ -534,34 +1119,112 @@
         "angle": 60
       },
       "offHand": {
-        "x": 23,
-        "y": 37,
+        "x": 40,
+        "y": 32,
         "angle": 70
       },
       "weaponLayer": "front"
     },
     "hit_ne_0": {
       "mainHand": {
-        "x": 22,
-        "y": 14,
+        "x": 24,
+        "y": 12,
         "angle": 80
       },
       "offHand": {
-        "x": 40,
-        "y": 33,
+        "x": 24,
+        "y": 20,
         "angle": 90
       },
       "weaponLayer": "back"
     },
     "hit_ne_1": {
       "mainHand": {
-        "x": 41,
+        "x": 39,
+        "y": 34,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 42,
         "y": 36,
+        "angle": 70
+      },
+      "weaponLayer": "back"
+    },
+    "hit_s_0": {
+      "mainHand": {
+        "x": 23,
+        "y": 34,
+        "angle": 80
+      },
+      "offHand": {
+        "x": 45,
+        "y": 36,
+        "angle": 90
+      },
+      "weaponLayer": "front"
+    },
+    "hit_s_1": {
+      "mainHand": {
+        "x": 21,
+        "y": 38,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 42,
+        "y": 37,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "hit_e_0": {
+      "mainHand": {
+        "x": 23,
+        "y": 13,
+        "angle": 80
+      },
+      "offHand": {
+        "x": 34,
+        "y": 34,
+        "angle": 90
+      },
+      "weaponLayer": "front"
+    },
+    "hit_e_1": {
+      "mainHand": {
+        "x": 26,
+        "y": 17,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 38,
+        "y": 14,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "hit_n_0": {
+      "mainHand": {
+        "x": 22,
+        "y": 16,
+        "angle": 80
+      },
+      "offHand": {
+        "x": 38,
+        "y": 31,
+        "angle": 90
+      },
+      "weaponLayer": "back"
+    },
+    "hit_n_1": {
+      "mainHand": {
+        "x": 43,
+        "y": 37,
         "angle": 60
       },
       "offHand": {
         "x": 21,
-        "y": 30,
+        "y": 36,
         "angle": 70
       },
       "weaponLayer": "back"
@@ -587,7 +1250,7 @@
       },
       "offHand": {
         "x": 41,
-        "y": 34,
+        "y": 32,
         "angle": 70
       },
       "weaponLayer": "front"
@@ -595,7 +1258,7 @@
     "idle_se_2": {
       "mainHand": {
         "x": 22,
-        "y": 36,
+        "y": 34,
         "angle": 60
       },
       "offHand": {
@@ -608,7 +1271,7 @@
     "idle_se_3": {
       "mainHand": {
         "x": 22,
-        "y": 38,
+        "y": 35,
         "angle": 62
       },
       "offHand": {
@@ -621,12 +1284,12 @@
     "idle_ne_0": {
       "mainHand": {
         "x": 42,
-        "y": 38,
+        "y": 37,
         "angle": 62
       },
       "offHand": {
         "x": 36,
-        "y": 38,
+        "y": 37,
         "angle": 72
       },
       "weaponLayer": "back"
@@ -659,13 +1322,169 @@
     },
     "idle_ne_3": {
       "mainHand": {
-        "x": 40,
+        "x": 42,
+        "y": 38,
+        "angle": 62
+      },
+      "offHand": {
+        "x": 36,
+        "y": 38,
+        "angle": 72
+      },
+      "weaponLayer": "back"
+    },
+    "idle_s_0": {
+      "mainHand": {
+        "x": 22,
+        "y": 38,
+        "angle": 62
+      },
+      "offHand": {
+        "x": 41,
+        "y": 36,
+        "angle": 72
+      },
+      "weaponLayer": "front"
+    },
+    "idle_s_1": {
+      "mainHand": {
+        "x": 22,
+        "y": 37,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 42,
+        "y": 37,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "idle_s_2": {
+      "mainHand": {
+        "x": 22,
+        "y": 36,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 41,
         "y": 35,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "idle_s_3": {
+      "mainHand": {
+        "x": 22,
+        "y": 38,
         "angle": 62
       },
       "offHand": {
         "x": 42,
-        "y": 39,
+        "y": 36,
+        "angle": 72
+      },
+      "weaponLayer": "front"
+    },
+    "idle_e_0": {
+      "mainHand": {
+        "x": 26,
+        "y": 32,
+        "angle": 62
+      },
+      "offHand": {
+        "x": 26,
+        "y": 38,
+        "angle": 72
+      },
+      "weaponLayer": "front"
+    },
+    "idle_e_1": {
+      "mainHand": {
+        "x": 26,
+        "y": 33,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 27,
+        "y": 37,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "idle_e_2": {
+      "mainHand": {
+        "x": 26,
+        "y": 32,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 26,
+        "y": 37,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "idle_e_3": {
+      "mainHand": {
+        "x": 26,
+        "y": 34,
+        "angle": 62
+      },
+      "offHand": {
+        "x": 26,
+        "y": 38,
+        "angle": 72
+      },
+      "weaponLayer": "front"
+    },
+    "idle_n_0": {
+      "mainHand": {
+        "x": 42,
+        "y": 37,
+        "angle": 62
+      },
+      "offHand": {
+        "x": 22,
+        "y": 36,
+        "angle": 72
+      },
+      "weaponLayer": "back"
+    },
+    "idle_n_1": {
+      "mainHand": {
+        "x": 42,
+        "y": 37,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 22,
+        "y": 36,
+        "angle": 70
+      },
+      "weaponLayer": "back"
+    },
+    "idle_n_2": {
+      "mainHand": {
+        "x": 42,
+        "y": 35,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 22,
+        "y": 34,
+        "angle": 70
+      },
+      "weaponLayer": "back"
+    },
+    "idle_n_3": {
+      "mainHand": {
+        "x": 42,
+        "y": 37,
+        "angle": 62
+      },
+      "offHand": {
+        "x": 22,
+        "y": 36,
         "angle": 72
       },
       "weaponLayer": "back"
@@ -677,8 +1496,8 @@
         "angle": 60
       },
       "offHand": {
-        "x": 42,
-        "y": 39,
+        "x": 41,
+        "y": 38,
         "angle": 70
       },
       "weaponLayer": "front"
@@ -703,21 +1522,21 @@
         "angle": 200
       },
       "offHand": {
-        "x": 25,
-        "y": 44,
+        "x": 41,
+        "y": 37,
         "angle": 210
       },
       "weaponLayer": "front"
     },
     "roll_se_3": {
       "mainHand": {
-        "x": 18,
+        "x": 19,
         "y": 39,
         "angle": 300
       },
       "offHand": {
-        "x": 26,
-        "y": 46,
+        "x": 19,
+        "y": 44,
         "angle": 310
       },
       "weaponLayer": "front"
@@ -725,7 +1544,7 @@
     "roll_se_4": {
       "mainHand": {
         "x": 20,
-        "y": 42,
+        "y": 41,
         "angle": 40
       },
       "offHand": {
@@ -742,21 +1561,21 @@
         "angle": 60
       },
       "offHand": {
-        "x": 24,
-        "y": 34,
+        "x": 36,
+        "y": 40,
         "angle": 70
       },
       "weaponLayer": "back"
     },
     "roll_ne_1": {
       "mainHand": {
-        "x": 50,
+        "x": 51,
         "y": 32,
         "angle": 120
       },
       "offHand": {
-        "x": 44,
-        "y": 32,
+        "x": 47,
+        "y": 33,
         "angle": 130
       },
       "weaponLayer": "back"
@@ -764,25 +1583,25 @@
     "roll_ne_2": {
       "mainHand": {
         "x": 42,
-        "y": 44,
+        "y": 34,
         "angle": 200
       },
       "offHand": {
-        "x": 36,
-        "y": 44,
+        "x": 38,
+        "y": 47,
         "angle": 210
       },
       "weaponLayer": "back"
     },
     "roll_ne_3": {
       "mainHand": {
-        "x": 19,
+        "x": 18,
         "y": 41,
         "angle": 300
       },
       "offHand": {
-        "x": 25,
-        "y": 45,
+        "x": 22,
+        "y": 46,
         "angle": 310
       },
       "weaponLayer": "back"
@@ -800,14 +1619,443 @@
       },
       "weaponLayer": "back"
     },
-    "run_se_0": {
+    "roll_s_0": {
       "mainHand": {
-        "x": 18,
-        "y": 32,
+        "x": 24,
+        "y": 41,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 46,
+        "y": 42,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "roll_s_1": {
+      "mainHand": {
+        "x": 35,
+        "y": 45,
+        "angle": 120
+      },
+      "offHand": {
+        "x": 47,
+        "y": 41,
+        "angle": 130
+      },
+      "weaponLayer": "front"
+    },
+    "roll_s_2": {
+      "mainHand": {
+        "x": 21,
+        "y": 46,
+        "angle": 200
+      },
+      "offHand": {
+        "x": 36,
+        "y": 39,
+        "angle": 210
+      },
+      "weaponLayer": "front"
+    },
+    "roll_s_3": {
+      "mainHand": {
+        "x": 15,
+        "y": 42,
+        "angle": 300
+      },
+      "offHand": {
+        "x": 20,
+        "y": 46,
+        "angle": 310
+      },
+      "weaponLayer": "front"
+    },
+    "roll_s_4": {
+      "mainHand": {
+        "x": 14,
+        "y": 46,
         "angle": 40
       },
       "offHand": {
         "x": 40,
+        "y": 45,
+        "angle": 50
+      },
+      "weaponLayer": "front"
+    },
+    "roll_e_0": {
+      "mainHand": {
+        "x": 40,
+        "y": 42,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 43,
+        "y": 23,
+        "angle": 70
+      },
+      "weaponLayer": "front"
+    },
+    "roll_e_1": {
+      "mainHand": {
+        "x": 46,
+        "y": 26,
+        "angle": 120
+      },
+      "offHand": {
+        "x": 47,
+        "y": 37,
+        "angle": 130
+      },
+      "weaponLayer": "front"
+    },
+    "roll_e_2": {
+      "mainHand": {
+        "x": 41,
+        "y": 31,
+        "angle": 200
+      },
+      "offHand": {
+        "x": 39,
+        "y": 33,
+        "angle": 210
+      },
+      "weaponLayer": "front"
+    },
+    "roll_e_3": {
+      "mainHand": {
+        "x": 14,
+        "y": 40,
+        "angle": 300
+      },
+      "offHand": {
+        "x": 22,
+        "y": 41,
+        "angle": 310
+      },
+      "weaponLayer": "front"
+    },
+    "roll_e_4": {
+      "mainHand": {
+        "x": 33,
+        "y": 44,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 38,
+        "y": 24,
+        "angle": 50
+      },
+      "weaponLayer": "front"
+    },
+    "roll_n_0": {
+      "mainHand": {
+        "x": 46,
+        "y": 42,
+        "angle": 60
+      },
+      "offHand": {
+        "x": 22,
+        "y": 39,
+        "angle": 70
+      },
+      "weaponLayer": "back"
+    },
+    "roll_n_1": {
+      "mainHand": {
+        "x": 48,
+        "y": 33,
+        "angle": 120
+      },
+      "offHand": {
+        "x": 42,
+        "y": 33,
+        "angle": 130
+      },
+      "weaponLayer": "back"
+    },
+    "roll_n_2": {
+      "mainHand": {
+        "x": 43,
+        "y": 40,
+        "angle": 200
+      },
+      "offHand": {
+        "x": 37,
+        "y": 40,
+        "angle": 210
+      },
+      "weaponLayer": "back"
+    },
+    "roll_n_3": {
+      "mainHand": {
+        "x": 22,
+        "y": 41,
+        "angle": 300
+      },
+      "offHand": {
+        "x": 26,
+        "y": 42,
+        "angle": 310
+      },
+      "weaponLayer": "back"
+    },
+    "roll_n_4": {
+      "mainHand": {
+        "x": 41,
+        "y": 43,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 15,
+        "y": 38,
+        "angle": 50
+      },
+      "weaponLayer": "back"
+    },
+    "run_s_0": {
+      "mainHand": {
+        "x": 19,
+        "y": 32,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 18,
+        "y": 36,
+        "angle": 50
+      },
+      "weaponLayer": "front"
+    },
+    "run_s_1": {
+      "mainHand": {
+        "x": 19,
+        "y": 39,
+        "angle": 30
+      },
+      "offHand": {
+        "x": 41,
+        "y": 37,
+        "angle": 40
+      },
+      "weaponLayer": "front"
+    },
+    "run_s_2": {
+      "mainHand": {
+        "x": 19,
+        "y": 33,
+        "angle": 20
+      },
+      "offHand": {
+        "x": 42,
+        "y": 33,
+        "angle": 30
+      },
+      "weaponLayer": "front"
+    },
+    "run_s_3": {
+      "mainHand": {
+        "x": 16,
+        "y": 37,
+        "angle": 30
+      },
+      "offHand": {
+        "x": 43,
+        "y": 34,
+        "angle": 40
+      },
+      "weaponLayer": "front"
+    },
+    "run_s_4": {
+      "mainHand": {
+        "x": 22,
+        "y": 39,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 21,
+        "y": 34,
+        "angle": 50
+      },
+      "weaponLayer": "front"
+    },
+    "run_s_5": {
+      "mainHand": {
+        "x": 20,
+        "y": 30,
+        "angle": 30
+      },
+      "offHand": {
+        "x": 19,
+        "y": 34,
+        "angle": 40
+      },
+      "weaponLayer": "front"
+    },
+    "run_e_0": {
+      "mainHand": {
+        "x": 19,
+        "y": 36,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 43,
+        "y": 33,
+        "angle": 50
+      },
+      "weaponLayer": "front"
+    },
+    "run_e_1": {
+      "mainHand": {
+        "x": 40,
+        "y": 35,
+        "angle": 30
+      },
+      "offHand": {
+        "x": 32,
+        "y": 33,
+        "angle": 40
+      },
+      "weaponLayer": "front"
+    },
+    "run_e_2": {
+      "mainHand": {
+        "x": 36,
+        "y": 33,
+        "angle": 20
+      },
+      "offHand": {
+        "x": 40,
+        "y": 32,
+        "angle": 30
+      },
+      "weaponLayer": "front"
+    },
+    "run_e_3": {
+      "mainHand": {
+        "x": 16,
+        "y": 34,
+        "angle": 30
+      },
+      "offHand": {
+        "x": 41,
+        "y": 14,
+        "angle": 40
+      },
+      "weaponLayer": "front"
+    },
+    "run_e_4": {
+      "mainHand": {
+        "x": 37,
+        "y": 34,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 42,
+        "y": 14,
+        "angle": 50
+      },
+      "weaponLayer": "front"
+    },
+    "run_e_5": {
+      "mainHand": {
+        "x": 23,
+        "y": 32,
+        "angle": 30
+      },
+      "offHand": {
+        "x": 22,
+        "y": 37,
+        "angle": 40
+      },
+      "weaponLayer": "front"
+    },
+    "run_n_0": {
+      "mainHand": {
+        "x": 46,
+        "y": 37,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 21,
+        "y": 32,
+        "angle": 50
+      },
+      "weaponLayer": "back"
+    },
+    "run_n_1": {
+      "mainHand": {
+        "x": 44,
+        "y": 35,
+        "angle": 30
+      },
+      "offHand": {
+        "x": 38,
+        "y": 35,
+        "angle": 40
+      },
+      "weaponLayer": "back"
+    },
+    "run_n_2": {
+      "mainHand": {
+        "x": 44,
+        "y": 33,
+        "angle": 20
+      },
+      "offHand": {
+        "x": 25,
+        "y": 17,
+        "angle": 30
+      },
+      "weaponLayer": "back"
+    },
+    "run_n_3": {
+      "mainHand": {
+        "x": 48,
+        "y": 36,
+        "angle": 30
+      },
+      "offHand": {
+        "x": 18,
+        "y": 36,
+        "angle": 40
+      },
+      "weaponLayer": "back"
+    },
+    "run_n_4": {
+      "mainHand": {
+        "x": 44,
+        "y": 33,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 43,
+        "y": 38,
+        "angle": 50
+      },
+      "weaponLayer": "back"
+    },
+    "run_n_5": {
+      "mainHand": {
+        "x": 44,
+        "y": 35,
+        "angle": 30
+      },
+      "offHand": {
+        "x": 21,
+        "y": 31,
+        "angle": 40
+      },
+      "weaponLayer": "back"
+    },
+    "run_se_0": {
+      "mainHand": {
+        "x": 15,
+        "y": 37,
+        "angle": 40
+      },
+      "offHand": {
+        "x": 18,
         "y": 31,
         "angle": 50
       },
@@ -815,13 +2063,13 @@
     },
     "run_se_1": {
       "mainHand": {
-        "x": 21,
-        "y": 32,
+        "x": 20,
+        "y": 33,
         "angle": 30
       },
       "offHand": {
         "x": 24,
-        "y": 37,
+        "y": 39,
         "angle": 40
       },
       "weaponLayer": "front"
@@ -829,24 +2077,24 @@
     "run_se_2": {
       "mainHand": {
         "x": 25,
-        "y": 31,
+        "y": 34,
         "angle": 20
       },
       "offHand": {
         "x": 41,
-        "y": 32,
+        "y": 33,
         "angle": 30
       },
       "weaponLayer": "front"
     },
     "run_se_3": {
       "mainHand": {
-        "x": 16,
-        "y": 35,
+        "x": 15,
+        "y": 36,
         "angle": 30
       },
       "offHand": {
-        "x": 42,
+        "x": 40,
         "y": 30,
         "angle": 40
       },
@@ -854,86 +2102,86 @@
     },
     "run_se_4": {
       "mainHand": {
-        "x": 24,
-        "y": 36,
+        "x": 25,
+        "y": 37,
         "angle": 40
       },
       "offHand": {
-        "x": 40,
-        "y": 31,
+        "x": 22,
+        "y": 34,
         "angle": 50
       },
       "weaponLayer": "front"
     },
     "run_se_5": {
       "mainHand": {
-        "x": 32,
-        "y": 34,
+        "x": 30,
+        "y": 35,
         "angle": 30
       },
       "offHand": {
         "x": 27,
-        "y": 31,
+        "y": 33,
         "angle": 40
       },
       "weaponLayer": "front"
     },
     "run_ne_0": {
       "mainHand": {
-        "x": 20,
-        "y": 35,
+        "x": 19,
+        "y": 36,
         "angle": 40
       },
       "offHand": {
-        "x": 45,
-        "y": 32,
+        "x": 47,
+        "y": 33,
         "angle": 50
       },
       "weaponLayer": "back"
     },
     "run_ne_1": {
       "mainHand": {
-        "x": 39,
-        "y": 35,
+        "x": 40,
+        "y": 36,
         "angle": 30
       },
       "offHand": {
-        "x": 42,
-        "y": 34,
+        "x": 41,
+        "y": 16,
         "angle": 40
       },
       "weaponLayer": "back"
     },
     "run_ne_2": {
       "mainHand": {
-        "x": 41,
-        "y": 14,
+        "x": 42,
+        "y": 35,
         "angle": 20
       },
       "offHand": {
-        "x": 39,
-        "y": 33,
+        "x": 42,
+        "y": 17,
         "angle": 30
       },
       "weaponLayer": "back"
     },
     "run_ne_3": {
       "mainHand": {
-        "x": 20,
-        "y": 30,
+        "x": 18,
+        "y": 34,
         "angle": 30
       },
       "offHand": {
-        "x": 46,
-        "y": 31,
+        "x": 47,
+        "y": 32,
         "angle": 40
       },
       "weaponLayer": "back"
     },
     "run_ne_4": {
       "mainHand": {
-        "x": 44,
-        "y": 32,
+        "x": 45,
+        "y": 34,
         "angle": 40
       },
       "offHand": {
@@ -945,25 +2193,181 @@
     },
     "run_ne_5": {
       "mainHand": {
-        "x": 40,
-        "y": 14,
+        "x": 43,
+        "y": 35,
         "angle": 30
       },
       "offHand": {
-        "x": 38,
-        "y": 34,
+        "x": 42,
+        "y": 17,
         "angle": 40
+      },
+      "weaponLayer": "back"
+    },
+    "shoot_s_0": {
+      "mainHand": {
+        "x": 23,
+        "y": 33,
+        "angle": 89
+      },
+      "offHand": {
+        "x": 36,
+        "y": 34,
+        "angle": 99
+      },
+      "weaponLayer": "front"
+    },
+    "shoot_s_1": {
+      "mainHand": {
+        "x": 26,
+        "y": 27,
+        "angle": 89
+      },
+      "offHand": {
+        "x": 31,
+        "y": 27,
+        "angle": 99
+      },
+      "weaponLayer": "front"
+    },
+    "shoot_s_2": {
+      "mainHand": {
+        "x": 27,
+        "y": 26,
+        "angle": 73
+      },
+      "offHand": {
+        "x": 25,
+        "y": 16,
+        "angle": 83
+      },
+      "weaponLayer": "front"
+    },
+    "shoot_s_3": {
+      "mainHand": {
+        "x": 26,
+        "y": 27,
+        "angle": 89
+      },
+      "offHand": {
+        "x": 32,
+        "y": 27,
+        "angle": 99
+      },
+      "weaponLayer": "front"
+    },
+    "shoot_e_0": {
+      "mainHand": {
+        "x": 37,
+        "y": 27,
+        "angle": -1
+      },
+      "offHand": {
+        "x": 42,
+        "y": 25,
+        "angle": 9
+      },
+      "weaponLayer": "front"
+    },
+    "shoot_e_1": {
+      "mainHand": {
+        "x": 41,
+        "y": 24,
+        "angle": -1
+      },
+      "offHand": {
+        "x": 26,
+        "y": 18,
+        "angle": 9
+      },
+      "weaponLayer": "front"
+    },
+    "shoot_e_2": {
+      "mainHand": {
+        "x": 26,
+        "y": 10,
+        "angle": -17
+      },
+      "offHand": {
+        "x": 40,
+        "y": 23,
+        "angle": -7
+      },
+      "weaponLayer": "front"
+    },
+    "shoot_e_3": {
+      "mainHand": {
+        "x": 40,
+        "y": 25,
+        "angle": -1
+      },
+      "offHand": {
+        "x": 26,
+        "y": 18,
+        "angle": 9
+      },
+      "weaponLayer": "front"
+    },
+    "shoot_n_0": {
+      "mainHand": {
+        "x": 41,
+        "y": 25,
+        "angle": -91
+      },
+      "offHand": {
+        "x": 35,
+        "y": 25,
+        "angle": -81
+      },
+      "weaponLayer": "back"
+    },
+    "shoot_n_1": {
+      "mainHand": {
+        "x": 40,
+        "y": 22,
+        "angle": -91
+      },
+      "offHand": {
+        "x": 34,
+        "y": 22,
+        "angle": -81
+      },
+      "weaponLayer": "back"
+    },
+    "shoot_n_2": {
+      "mainHand": {
+        "x": 29,
+        "y": 11,
+        "angle": -107
+      },
+      "offHand": {
+        "x": 34,
+        "y": 18,
+        "angle": -97
+      },
+      "weaponLayer": "back"
+    },
+    "shoot_n_3": {
+      "mainHand": {
+        "x": 31,
+        "y": 11,
+        "angle": -91
+      },
+      "offHand": {
+        "x": 34,
+        "y": 20,
+        "angle": -81
       },
       "weaponLayer": "back"
     },
     "shoot_se_0": {
       "mainHand": {
-        "x": 25,
+        "x": 28,
         "y": 32,
         "angle": 26
       },
       "offHand": {
-        "x": 31,
+        "x": 40,
         "y": 30,
         "angle": 36
       },
@@ -971,51 +2375,51 @@
     },
     "shoot_se_1": {
       "mainHand": {
-        "x": 35,
-        "y": 25,
+        "x": 43,
+        "y": 26,
         "angle": 26
       },
       "offHand": {
         "x": 42,
-        "y": 24,
+        "y": 31,
         "angle": 36
       },
       "weaponLayer": "front"
     },
     "shoot_se_2": {
       "mainHand": {
-        "x": 37,
-        "y": 23,
+        "x": 28,
+        "y": 32,
         "angle": 10
       },
       "offHand": {
-        "x": 26,
-        "y": 11,
+        "x": 40,
+        "y": 30,
         "angle": 20
       },
       "weaponLayer": "front"
     },
     "shoot_se_3": {
       "mainHand": {
-        "x": 32,
-        "y": 26,
+        "x": 34,
+        "y": 27,
         "angle": 26
       },
       "offHand": {
-        "x": 42,
-        "y": 25,
+        "x": 38,
+        "y": 27,
         "angle": 36
       },
       "weaponLayer": "front"
     },
     "shoot_ne_0": {
       "mainHand": {
-        "x": 43,
+        "x": 41,
         "y": 27,
         "angle": -27
       },
       "offHand": {
-        "x": 37,
+        "x": 35,
         "y": 27,
         "angle": -17
       },
@@ -1024,25 +2428,25 @@
     "shoot_ne_1": {
       "mainHand": {
         "x": 44,
-        "y": 20,
+        "y": 22,
         "angle": -27
       },
       "offHand": {
-        "x": 41,
-        "y": 26,
+        "x": 43,
+        "y": 27,
         "angle": -17
       },
       "weaponLayer": "front"
     },
     "shoot_ne_2": {
       "mainHand": {
-        "x": 24,
-        "y": 12,
+        "x": 41,
+        "y": 26,
         "angle": -43
       },
       "offHand": {
-        "x": 40,
-        "y": 16,
+        "x": 38,
+        "y": 31,
         "angle": -33
       },
       "weaponLayer": "front"
@@ -1050,12 +2454,12 @@
     "shoot_ne_3": {
       "mainHand": {
         "x": 44,
-        "y": 19,
+        "y": 22,
         "angle": -27
       },
       "offHand": {
-        "x": 26,
-        "y": 17,
+        "x": 43,
+        "y": 27,
         "angle": -17
       },
       "weaponLayer": "front"
@@ -1063,64 +2467,64 @@
     "slash_se_0": {
       "mainHand": {
         "x": 21,
-        "y": 25,
+        "y": 22,
         "angle": -120
       },
       "offHand": {
         "x": 24,
-        "y": 19,
+        "y": 18,
         "angle": -110
       },
       "weaponLayer": "back"
     },
     "slash_se_1": {
       "mainHand": {
-        "x": 27,
-        "y": 27,
+        "x": 26,
+        "y": 26,
         "angle": -60
       },
       "offHand": {
-        "x": 41,
-        "y": 32,
+        "x": 32,
+        "y": 28,
         "angle": -50
       },
       "weaponLayer": "front"
     },
     "slash_se_2": {
       "mainHand": {
-        "x": 39,
-        "y": 26,
+        "x": 46,
+        "y": 25,
         "angle": 10
       },
       "offHand": {
-        "x": 45,
-        "y": 28,
+        "x": 39,
+        "y": 32,
         "angle": 20
       },
       "weaponLayer": "front"
     },
     "slash_se_3": {
       "mainHand": {
-        "x": 35,
-        "y": 35,
+        "x": 30,
+        "y": 29,
         "angle": 45
       },
       "offHand": {
-        "x": 29,
-        "y": 30,
+        "x": 42,
+        "y": 31,
         "angle": 55
       },
       "weaponLayer": "front"
     },
     "slash_se_4": {
       "mainHand": {
-        "x": 24,
-        "y": 39,
+        "x": 22,
+        "y": 31,
         "angle": 60
       },
       "offHand": {
-        "x": 22,
-        "y": 34,
+        "x": 24,
+        "y": 37,
         "angle": 70
       },
       "weaponLayer": "front"
@@ -1128,25 +2532,25 @@
     "slash_ne_0": {
       "mainHand": {
         "x": 40,
-        "y": 19,
+        "y": 17,
         "angle": -173
       },
       "offHand": {
         "x": 22,
-        "y": 29,
+        "y": 28,
         "angle": -163
       },
       "weaponLayer": "back"
     },
     "slash_ne_1": {
       "mainHand": {
-        "x": 38,
-        "y": 26,
+        "x": 43,
+        "y": 22,
         "angle": -113
       },
       "offHand": {
-        "x": 43,
-        "y": 24,
+        "x": 23,
+        "y": 28,
         "angle": -103
       },
       "weaponLayer": "back"
@@ -1154,12 +2558,12 @@
     "slash_ne_2": {
       "mainHand": {
         "x": 46,
-        "y": 23,
+        "y": 20,
         "angle": -43
       },
       "offHand": {
-        "x": 23,
-        "y": 30,
+        "x": 22,
+        "y": 28,
         "angle": -33
       },
       "weaponLayer": "front"
@@ -1167,33 +2571,228 @@
     "slash_ne_3": {
       "mainHand": {
         "x": 45,
-        "y": 31,
+        "y": 30,
         "angle": -8
       },
       "offHand": {
-        "x": 41,
-        "y": 29,
+        "x": 22,
+        "y": 26,
         "angle": 2
       },
       "weaponLayer": "front"
     },
     "slash_ne_4": {
       "mainHand": {
-        "x": 39,
-        "y": 33,
+        "x": 41,
+        "y": 36,
         "angle": 7
       },
       "offHand": {
-        "x": 42,
-        "y": 36,
+        "x": 23,
+        "y": 28,
         "angle": 17
+      },
+      "weaponLayer": "back"
+    },
+    "slash_s_0": {
+      "mainHand": {
+        "x": 18,
+        "y": 24,
+        "angle": -57
+      },
+      "offHand": {
+        "x": 21,
+        "y": 20,
+        "angle": -47
+      },
+      "weaponLayer": "back"
+    },
+    "slash_s_1": {
+      "mainHand": {
+        "x": 25,
+        "y": 29,
+        "angle": 3
+      },
+      "offHand": {
+        "x": 43,
+        "y": 35,
+        "angle": 13
+      },
+      "weaponLayer": "front"
+    },
+    "slash_s_2": {
+      "mainHand": {
+        "x": 26,
+        "y": 28,
+        "angle": 73
+      },
+      "offHand": {
+        "x": 33,
+        "y": 29,
+        "angle": 83
+      },
+      "weaponLayer": "front"
+    },
+    "slash_s_3": {
+      "mainHand": {
+        "x": 24,
+        "y": 34,
+        "angle": 108
+      },
+      "offHand": {
+        "x": 42,
+        "y": 35,
+        "angle": 118
+      },
+      "weaponLayer": "front"
+    },
+    "slash_s_4": {
+      "mainHand": {
+        "x": 20,
+        "y": 38,
+        "angle": 123
+      },
+      "offHand": {
+        "x": 44,
+        "y": 36,
+        "angle": 133
+      },
+      "weaponLayer": "front"
+    },
+    "slash_e_0": {
+      "mainHand": {
+        "x": 24,
+        "y": 21,
+        "angle": -147
+      },
+      "offHand": {
+        "x": 38,
+        "y": 34,
+        "angle": -137
+      },
+      "weaponLayer": "back"
+    },
+    "slash_e_1": {
+      "mainHand": {
+        "x": 34,
+        "y": 28,
+        "angle": -87
+      },
+      "offHand": {
+        "x": 39,
+        "y": 27,
+        "angle": -77
+      },
+      "weaponLayer": "front"
+    },
+    "slash_e_2": {
+      "mainHand": {
+        "x": 46,
+        "y": 25,
+        "angle": -17
+      },
+      "offHand": {
+        "x": 36,
+        "y": 35,
+        "angle": -7
+      },
+      "weaponLayer": "front"
+    },
+    "slash_e_3": {
+      "mainHand": {
+        "x": 42,
+        "y": 37,
+        "angle": 18
+      },
+      "offHand": {
+        "x": 36,
+        "y": 37,
+        "angle": 28
+      },
+      "weaponLayer": "front"
+    },
+    "slash_e_4": {
+      "mainHand": {
+        "x": 27,
+        "y": 38,
+        "angle": 33
+      },
+      "offHand": {
+        "x": 38,
+        "y": 35,
+        "angle": 43
+      },
+      "weaponLayer": "front"
+    },
+    "slash_n_0": {
+      "mainHand": {
+        "x": 42,
+        "y": 19,
+        "angle": -237
+      },
+      "offHand": {
+        "x": 20,
+        "y": 36,
+        "angle": -227
+      },
+      "weaponLayer": "back"
+    },
+    "slash_n_1": {
+      "mainHand": {
+        "x": 44,
+        "y": 24,
+        "angle": -177
+      },
+      "offHand": {
+        "x": 21,
+        "y": 35,
+        "angle": -167
+      },
+      "weaponLayer": "back"
+    },
+    "slash_n_2": {
+      "mainHand": {
+        "x": 44,
+        "y": 21,
+        "angle": -107
+      },
+      "offHand": {
+        "x": 21,
+        "y": 36,
+        "angle": -97
+      },
+      "weaponLayer": "back"
+    },
+    "slash_n_3": {
+      "mainHand": {
+        "x": 46,
+        "y": 34,
+        "angle": -72
+      },
+      "offHand": {
+        "x": 21,
+        "y": 35,
+        "angle": -62
+      },
+      "weaponLayer": "back"
+    },
+    "slash_n_4": {
+      "mainHand": {
+        "x": 44,
+        "y": 37,
+        "angle": -57
+      },
+      "offHand": {
+        "x": 20,
+        "y": 35,
+        "angle": -47
       },
       "weaponLayer": "back"
     },
     "thrust_se_0": {
       "mainHand": {
         "x": 24,
-        "y": 29,
+        "y": 30,
         "angle": 20
       },
       "offHand": {
@@ -1205,51 +2804,51 @@
     },
     "thrust_se_1": {
       "mainHand": {
-        "x": 24,
-        "y": 30,
+        "x": 23,
+        "y": 29,
         "angle": 24
       },
       "offHand": {
-        "x": 44,
-        "y": 29,
+        "x": 43,
+        "y": 28,
         "angle": 34
       },
       "weaponLayer": "front"
     },
     "thrust_se_2": {
       "mainHand": {
-        "x": 36,
-        "y": 30,
+        "x": 50,
+        "y": 28,
         "angle": 26
       },
       "offHand": {
-        "x": 40,
-        "y": 30,
+        "x": 36,
+        "y": 31,
         "angle": 36
       },
       "weaponLayer": "front"
     },
     "thrust_se_3": {
       "mainHand": {
-        "x": 26,
-        "y": 31,
+        "x": 24,
+        "y": 30,
         "angle": 24
       },
       "offHand": {
-        "x": 24,
-        "y": 31,
+        "x": 31,
+        "y": 32,
         "angle": 34
       },
       "weaponLayer": "front"
     },
     "thrust_ne_0": {
       "mainHand": {
-        "x": 41,
-        "y": 26,
+        "x": 40,
+        "y": 13,
         "angle": -33
       },
       "offHand": {
-        "x": 38,
+        "x": 37,
         "y": 31,
         "angle": -23
       },
@@ -1257,40 +2856,196 @@
     },
     "thrust_ne_1": {
       "mainHand": {
-        "x": 41,
-        "y": 28,
+        "x": 40,
+        "y": 29,
         "angle": -29
       },
       "offHand": {
-        "x": 47,
-        "y": 25,
+        "x": 35,
+        "y": 30,
         "angle": -19
       },
       "weaponLayer": "front"
     },
     "thrust_ne_2": {
       "mainHand": {
-        "x": 54,
+        "x": 52,
         "y": 24,
         "angle": -27
       },
       "offHand": {
-        "x": 48,
-        "y": 24,
+        "x": 55,
+        "y": 22,
         "angle": -17
       },
       "weaponLayer": "front"
     },
     "thrust_ne_3": {
       "mainHand": {
-        "x": 42,
+        "x": 40,
         "y": 28,
         "angle": -29
       },
       "offHand": {
+        "x": 34,
+        "y": 28,
+        "angle": -19
+      },
+      "weaponLayer": "back"
+    },
+    "thrust_s_0": {
+      "mainHand": {
+        "x": 23,
+        "y": 32,
+        "angle": 83
+      },
+      "offHand": {
+        "x": 43,
+        "y": 31,
+        "angle": 93
+      },
+      "weaponLayer": "front"
+    },
+    "thrust_s_1": {
+      "mainHand": {
+        "x": 22,
+        "y": 30,
+        "angle": 87
+      },
+      "offHand": {
+        "x": 27,
+        "y": 31,
+        "angle": 97
+      },
+      "weaponLayer": "front"
+    },
+    "thrust_s_2": {
+      "mainHand": {
+        "x": 32,
+        "y": 30,
+        "angle": 89
+      },
+      "offHand": {
         "x": 36,
         "y": 31,
-        "angle": -19
+        "angle": 99
+      },
+      "weaponLayer": "front"
+    },
+    "thrust_s_3": {
+      "mainHand": {
+        "x": 23,
+        "y": 32,
+        "angle": 87
+      },
+      "offHand": {
+        "x": 42,
+        "y": 31,
+        "angle": 97
+      },
+      "weaponLayer": "front"
+    },
+    "thrust_e_0": {
+      "mainHand": {
+        "x": 28,
+        "y": 29,
+        "angle": -7
+      },
+      "offHand": {
+        "x": 34,
+        "y": 31,
+        "angle": 3
+      },
+      "weaponLayer": "front"
+    },
+    "thrust_e_1": {
+      "mainHand": {
+        "x": 34,
+        "y": 29,
+        "angle": -3
+      },
+      "offHand": {
+        "x": 38,
+        "y": 29,
+        "angle": 7
+      },
+      "weaponLayer": "front"
+    },
+    "thrust_e_2": {
+      "mainHand": {
+        "x": 48,
+        "y": 27,
+        "angle": -1
+      },
+      "offHand": {
+        "x": 52,
+        "y": 27,
+        "angle": 9
+      },
+      "weaponLayer": "front"
+    },
+    "thrust_e_3": {
+      "mainHand": {
+        "x": 35,
+        "y": 30,
+        "angle": -3
+      },
+      "offHand": {
+        "x": 29,
+        "y": 30,
+        "angle": 7
+      },
+      "weaponLayer": "front"
+    },
+    "thrust_n_0": {
+      "mainHand": {
+        "x": 41,
+        "y": 30,
+        "angle": -97
+      },
+      "offHand": {
+        "x": 35,
+        "y": 30,
+        "angle": -87
+      },
+      "weaponLayer": "back"
+    },
+    "thrust_n_1": {
+      "mainHand": {
+        "x": 45,
+        "y": 22,
+        "angle": -93
+      },
+      "offHand": {
+        "x": 39,
+        "y": 22,
+        "angle": -83
+      },
+      "weaponLayer": "back"
+    },
+    "thrust_n_2": {
+      "mainHand": {
+        "x": 49,
+        "y": 22,
+        "angle": -91
+      },
+      "offHand": {
+        "x": 43,
+        "y": 22,
+        "angle": -81
+      },
+      "weaponLayer": "back"
+    },
+    "thrust_n_3": {
+      "mainHand": {
+        "x": 32,
+        "y": 10,
+        "angle": -93
+      },
+      "offHand": {
+        "x": 32,
+        "y": 19,
+        "angle": -83
       },
       "weaponLayer": "back"
     }
@@ -1384,35 +3139,39 @@
     },
     "revolver": {
       "grip": {
-        "x": 4,
-        "y": 6
+        "x": 5,
+        "y": 7
       },
       "tip": {
-        "x": 19,
+        "x": 23,
         "y": 3
       },
       "twoHanded": false,
       "attackAnim": "shoot",
       "size": [
-        20,
-        10
+        24,
+        11
       ]
     },
     "shotgun": {
       "grip": {
-        "x": 13,
+        "x": 14,
         "y": 6
       },
       "tip": {
-        "x": 43,
+        "x": 45,
         "y": 2
       },
       "twoHanded": true,
       "attackAnim": "shoot",
       "size": [
-        44,
+        46,
         10
-      ]
+      ],
+      "foreGrip": {
+        "x": 28,
+        "y": 4
+      }
     }
   },
   "weaponTypes": {

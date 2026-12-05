@@ -36,6 +36,7 @@ export type SocketResult = { ok: true; runeword: RunewordDef | null } | { ok: fa
 /** 석판을 다음 빈 각인 홈에 박는다. 박은 석판은 빼낼 수 없다(대장간 해체로만). */
 export function socketRune(item: EquipItem, runeId: string, r: Rng = globalRng): SocketResult {
   getRune(runeId);
+  if (item.supply) return { ok: false, reason: '보급품에는 석판을 박을 수 없습니다 (석판 낭비 방지)' };
   if (item.rarity !== 'normal') return { ok: false, reason: '각인 홈은 일반 등급 아이템에만 있습니다' };
   if (item.runeword) return { ok: false, reason: '이미 고대 주문이 완성되었습니다' };
   if (item.socketed.length >= item.sockets) return { ok: false, reason: '빈 각인 홈이 없습니다' };

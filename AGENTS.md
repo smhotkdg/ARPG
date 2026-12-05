@@ -6,7 +6,7 @@
 - 플레이어용 설명(실행·조작·게임 흐름): [README.md](README.md)
 - 원본 기획 명세: `claude-code-prompt-rune-arpg-M1-M4.md`
 
-> 마지막 갱신: 2026-12-04 · 현재 버전 **v0.16.0**
+> 마지막 갱신: 2026-12-05 · 현재 버전 **v0.17.0**
 
 ---
 
@@ -39,7 +39,7 @@ npm install
 npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
 npm run app          # 빌드 후 Electron 데스크톱 앱
 npm run app:dev      # Vite 핫 리로드 + Electron
-npm test             # Vitest (현재 214개)
+npm test             # Vitest (현재 240개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
@@ -52,6 +52,7 @@ node scripts/sprites/analyze.mjs && node scripts/sprites/clean.mjs && node scrip
 node scripts/v014-sprites.mjs [shots|scale|video]   # 층별 스프라이트 스크린샷·배율 비교·무기 6종 영상 (build 필요)
 node scripts/v015-combat.mjs [check|shots|video]    # 무력화·반응·기력 루프·소리 점검 + 스크린샷·영상
 node scripts/bot-combat.mjs --weapons kit,cleaver --depths 1,2 --seeds 1,2,3   # 전투·난이도 측정 봇 (사망·최저 체력·보스 시간·휘두름/액티브)
+node scripts/v017-check.mjs [check|video]           # v0.17.0 실제 입력 검증: 보스 포탈·구역 출구 확인·공격 이동·보급품·총기·8방향 (+ 영상)
 npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
 ```
 
@@ -60,6 +61,8 @@ Playwright를 처음 쓸 때는 `npx playwright install chromium`을 먼저 실�
 **디버그 훅:** 게임 씬에서 `window.__debug`로 사용합니다(`src/scenes/GameScene.ts` 하단).
 - `levelUp()`, `pickFirstChoice()`, `chooseReturn()`, `giveSkill(id)`, `depart()` 등
 - **앵커 편집기:** `?anchors` 주소(개발 서버면 저장 버튼이 `src/data/weaponAnchors.json`에 바로 씀).
+- **v0.17.0 훅:** `portals()`, `exitPos()`, `gate()`, `openGate('rope'|'rift'|'zone')`, `leftover()`, `rigFacing()`(8방향·총 각도·총구), `rangeState()`, `pending()`, `killBoss(teleport)`.
+  - 출구·포탈은 밟아도 넘어가지 않으므로 봇·스크립트는 `scene.tryInteract()` 또는 `openGate` 후 `.overlay.gate .gate-go`를 고른다.
 - **자동화 주소 옵션 (v0.15.0):** `?rawdt`(소프트웨어 렌더러에서 게임 시간이 ¼로 느려지는 것 보정), `?simspeed=N`(로직 N배속, 봇 측정용). 일반 플레이에는 쓰지 않습니다.
 - 자동화 스크립트는 화면 클릭 대신 이 훅을 씁니다. 단, **입력 관련 변경은 `scripts/input-tests.mjs`처럼 실제 클릭·키로 검증**합니다.
   - 그때 훅은 상황 준비와 판정에만 씁니다: `toClient`, `labelClient`, `dropAt`, `uiState`, `counters`, `setSetting` 등.
@@ -94,11 +97,13 @@ src/
     traps.ts        함정 배치 (바위·화살 구멍·꺼지는 바닥)
     idmap.ts        v0.8.0 기존 id → 새 id 매핑 + v2→v3 세이브 변환
     keybinds.ts     v0.9.0 키 설정 (기본값·사용자 값 합치기, 맞바꿈, 예약 키, KeyboardEvent.code → 키 이름)
-    controls.ts     v0.9.0 빠른 줍기 대상·자동 줍기 대상·주변 목록 정렬
+    controls.ts     v0.9.0 빠른 줍기 대상·자동 줍기 대상·주변 목록 정렬 · v0.17.0 공격 이동 판정(actionClick·assistTarget·inReach)
     labelLayout.ts  v0.13.0 바닥 라벨 배치 순수 함수 (더미·세로 목록·접힘·겹침 해소·화면 안으로) + 드랍 분산
     socketLayout.ts v0.13.0 각인 홈 위치·지름 (디아블로 2 배치)
     itemSkills.ts   v0.12.0 장비의 발동·변환·변형 부여·벨트 칸 모으기(equipSpecials), 아이템→연결 스킬, 빌드 연결 판정
     combat.ts       v0.15.0 기력 생성·무력화 게이지·피격 반응 단계·상태 반응 판정·피해 숫자 합산·학살 연쇄 (순수 함수)
+    facing.ts       v0.17.0 플레이어 8방향: 타일 각도 → 방향(히스테리시스·최소 유지), 그림 방향·반전·대체 (playerRig.json)
+    portals.ts      v0.17.0 보스방 포탈 두 자리·드랍 금지 영역·남은 아이템 요약·출구 확인 설정·탐험률
     salvage.ts      v0.11.0 판매·분해(재료)·잠금, 일괄 정리 대상·제외, 고물상 수레, 처분형 요청, 재료로 작업대 비용, 임시 보관함
     breakables.ts   v0.10.0 파괴 오브젝트 배치(방 가장자리)·등급·위험 오브젝트·드랍 굴림
     mapgen.ts       방+통로 생성, 보스 아레나, decorationSpots
@@ -114,7 +119,8 @@ src/
     Breakables.ts        파괴 오브젝트 동작 (몬스터 목록에 Monster.breakable로 들어감 · 드문 빛 · 위험 단서 · 저주·독가스)
     MonsterAI.ts / BossAI.ts / spawner.ts / Loot.ts / RunState.ts / profile.ts / actors.ts
   view/          렌더링 — 코드로 그린 도형을 텍스처로 구움 (★ 스프라이트 교체 지점)
-    PlayerRig.ts    v0.14.0 플레이어 도트 스프라이트: 몸체 → 무기(앞/뒤) → 손 덮개 → 보조구, 4방향(반전), 궤적 잔상, 사망 시 무기 떨어짐
+    PlayerRig.ts    v0.14.0 플레이어 도트 스프라이트: 몸체 → 무기(앞/뒤) → 손 덮개 → 보조구, 궤적 잔상, 사망 시 무기 떨어짐
+                    v0.17.0 8방향(s·se·e·ne·n 그림 + 반전), 총 각도 = 실제 조준·반동·연사 조준 프레임 유지, 엽총 보조 손, 기울임·먼지
     playerSprites.ts v0.14.0 스프라이트 로드(assets/sprites)·무기 그림 선택·회전본 쥐는 점 계산
   ui/            DOM 오버레이 UI (HUD, 인벤토리, 툴팁, 도감, 선택창) — 1280×720 기준 좌표
     UiStack.ts      v0.9.0 열린 패널 스택 — ESC는 맨 위 하나만 닫는다 (선택창은 넣지 않음)
@@ -157,8 +163,8 @@ docs/screenshots/  Playwright 결과물
 | 무엇 | 어디 |
 |---|---|
 | 플레이어 기본 스탯 (체력 130, 마나 50, 재생, 이동 5.0) | `src/core/stats.ts` `PLAYER_BASE` |
-| 스킬 42종 수치·태그·모양, 레벨업 가중치·새로고침·교체 확률, 주력 콤보 | `src/data/skills.json` |
-| 강화 카드 194장 | `src/data/skillCards.json` |
+| 스킬 79종 수치·태그·모양, 레벨업 가중치·새로고침·교체 확률, 주력 콤보 | `src/data/skills.json` |
+| 강화 카드 328장 | `src/data/skillCards.json` |
 | 무기 종류·양손·주력 후보 가중치 | `src/data/items.json` `weaponTypes` |
 | 스킬 전용 옵션 확률·스마트 드랍 | `src/data/affixes.json` `skillMod` |
 | 깊이별 몬스터 배율·등급 확률·소켓 상한·룬 등급 | `src/data/depths.json` |
@@ -209,7 +215,10 @@ docs/screenshots/  Playwright 결과물
 | 플레이어 스프라이트 배율(기본 1.5 / 선명 4/3) | `src/config.ts` `VIEW.playerSprite` |
 | 무기 부착(손 위치·각도·앞뒤 레이어·쥐는 점·무기 그림 매핑) | `src/data/weaponAnchors.json` (편집기 `?anchors`) |
 | 무기별 궤적 잔상 색·두께 | `src/data/fx.json` `weaponTrail` |
-| 키 설정 기본값 (조작 모드별)·예약 키 | `src/data/keybinds.json` |
+| 키 설정 기본값 (조작 모드별)·예약 키 · 상호작용(문맥 키) | `src/data/keybinds.json` |
+| 플레이어 8방향(방향 각도·반전·히스테리시스·최소 유지)·총 반동·연사 유지·기울임·먼지 | `src/data/playerRig.json` |
+| 공격 이동 보정 반경·사거리 표시 색 | `src/data/controls.json` `assistRadius`·`aheadPad`·`range` |
+| 포탈 자리(전리품 반경·간격)·상호작용 반경 1.6 | `src/core/portals.ts` 기본값 · `GameScene.INTERACT_R` |
 | 빠른 줍기 반경·연속 간격, 주변 패널 반경, 입력 버퍼, 라벨 판정 여유, 흔들림 단계 | `src/data/controls.json` |
 | 궁수 후퇴·근접 당황·피격 경직 | `src/data/monsters.json` 궁수 항목 (`retreat*`, `panicRange`, `hitStagger`) |
 
@@ -310,14 +319,24 @@ docs/screenshots/  Playwright 결과물
 | 0.16.0 | 계열 강화 = 같은 계열 카드 숙련(장당 +2%, 최대 30%) + 패시브. 계열 장비 옵션은 아직 없음 | 드랍 확률 분포 테스트를 깨지 않으려고 |
 | 0.16.0 | 초반 난이도는 1층 기본 수치를 올리고 깊이 증가폭을 0.4→0.3으로 낮춤 | 2층 이후가 과하게 오르지 않게 (지시서) |
 | 0.16.0 | 난이도는 봇(`bot-combat.mjs`)의 전·후 차이로 맞춤. 봇은 사람보다 서툴러 절대값은 참고만 | 측정 가능한 지표 |
+| 0.17.0 | **출구·포탈은 밟아도 작동하지 않고 클릭/E + 확인창**(ESC로 닫힘). 보스 후 포탈 두 개(탈출·더 깊이)는 전리품 반경 밖 | 사용자: "아이템을 하나도 못 먹고 귀환", "지나가기만 하면 이동" |
+| 0.17.0 | 액션 모드 빈 바닥 클릭 = 걷기(허공 공격 방지, 설정으로 끔), 제자리 공격은 Shift+클릭 | 사용자: "허공에 칼질이 좋아 보이지 않음" |
+| 0.17.0 | 기본 보급품은 가치 0·판매/분해/납품/기증/도박/각인 불가·창고 불가. 상인에게 산 장비는 납품 불가(`bought`) | 무한 골드·사서 납품하는 순환 차단 (경제 악용 테스트로 유지) |
+| 0.17.0 | 상호작용 키는 문맥 키(스킬과 같은 E를 써도 됨, 근처에 대상이 있을 때만 먼저) | 액션 모드 E = 스킬 2와 충돌 없이 |
+| 0.17.0 | 플레이어 방향은 **타일 각도** 8방향(45°씩) + 히스테리시스 15°. 남서·서·북서는 반전 | 화면 각도로는 정측면↔남동이 27°라 대각선이 삼켜짐 |
+| 0.17.0 | 총 각도는 앵커가 아니라 실제 조준 방향, 이동 중 사격은 조준 프레임 + 기울임으로 단순화 | 상·하체 분리 구조가 없음 |
 
 ---
 
 ## 7. 알려진 문제 · 제약
 
 - **게임 깊이가 얕습니다.** 사용자 평가는 "전체적인 구성은 좋은데 너무 단순해졌다"입니다. 다음 작업의 최우선 후보입니다.
-- **아트:** 플레이어만 도트 스프라이트(v0.14.0)입니다. 몬스터·타일·장식은 아직 코드 도형이라 캐릭터와 질감이 다릅니다.
-  - 다시 뽑으면 좋을 원본 시트(달리기·사망 크기, 원본 질감)와 앵커를 손볼 프레임 목록은 CHANGELOG v0.14.0에 있습니다.
+- **아트:** 플레이어만 도트 스프라이트(v0.14.0, v0.17.0 8방향)입니다. 몬스터·타일·장식은 아직 코드 도형이라 캐릭터와 질감이 다릅니다.
+  - 손 위치 자동 판정이 불확실한 프레임이 61/225개입니다(목록: `node scripts/sprites/anchors.mjs` 출력). `?anchors` 편집기로 손볼 수 있습니다.
+  - 정면·정측면·정후면(`_sen`) 시트 일부는 머리가 대기 시트보다 커 보입니다(키는 맞췄지만 비율은 그림 그대로).
+  - 새 시트 규칙: `player_<동작>_sen.png`(3행 s/e/n) · `player_<동작>_v2.png`(원본 대체) — `analyze → clean → anchors → matrix`만 다시 돌리면 연결됩니다.
+- **이동 중 사격:** 사격 스윙 동안 이동이 멈추는 구조라, 이동 중 사격은 "조준 프레임 + 기울임"으로 단순화했습니다. 상·하체 분리(하체 달리기 + 상체 사격)는 아직 없습니다.
+- **옛 세이브 보급품 판별 (v0.17.0):** 겉모양 규칙이라 v0.16.0 이전에 주운 옵션·각인 홈 없는 일반 녹슨 마체테·카키 작업복·가죽 방패도 보급품이 됩니다(한 번만 적용, 가치 4골드 수준).
 - **난이도 측정 미완 (v0.16.0):** 최종 봇 측정이 메모리 부족으로 10/30판에서 멈췄습니다. 봇은 보스를 못 잡아 지시서의 절대 목표(1층 사망률 5~10% 등)는 확인하지 못했습니다. 사람 플레이로 확인이 필요합니다.
 - **입력 테스트 타이밍:** `scripts/input-tests.mjs`는 소프트웨어 렌더러에서 ESC 일시정지·입력 버퍼 등 3~8건이 들쭉날쭉 실패합니다(v0.13.0 코드에서도 동일).
   - 원인은 Phaser가 이 환경에서 delta를 16.7ms로 고정해 게임 시간이 ¼로 흐르기 때문입니다.

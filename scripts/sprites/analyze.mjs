@@ -9,7 +9,7 @@ const OUT = path.join(ROOT, 'assets/raw-analysis');
 const SHEETS = path.join(RAW, 'sheets.json');
 
 /** 파일별 의도 (manifest·프롬프트 기준) */
-const BODY = {
+const BASE_BODY = {
   player_reference_se_ne: { anim: 'reference', rows: 1, cols: 2, kind: 'reference' },
   player_concept_4views: { anim: 'concept', rows: 1, cols: 4, kind: 'concept' },
   player_idle: { anim: 'idle', rows: 2, cols: 4 },
@@ -23,13 +23,24 @@ const BODY = {
   player_death: { anim: 'death', rows: 2, cols: 6 },
   player_cast: { anim: 'cast', rows: 2, cols: 4 },
 };
+/** v0.17.0 추가 시트 규칙
+ *  - player_<동작>_v2.png: 같은 규격(남동·북동 2행)의 다시 뽑은 그림 → 원본 대신 쓴다(원본은 superseded)
+ *  - player_<동작>_sen.png: 3행(위에서부터 s 정면 · e 정측면 · n 정후면), 열 수는 원본과 같음 */
+const DIRS_BY_ROWS = { 2: ['se', 'ne'], 3: ['s', 'e', 'n'] };
+const BODY = { ...BASE_BODY };
+for (const [name, it] of Object.entries(BASE_BODY)) {
+  if (it.kind) continue;
+  if (fs.existsSync(path.join(RAW, `${name}_v2.png`))) BODY[`${name}_v2`] = { ...it, replaces: name };
+  if (fs.existsSync(path.join(RAW, `${name}_sen.png`))) BODY[`${name}_sen`] = { ...it, rows: 3 };
+}
+const SUPERSEDED = new Set(Object.values(BODY).map((b) => b.replaces).filter(Boolean));
 const WEAPONS = {
   weapon_machete: { id: 'machete', target: [32, 8] },
   weapon_felling_blade: { id: 'felling_blade', target: [48, 12] },
   weapon_pickaxe: { id: 'pickaxe', target: [44, 16] },
   weapon_crowbar_harpoon: { id: 'crowbar', target: [52, 8] },
-  weapon_revolver: { id: 'revolver', target: [20, 10] },
-  weapon_shotgun: { id: 'shotgun', target: [44, 10] },
+  weapon_revolver: { id: 'revolver', target: [24, 12] },
+  weapon_shotgun: { id: 'shotgun', target: [46, 12] },
   offhand_lantern: { id: 'lantern', target: [14, 18], offhand: true },
   offhand_shield: { id: 'shield', target: [18, 18], offhand: true },
 };
@@ -147,7 +158,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const report = { generated: new Date().toISOString(), files: {} };
 const prevSheets = fs.existsSync(SHEETS) ? readJson(SHEETS) : { sheets: {} };
 const sheets = {
-  _readme: '자동 생성(scripts/sprites/analyze.mjs). 프레임 박스는 원본 픽셀 좌표 [x, y, w, h]. 사람이 고친 항목은 "locked": true로 두면 다시 분석해도 유지된다. dir: se=남동, ne=북동.',
+  _readme: '자동 생성(scripts/sprites/analyze.mjs). 프레임 박스는 원본 픽셀 좌표 [x, y, w, h]. 사람이 고친 항목은 "locked": true로 두면 다시 분석해도 유지된다. dir: se=남동, ne=북동, s=정면, e=정측면(오른쪽), n=정후면. kind superseded = _v2가 대신함.',
   sheets: {},
 };
 
@@ -186,10 +197,11 @@ for (const file of fs.readdirSync(RAW).filter((f) => f.endsWith('.png')).sort())
     entry.pixelScale = ps[Math.floor(ps.length / 2)] ?? 0;
     if (intent.kind !== 'concept') {
       const prev = prevSheets.sheets?.[name];
+      const dirs = intent.rows === 1 ? ['se', 'ne'].slice(0, intent.cols) : DIRS_BY_ROWS[intent.rows];
       sheets.sheets[name] = prev?.locked ? prev : {
-        anim: intent.anim, kind: intent.kind ?? 'body', rows: intent.rows, cols: intent.cols,
-        dirs: intent.rows === 2 ? ['se', 'ne'] : ['se', 'ne'].slice(0, intent.cols),
-        frames: entry.frames.map((f) => ({ row: f.row, col: f.col, dir: intent.rows === 2 ? (f.row === 0 ? 'se' : 'ne') : (f.col === 0 ? 'se' : 'ne'), box: [f.x, f.y, f.w, f.h] })),
+        anim: intent.anim, kind: SUPERSEDED.has(name) ? 'superseded' : intent.kind ?? 'body', rows: intent.rows, cols: intent.cols, dirs,
+        ...(intent.replaces ? { replaces: intent.replaces } : {}),
+        frames: entry.frames.map((f) => ({ row: f.row, col: f.col, dir: intent.rows === 1 ? (f.col === 0 ? 'se' : 'ne') : dirs[f.row], box: [f.x, f.y, f.w, f.h] })),
         warnings: entry.warnings,
       };
     }

@@ -64,8 +64,10 @@ function installBot() {
       c.pointerDown = false; c.hovered = null;
       const far = rush ? null : w.monsters.find((x) => !x.dead && !x.breakable && !B.black.has(x.id) && x.def.id !== 'tomb_robber');
       B.target = far?.id ?? null;
-      const goal = s.isBossMap ? (far ?? s.exitPortal ?? w.map.exit) : (far ?? w.map.exit);
+      // v0.17.0 출구·포탈은 밟아도 안 넘어가므로 가까이 가면 상호작용 (확인창은 바깥 루프가 고른다)
+      const goal = s.isBossMap ? (far ?? s.portals?.[0] ?? w.map.exit) : (far ?? w.map.exit);
       if (!p.path.length) c.moveTo(goal);
+      if (!far && Math.hypot(goal.x - p.x, goal.y - p.y) < 1.4) s.tryInteract();
     }
   };
 }
@@ -94,7 +96,8 @@ async function runOne(weapon, depth, seed) {
       const g = window.__game; if (!g.scene.isActive('Game')) return { inactive: true };
       const s = g.scene.getScene('Game'); if (!s.world?.player || s.leaving) return { loading: true };
       document.querySelector('.overlay.levelup .choice')?.__pick?.();
-      const rs = document.querySelector('.overlay.return-stone .choice'); if (rs) { rs.__pick?.(); return { extracted: true, t: s.world.time }; }
+      const gate = document.querySelector('.overlay.gate .gate-go');
+      if (gate) { const ex = !!document.querySelector('.overlay.gate-extract'); gate.__pick?.(); if (ex) return { extracted: true, t: s.world.time }; }
       const w = s.world, p = w.player, B = window.__botStats;
       if (B.bossStart && !w.monsters.some((x) => x.isBoss && !x.dead) && B.bossTime === null) B.bossTime = w.time - B.bossStart.t;
       return { dead: p.dead, t: w.time, hp: p.hp, max: p.maxHp, swings: s.ctrl.swingCount, casts: s.ctrl.castCount, minHp: B.minHp, below50: B.below50, bossTime: B.bossTime,
