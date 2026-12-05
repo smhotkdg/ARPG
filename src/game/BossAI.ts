@@ -5,7 +5,7 @@ import { playSfx } from '../audio/sfx';
 import type { Monster } from './actors';
 import type { World } from './World';
 
-const PATTERNS = ['slam', 'summon', 'charge'] as const;
+const PATTERNS = ['slam', 'summon', 'charge', 'sandpool'] as const;
 
 export function updateBoss(w: World, m: Monster, dt: number, d: number, slowMul: number) {
   const b = m.def.boss!;
@@ -47,7 +47,9 @@ export function updateBoss(w: World, m: Monster, dt: number, d: number, slowMul:
     m.patternT = b.patternCooldown * (enraged ? 0.65 : 1);
     let pick = rng.pick(PATTERNS);
     const summons = w.monsters.filter((o) => o.summonedBy === m && !o.dead).length;
-    if (pick === 'summon' && summons >= b.summon.max) pick = 'slam';
+    const maxSum = enraged ? b.summon.enragedMax ?? b.summon.max : b.summon.max;
+    if (pick === 'summon' && summons >= maxSum) pick = 'slam';
+    if (pick === 'sandpool' && !b.sandpool) pick = 'slam';
     if (pick === 'charge' && d < 2.5) pick = 'slam';
     startPattern(w, m, pick, enraged);
     return;
@@ -96,14 +98,36 @@ function startPattern(w: World, m: Monster, kind: typeof PATTERNS[number], enrag
       });
     }
     m.view.attackLunge(0, 1, 18, 200);
+  } else if (kind === 'sandpool') {
+    // v0.16.0 모래 늪: 플레이어 주변에 늪 장판 → 예고 뒤 몇 초간 머무르면 피해 (1페이즈부터)
+    const sp = b.sandpool!;
+    m.pattern = 'slam'; m.patternData = { t: 0.6 };
+    w.fx.floatingText(m.x, m.y, m.view.height + 10, '모래여, 삼켜라!', '#e0c080', 15);
+    playSfx('skill_curse', { pitch: 0.7 });
+    for (let i = 0; i < sp.count + (enraged ? 1 : 0); i++) {
+      const tx = p.x + (i === 0 ? 0 : rng.range(-sp.spread, sp.spread)), ty = p.y + (i === 0 ? 0 : rng.range(-sp.spread, sp.spread));
+      if (!w.map.walkable(tx, ty)) continue;
+      const off = w.fx.telegraphCircle(tx, ty, sp.radius, sp.telegraph * 1000, 0xd8a040);
+      w.schedule(sp.telegraph, () => {
+        off();
+        const pool = w.scene.add.image(0, 0, 'ring').setTint(0xc09040).setAlpha(0.55);
+        const s = tileToScreen(tx, ty); pool.setPosition(s.x, s.y).setScale(sp.radius * 1.6, sp.radius * 0.8).setDepth(-3400);
+        for (let k = 0; k < sp.duration / 0.5; k++) w.schedule(k * 0.5, () => {
+          if (Math.random() < 0.5) w.fx.dust(tx + rng.range(-0.6, 0.6), ty + rng.range(-0.6, 0.6), 2, 0.6);
+          if (!m.dead && Math.hypot(p.x - tx, p.y - ty) <= sp.radius) { w.damagePlayer(rng.range(sp.damage[0], sp.damage[1]), 'phys', null); p.slowUntil = Math.max(p.slowUntil, w.time + 0.6); }
+        });
+        w.schedule(sp.duration, () => pool.destroy());
+      });
+    }
   } else if (kind === 'summon') {
     m.pattern = 'summon';
     m.patternData = { t: 1.0 };
     playSfx('bossRoar');
     w.fx.ring(m.x, m.y, 3, 0x9a40ff, 600, true);
     w.fx.floatingText(m.x, m.y, m.view.height + 10, '일어나라, 내 종들이여!', '#c080ff', 16);
-    for (let i = 0; i < b.summon.count; i++) {
-      const a = (i / b.summon.count) * Math.PI * 2 + rng.range(0, 1);
+    const cnt = enraged ? b.summon.enragedCount ?? b.summon.count : b.summon.count;   // v0.16.0 격노 시 소환 수 증가
+    for (let i = 0; i < cnt; i++) {
+      const a = (i / cnt) * Math.PI * 2 + rng.range(0, 1);
       let at = { x: m.x + Math.cos(a) * 2.2, y: m.y + Math.sin(a) * 2.2 };
       if (!w.map.walkableR(at.x, at.y, 0.3)) at = { x: m.x, y: m.y };
       w.schedule(0.5, () => {

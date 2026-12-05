@@ -1,0 +1,12 @@
+{"weapon":"kit","depth":2,"seed":1,"dead":true,"minHp":2,"below50":2,"bossTime":null,"clearTime":null,"level":5,"kills":27,"swings":94,"casts":9,"mapTimes":[],"gameTime":90.9,"timeout":false,"errors":0}
+{"weapon":"kit","depth":1,"seed":1,"dead":true,"minHp":0,"below50":3,"bossTime":null,"clearTime":null,"level":5,"kills":41,"swings":110,"casts":3,"mapTimes":[132.4],"gameTime":154.9,"timeout":false,"errors":0}
+{"weapon":"kit","depth":2,"seed":2,"dead":true,"minHp":1,"below50":1,"bossTime":null,"clearTime":null,"level":1,"kills":3,"swings":7,"casts":0,"mapTimes":[],"gameTime":8,"timeout":false,"errors":0}
+{"weapon":"kit","depth":2,"seed":3,"dead":true,"minHp":2,"below50":1,"bossTime":null,"clearTime":null,"level":1,"kills":0,"swings":8,"casts":0,"mapTimes":[],"gameTime":8.1,"timeout":false,"errors":0}
+{"weapon":"cleaver","depth":1,"seed":1,"dead":true,"minHp":2,"below50":1,"bossTime":null,"clearTime":null,"level":2,"kills":3,"swings":20,"casts":0,"mapTimes":[],"gameTime":25.7,"timeout":false,"errors":0}
+{"weapon":"kit","depth":1,"seed":2,"dead":true,"minHp":1,"below50":3,"bossTime":null,"clearTime":null,"level":8,"kills":117,"swings":271,"casts":60,"mapTimes":[145.2,101.1,103.1],"gameTime":368.7,"timeout":false,"errors":0}
+{"weapon":"kit","depth":1,"seed":3,"dead":true,"minHp":1,"below50":1,"bossTime":null,"clearTime":null,"level":8,"kills":123,"swings":213,"casts":64,"mapTimes":[100.8,158.2,111.4],"gameTime":382.8,"timeout":false,"errors":0}
+{"weapon":"cleaver","depth":1,"seed":2,"dead":true,"minHp":4,"below50":2,"bossTime":null,"clearTime":null,"level":9,"kills":129,"swings":189,"casts":100,"mapTimes":[143,122.9,87.5],"gameTime":368.5,"timeout":false,"errors":0}
+{"weapon":"cleaver","depth":1,"seed":3,"dead":true,"minHp":4,"below50":3,"bossTime":null,"clearTime":null,"level":8,"kills":136,"swings":204,"casts":27,"mapTimes":[118,120,150.8],"gameTime":398.2,"timeout":false,"errors":0}
+{"weapon":"cleaver","depth":2,"seed":2,"dead":true,"minHp":0,"below50":4,"bossTime":null,"clearTime":null,"level":7,"kills":72,"swings":145,"casts":0,"mapTimes":[129.7],"gameTime":254.7,"timeout":false,"errors":0}
+{"weapon":"cleaver","depth":2,"seed":1,"dead":true,"minHp":4,"below50":4,"bossTime":null,"clearTime":null,"level":10,"kills":125,"swings":199,"casts":60,"mapTimes":[130.4,98.5,92],"gameTime":339.5,"timeout":false,"errors":0}
+{"weapon":"pickaxe","depth":1,"seed":2,"dead":true,"minHp":0,"below50":2,"bossTime":null,"clearTime":null,"level":5,"kills":39,"swings":87,"casts":34,"mapTimes":[],"gameTime":133,"timeout":false,"errors":0}

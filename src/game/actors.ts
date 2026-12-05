@@ -59,6 +59,7 @@ export class Player extends Actor {
   empowerUntil = 0; empowerPct = 0;   // v0.12.0 구르기 후 강타
   // v0.15.0 자원 루프: 주력 휘두름 번호 · 이번 휘두름에서 모은 기력·적중 수
   swingSeq = 0; gainSeq = -1; swingGain = 0; swingHits = 0;
+  reloadUntil = 0;   // v0.16.0 구르며 장전
 }
 
 export class Monster extends Actor {

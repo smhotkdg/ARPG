@@ -2,6 +2,7 @@
 //  - 출발: 반입 장비(loadout)를 들고 나간다. 안전 주머니는 비우고 출발.
 //  - 탈출: 장비·가방·안전 주머니·석판·골드 전부 계정으로.
 //  - 사망: 안전 주머니 내용물만 남고 나머지(반입 장비 포함)는 전부 잃는다.
+import type { EquipItem } from './types';
 import { ECONOMY, getBase } from './data';
 import { createItem, itemValue } from './items';
 import type { Inventory } from './inventory';
@@ -29,6 +30,7 @@ export function grantBasicKit(p: Profile): number {
   for (const baseId of ECONOMY.basicKit) {
     const slot = equipSlotFor(getBase(baseId).slot, p.loadout);
     const it = createItem(baseId, 'normal');
+    it.quality = (ECONOMY as { basicKitQuality?: EquipItem['quality'] }).basicKitQuality ?? it.quality;   // v0.16.0 기본 보급은 조잡한 품질
     if (!p.loadout[slot]) { p.loadout[slot] = it; n++; }
     else if (p.stash.add(it)) n++;
   }

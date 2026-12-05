@@ -1,0 +1,10 @@
+{"weapon":"kit","depth":2,"seed":2,"dead":true,"minHp":0,"below50":1,"bossTime":null,"clearTime":null,"level":1,"kills":1,"swings":8,"casts":0,"mapTimes":[],"gameTime":8,"timeout":false,"errors":0}
+{"weapon":"kit","depth":1,"seed":1,"dead":true,"minHp":3,"below50":2,"bossTime":null,"clearTime":null,"level":2,"kills":4,"swings":35,"casts":7,"mapTimes":[],"gameTime":35,"timeout":false,"errors":0}
+{"weapon":"kit","depth":1,"seed":3,"dead":true,"minHp":3,"below50":1,"bossTime":null,"clearTime":null,"level":5,"kills":53,"swings":132,"casts":15,"mapTimes":[112.2],"gameTime":151,"timeout":false,"errors":0}
+{"weapon":"kit","depth":2,"seed":1,"dead":true,"minHp":2,"below50":2,"bossTime":null,"clearTime":null,"level":6,"kills":54,"swings":160,"casts":29,"mapTimes":[154.5],"gameTime":187.3,"timeout":false,"errors":0}
+{"weapon":"kit","depth":1,"seed":2,"dead":true,"minHp":2,"below50":2,"bossTime":null,"clearTime":null,"level":6,"kills":55,"swings":189,"casts":11,"mapTimes":[158.3],"gameTime":188.9,"timeout":false,"errors":0}
+{"weapon":"cleaver","depth":2,"seed":3,"dead":true,"minHp":0,"below50":3,"bossTime":null,"clearTime":null,"level":9,"kills":85,"swings":202,"casts":68,"mapTimes":[141.2,119.9],"gameTime":306.1,"timeout":false,"errors":0}
+{"weapon":"cleaver","depth":2,"seed":2,"dead":true,"minHp":9,"below50":7,"bossTime":null,"clearTime":null,"level":9,"kills":122,"swings":160,"casts":26,"mapTimes":[114.9,114.5,118],"gameTime":356.4,"timeout":false,"errors":0}
+{"weapon":"pickaxe","depth":1,"seed":1,"dead":true,"minHp":8,"below50":1,"bossTime":null,"clearTime":null,"level":8,"kills":82,"swings":174,"casts":16,"mapTimes":[119.6,86.4,83.5],"gameTime":308.7,"timeout":false,"errors":0}
+{"weapon":"pickaxe","depth":1,"seed":2,"dead":true,"minHp":4,"below50":1,"bossTime":null,"clearTime":null,"level":8,"kills":116,"swings":160,"casts":43,"mapTimes":[119.3,73.3,110.2],"gameTime":325.4,"timeout":false,"errors":0}
+{"weapon":"cleaver","depth":2,"seed":1,"dead":true,"minHp":3,"below50":6,"bossTime":null,"clearTime":null,"level":9,"kills":119,"swings":281,"casts":53,"mapTimes":[166.1,128.6,151.2],"gameTime":455,"timeout":false,"errors":0}

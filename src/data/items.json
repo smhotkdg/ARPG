@@ -117,7 +117,7 @@
         },
         {
           "stat": "attackSpeed",
-          "value": 1.0
+          "value": 1
         }
       ]
     },
@@ -165,7 +165,7 @@
         },
         {
           "stat": "attackSpeed",
-          "value": 1.0
+          "value": 1
         }
       ]
     },
@@ -495,7 +495,7 @@
         },
         {
           "stat": "lanternSlow",
-          "value": 2.0
+          "value": 2
         }
       ]
     },
@@ -1059,7 +1059,7 @@
       "id": "normal",
       "name": "",
       "chance": 55,
-      "statMul": 1.0,
+      "statMul": 1,
       "socketBonus": 0,
       "rwFloor": 0
     },
@@ -1088,7 +1088,8 @@
       "mains": {
         "gs_whirl": 34,
         "cleave": 38,
-        "sweep": 28
+        "sweep": 28,
+        "blood_reap": 30
       }
     },
     "pickaxe": {
@@ -1098,7 +1099,8 @@
       "mains": {
         "smash": 38,
         "quake_line": 30,
-        "shockwave": 32
+        "shockwave": 32,
+        "quake_slam": 30
       }
     },
     "harpoon": {
@@ -1108,7 +1110,8 @@
       "mains": {
         "pierce": 36,
         "triple_thrust": 32,
-        "spear_sweep": 32
+        "spear_sweep": 32,
+        "venom_spear": 30
       }
     },
     "machete": {
@@ -1118,7 +1121,8 @@
       "mains": {
         "bash": 36,
         "shield_bash": 30,
-        "rend": 34
+        "rend": 34,
+        "ember_slash": 32
       }
     },
     "firearm": {
@@ -1128,7 +1132,8 @@
       "mains": {
         "rapid_shot": 38,
         "pierce_arrow": 32,
-        "spread_shot": 30
+        "spread_shot": 30,
+        "frost_shot": 30
       }
     }
   }

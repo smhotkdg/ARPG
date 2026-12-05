@@ -6,6 +6,7 @@ import { dist, type Vec } from '../core/iso';
 import type { ProcTrigger } from '../core/types';
 import type { Monster } from './actors';
 import type { World } from './World';
+import { passiveOn, passiveParams } from './passives';
 import type { SkillRunner } from './SkillRunner';
 
 const ICD = 0.35;   // 같은 발동 스킬의 최소 간격 (초) — 연쇄 폭주 방지
@@ -20,7 +21,8 @@ export class ProcSystem {
     const sp = this.w.specials; if (!sp) return;
     for (const pr of sp.procs) {
       if (pr.trigger !== kind) continue;
-      if (!rng.chance(pr.chance / 100)) continue;
+      const mul = passiveOn('trigger_habit') ? 1 + passiveParams('trigger_habit').procMul / 100 : 1;   // v0.16.0 방아쇠 습관
+      if (!rng.chance(pr.chance * mul / 100)) continue;
       const t = this.w.time;
       if (t - (this.last.get(pr.skill) ?? -9) < ICD) continue;
       this.last.set(pr.skill, t);

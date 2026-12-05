@@ -17,6 +17,10 @@ const ICON_GLYPH: Record<string, string> = {
   arrow: '➶', fist: '✊', leap: '⤒', charge: '⛨', hook: '⚓', tremor: '◎', execute: '☠', counter: '⛉', rush: '≫',
   rain: '☂', barrage: '⋙', boom: '✹', trap: '⊛', disengage: '↶', mark: '⌖', cry: '✶', taunt: '❗', banner: '⚑', axe: '⚚',
   rage: '♨', iron: '⛊', blood: '❦', berserk: '✺', haste: '➹', blade: '†', flow: '∞', eye: '◉',
+  // v0.16.0
+  bloodreap: '☾', venomspear: '☣', ember: '♨', frostshot: '❄', flamecleave: '🜂', groundslam: '⛰', frenzy: '✹', icecrush: '❅', venomslash: '☠',
+  sunstrike: '☀', brand: '⛧', sandwhirl: '🌀', incendiary: '✸', frostvolley: '❆', dart: '➵', ricochet: '↯', flare: '✦', charge2: '✴',
+  sentry: '⛯', familiar: '❁', ironwill: '⛨', tonic: '⚗', emberexp: '🔥', venomexp: '☘', bloodexp: '❣', tide: '≈', reload: '↻', medic: '✚', trigger: '⚙', alchemy: '⚗',
 };
 export const skillGlyph = (id: string) => { const d = getSkill(id); return ICON_GLYPH[d.icon] ?? d.name[0]; };
 const skillColor = (id: string) => getSkill(id).color ?? '#888888';

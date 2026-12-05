@@ -42,14 +42,16 @@ describe('스킬 데이터 무결성', () => {
       expect([...groups.values()].some((n) => n >= 2), s.id).toBe(true);
     }
   });
-  it('명세 목록: 주력 15 · 근접 8 · 원거리 6 · 공용 4 · 패시브 8', () => {
+  it('명세 목록 (v0.16.0): 주력 20 · 근접 16 · 원거리 12 · 공용 8 · 패시브 16 · 발동 6~8', () => {
     const vis = SKILLS.filter((s) => !s.hidden);
-    expect(vis.filter((s) => s.kind === 'main').length).toBe(15);
+    expect(vis.filter((s) => s.kind === 'main').length).toBe(20);
     const act = vis.filter((s) => s.kind === 'active');
-    expect(act.filter((s) => s.tag === 'melee').length).toBe(8);
-    expect(act.filter((s) => s.tag === 'ranged').length).toBe(6);
-    expect(act.filter((s) => s.tag === 'common').length).toBe(4);
-    expect(vis.filter((s) => s.kind === 'passive').length).toBe(8);
+    expect(act.filter((s) => s.tag === 'melee').length).toBe(16);
+    expect(act.filter((s) => s.tag === 'ranged').length).toBe(12);
+    expect(act.filter((s) => s.tag === 'common').length).toBe(8);
+    expect(vis.filter((s) => s.kind === 'passive').length).toBe(16);
+    const procs = SKILLS.filter((s) => s.kind === 'proc').length;
+    expect(procs).toBeGreaterThanOrEqual(6); expect(procs).toBeLessThanOrEqual(8);
   });
   it('무기 종류 5개 × 베이스 2~3종, 주력 후보는 주력 스킬이고 태그가 맞다', () => {
     for (const [t, def] of Object.entries(WEAPON_TYPES)) {

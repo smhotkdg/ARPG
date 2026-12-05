@@ -4,7 +4,9 @@ import { RARITY_NAMES } from '../core/items';
 import type { HaulSummary } from '../core/extraction';
 import { RARITY_CSS } from '../view/textures';
 import { choiceInfo, type Choice, type ChoiceCategory } from '../core/progression';
-import { cardCount, describeSkill, type CardStacks } from '../core/skills';
+import { cardCount, describeSkill, FAMILY_COLORS, FAMILY_NAMES, type CardStacks } from '../core/skills';
+/** v0.16.0 계열 꼬리표 */
+const familyTag = (f?: string) => (f && f !== 'physical' ? ` · <span class="fam" style="color:${FAMILY_COLORS[f]}">${FAMILY_NAMES[f]}</span>` : '');
 import { clear, el, uiRoot } from './dom';
 import { skillGlyph } from './Hud';
 
@@ -84,7 +86,7 @@ export function showLevelUp(level: number, first: Choice[], opts: LevelUpOpts) {
         el('div', 'card-name', el2, card.kind === 'variant' ? `◆ ${card.name} <span class="hint">(변형 · 택1)</span>` : `${card.name} <span class="hint">${(opts.cards[card.id] ?? 0) + 1}/${card.max ?? 3}</span>`);
         el('div', 'desc', el2, card.text);
       } else {
-        el('div', 'tag', el2, `${def.kind === 'passive' ? '패시브' : '액티브'} · ${TAG_NAMES[def.tag]}`);
+        el('div', 'tag', el2, `${def.kind === 'passive' ? '패시브' : '액티브'} · ${TAG_NAMES[def.tag]}${familyTag(def.family)}`);
         el('div', 'desc', el2, describeSkill(skillId, opts.cards));
         if (def.kind === 'active') el('div', 'hint', el2, `기력 ${def.mana} · 재사용 ${def.cooldown}s`);
       }

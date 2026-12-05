@@ -180,7 +180,7 @@ export class TownScene extends Phaser.Scene {
     const root = this.root;
     this.board?.destroy(); this.board = null;
     clear(root);
-    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.15.0</small>');
+    el('div', 'town-title', root, 'RUNE · ARPG<small>저주받은 원정대 — 다크 고고학 핵앤슬래시 v0.16.0</small>');
     const st = profile.stats;
     el('div', 'town-stats hint', root, `${profile.title ? `<b class="town-titlebadge">「${profile.title}」</b> ` : ''}런 ${st.runs} · 탈출 ${st.extracts} · 사망 ${st.deaths} · 보스 ${st.bossKills} · 최고 지하 ${st.maxDepth}층 · 도감 ${codexCount(profile)}/${codexTotal()}`);
 

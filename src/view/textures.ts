@@ -230,6 +230,41 @@ export function generateTextures(scene: Phaser.Scene) {
     };
     bug(cx, F - 40, 1.2); bug(cx - 13, F - 34, 0.9); bug(cx + 12, F - 46, 0.9); bug(cx + 10, F - 30, 0.7); bug(cx - 9, F - 50, 0.7);
   });
+  // v0.16.0 방패 미라: 미라 일꾼보다 크고, 방패는 따로(mummy_shield) 방향을 따라 그린다
+  C('shield_mummy', (g) => {
+    g.fillStyle(0xb0a07a);
+    g.fillRect(cx - 10, F - 22, 8, 22); g.fillRect(cx + 2, F - 22, 8, 22);
+    g.fillRoundedRect(cx - 13, F - 50, 26, 30, 5);
+    g.fillCircle(cx, F - 57, 9.5);
+    g.fillStyle(0x857552);
+    for (let i = 0; i < 6; i++) g.fillRect(cx - 13, F - 48 + i * 5, 26, 1.5);
+    for (let i = 0; i < 3; i++) g.fillRect(cx - 9, F - 62 + i * 4, 18, 1.5);
+    g.fillStyle(0x6a3a20); g.fillRect(cx - 14, F - 50, 28, 4);   // 어깨 띠
+    g.fillStyle(0xffb040); g.fillCircle(cx - 3.5, F - 58, 1.8); g.fillCircle(cx + 3.5, F - 58, 1.8);
+    g.fillStyle(0x5e4a30); g.fillRect(cx - 16, F - 46, 4, 20);
+  });
+  bake(scene, 'mummy_shield', 18, 26, (g) => {
+    g.fillStyle(0x3a2a18); g.fillRoundedRect(0, 0, 18, 26, 4);
+    g.fillStyle(0x7a6040); g.fillRoundedRect(2, 2, 14, 22, 3);
+    g.fillStyle(0xc8a860); g.fillRect(8, 3, 2, 20); g.fillRect(3, 11, 12, 2);
+    g.fillStyle(0x9a845a); g.fillCircle(9, 12, 3);
+  });
+  bake(scene, 'guard_arc', 72, 40, (g) => {
+    // 정면 120°를 표시하는 반원 띠 (오른쪽이 정면)
+    g.lineStyle(3, 0x9fc8ff, 1);
+    g.beginPath(); g.arc(36, 20, 30, -Math.PI / 3, Math.PI / 3, false); g.strokePath();
+    g.lineStyle(1, 0x9fc8ff, 0.6);
+    g.beginPath(); g.arc(36, 20, 24, -Math.PI / 3, Math.PI / 3, false); g.strokePath();
+  });
+  // v0.16.0 자폭 스카라베: 등에 불붙은 기름 주머니
+  C('blast_scarab', (g) => {
+    g.fillStyle(0x3a1a10); g.fillEllipse(cx, F - 10, 22, 14);
+    g.fillStyle(0xa04020); g.fillEllipse(cx, F - 13, 18, 11);
+    g.fillStyle(0xff8030); g.fillEllipse(cx - 2, F - 16, 9, 6);
+    g.fillStyle(0xffd060); g.fillCircle(cx - 2, F - 17, 2.2);
+    g.fillStyle(0x1a0a06); g.fillCircle(cx + 9, F - 12, 3);
+    g.fillStyle(0x2a1408); for (let i = -1; i <= 1; i++) { g.fillRect(cx - 12, F - 10 + i * 3, 4, 1.5); g.fillRect(cx + 8, F - 10 + i * 3, 4, 1.5); }
+  });
   // 도굴꾼: 유물 자루를 든 도둑 (복면)
   C('tomb_robber', (g) => {
     g.fillStyle(0x3a3028); g.fillRect(cx - 7, F - 16, 5, 16); g.fillRect(cx + 2, F - 16, 5, 16);

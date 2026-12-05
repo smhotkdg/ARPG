@@ -80,8 +80,14 @@ export interface AffixDef {
 }
 export interface UniqueDef { id: string; name: string; base: string; effects: Effect[]; flavor: string; minDepth?: number }
 
-export type Behavior = 'melee' | 'ranged' | 'swarm' | 'flee' | 'boss' | 'breakable';
+export type Behavior = 'melee' | 'ranged' | 'swarm' | 'flee' | 'boss' | 'breakable' | 'bomber';
 export interface MonsterDef {
+  /** v0.16.0 방패 미라: 정면(frontArc°) 피해 감소율 0~1, 방패 회전 속도(°/초) */
+  frontBlock?: number; frontArc?: number; turnRate?: number;
+  /** v0.16.0 모래 재칼 돌진 */
+  dash?: { minRange: number; maxRange: number; telegraph: number; speed: number; distance: number; cooldown: number; damageMul: number };
+  /** v0.16.0 자폭 스카라베 */
+  bomb?: { trigger: number; fuse: number; radius: number; damageMul: number };
   id: string; name: string; hp: number; damage: [number, number]; speed: number; attackRange: number;
   attackCooldown: number; behavior: Behavior; aggroRange: number; xp: number; drop: DropCategory;
   radius: number; color: string; projectileSpeed?: number; keepDistance?: number; groupSize?: [number, number];
@@ -93,7 +99,9 @@ export interface MonsterDef {
 export interface BossDef {
   patternCooldown: number;
   slam: { radius: number; telegraph: number; damage: [number, number]; count: number };
-  summon: { monster: string; count: number; max: number };
+  summon: { monster: string; count: number; max: number; enragedCount?: number; enragedMax?: number };
+  /** v0.16.0 모래 늪 (1페이즈부터) */
+  sandpool?: { count: number; radius: number; telegraph: number; duration: number; damage: [number, number]; spread: number };
   charge: { speed: number; distance: number; telegraph: number; damage: [number, number]; width: number };
 }
 export interface ElitePrefixDef {
@@ -114,6 +122,10 @@ export interface SkillDef {
   family?: SkillFamily;
   /** v0.16.0 몸체 동작 (slash/heavy/thrust/shoot/cast) — 없으면 무기 공격 동작 */
   anim?: string;
+  /** v0.16.0 새 액티브의 공통 실행 방식 */
+  impl?: 'cone' | 'nova' | 'blast' | 'line' | 'projectile' | 'field' | 'buff' | 'turret' | 'summon';
+  /** v0.16.0 그대로 스탯이 되는 패시브 params */
+  statParams?: string[];
 }
 export type SkillFamily = 'fire' | 'cold' | 'poison' | 'bleed' | 'earth' | 'light' | 'curse' | 'physical';
 /** 스킬 강화 카드: num(수치, 중첩) / variant(변형, 그룹 배타) */

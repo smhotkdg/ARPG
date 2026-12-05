@@ -1,5 +1,5 @@
 {
-  "_comment": "스킬 (v0.8.0 원정대 이름, 효과 그대로). kind: main(주력, 좌클릭 — 무기가 정함) / active(Q E R F) / passive. tag: melee(근접 무기) / ranged(총기) / common. damage는 무기 피해 배율(%). 강화는 skillCards.json. v0.12.0: kind 'proc' = 발동 전용 스킬(3지선다에 안 나옴, 장비 발동 옵션으로만). v0.15.0: stagger = 무력화 게이지 축적 배율 %(기본 100, 무거운 공격일수록 큼). 액티브는 기력 소모형(주력 적중으로 모은 기력을 씀), 강력한 스킬만 대기시간 유지.",
+  "_comment": "스킬 (v0.8.0 원정대 이름, 효과 그대로). kind: main(주력, 좌클릭 — 무기가 정함) / active(Q E R F) / passive. tag: melee(근접 무기) / ranged(총기) / common. damage는 무기 피해 배율(%). 강화는 skillCards.json. v0.12.0: kind 'proc' = 발동 전용 스킬(3지선다에 안 나옴, 장비 발동 옵션으로만). v0.15.0: stagger = 무력화 게이지 축적 배율 %(기본 100, 무거운 공격일수록 큼). 액티브는 기력 소모형(주력 적중으로 모은 기력을 씀), 강력한 스킬만 대기시간 유지. v0.16.0: family = 계열(fire 화염·cold 냉기·poison 독·bleed 출혈·earth 대지·light 빛·curse 저주·physical 물리). anim = 몸체 동작. impl = 새 액티브의 공통 실행 방식(cone·nova·blast·projectile·line·field·buff·turret·summon). statParams = 그대로 스탯이 되는 패시브 params. levelUpHealPct = 레벨업 시 체력 회복 %(v0.16.0: 완전 회복 → 50%).",
   "skills": [
     {
       "id": "gs_whirl",
@@ -17,7 +17,8 @@
       "stagger": 90,
       "description": "몸을 한 바퀴 돌려 주변 {radius}타일의 모든 적에게 {damage}% 피해.",
       "fx": "spin",
-      "color": "#cfe0ff"
+      "color": "#cfe0ff",
+      "family": "physical"
     },
     {
       "id": "cleave",
@@ -36,7 +37,8 @@
       "stagger": 110,
       "description": "전방 {angle}° 부채꼴 {radius}타일을 크게 갈라 {damage}% 피해.",
       "fx": "slash",
-      "color": "#ffffff"
+      "color": "#ffffff",
+      "family": "physical"
     },
     {
       "id": "sweep",
@@ -57,7 +59,8 @@
       "stagger": 120,
       "description": "전방을 {hits}번 연달아 휩쓸어 각 {damage}% 피해, 마지막 타격은 크게 밀쳐낸다.",
       "fx": "slash",
-      "color": "#f0e0c0"
+      "color": "#f0e0c0",
+      "family": "physical"
     },
     {
       "id": "smash",
@@ -76,7 +79,8 @@
       "stagger": 180,
       "description": "앞을 내려찍어 반경 {radius}타일에 {damage}% 충격 피해.",
       "fx": "smash",
-      "color": "#ffb040"
+      "color": "#ffb040",
+      "family": "earth"
     },
     {
       "id": "quake_line",
@@ -95,7 +99,8 @@
       "stagger": 160,
       "description": "전방 {length}타일 직선으로 짧은 균열을 내 {damage}% 피해.",
       "fx": "crack",
-      "color": "#ffa050"
+      "color": "#ffa050",
+      "family": "earth"
     },
     {
       "id": "shockwave",
@@ -114,7 +119,8 @@
       "stagger": 150,
       "description": "전방 {angle}° 원뿔 {radius}타일로 충격파를 보내 {damage}% 피해.",
       "fx": "wave",
-      "color": "#e0c080"
+      "color": "#e0c080",
+      "family": "earth"
     },
     {
       "id": "pierce",
@@ -133,7 +139,8 @@
       "stagger": 90,
       "description": "전방 {length}타일을 꿰뚫어 경로의 모든 적에게 {damage}% 피해.",
       "fx": "thrust",
-      "color": "#e8f0ff"
+      "color": "#e8f0ff",
+      "family": "physical"
     },
     {
       "id": "triple_thrust",
@@ -154,7 +161,8 @@
       "stagger": 60,
       "description": "빠르게 {hits}번 찔러 각 {damage}% 피해.",
       "fx": "thrust",
-      "color": "#d0e0ff"
+      "color": "#d0e0ff",
+      "family": "physical"
     },
     {
       "id": "spear_sweep",
@@ -173,7 +181,8 @@
       "stagger": 110,
       "description": "창대를 크게 휘둘러 {angle}° 반원 {radius}타일에 {damage}% 피해, 밀쳐낸다.",
       "fx": "slash",
-      "color": "#e0e8ff"
+      "color": "#e0e8ff",
+      "family": "physical"
     },
     {
       "id": "bash",
@@ -191,7 +200,8 @@
       "stagger": 140,
       "description": "적 하나를 강하게 내려쳐 {damage}% 피해.",
       "fx": "smash",
-      "color": "#ffb040"
+      "color": "#ffb040",
+      "family": "physical"
     },
     {
       "id": "shield_bash",
@@ -211,7 +221,8 @@
       "stagger": 200,
       "description": "보조구로 밀쳐 {damage}% 피해, 크게 밀어내고 {stun}초 경직.",
       "fx": "shield",
-      "color": "#9fc8ff"
+      "color": "#9fc8ff",
+      "family": "earth"
     },
     {
       "id": "rend",
@@ -232,7 +243,8 @@
       "stagger": 70,
       "description": "베어 {damage}% 피해 후 {duration}초간 초당 무기 피해 {bleed}%의 출혈.",
       "fx": "rend",
-      "color": "#ff5050"
+      "color": "#ff5050",
+      "family": "bleed"
     },
     {
       "id": "rapid_shot",
@@ -254,7 +266,8 @@
       "stagger": 50,
       "description": "빠르게 총탄을 쏘아 {damage}% 피해.",
       "fx": "arrow",
-      "color": "#f0e8c8"
+      "color": "#f0e8c8",
+      "family": "physical"
     },
     {
       "id": "pierce_arrow",
@@ -276,7 +289,8 @@
       "stagger": 70,
       "description": "적 {pierce}명을 꿰뚫는 총탄로 각 {damage}% 피해.",
       "fx": "arrow",
-      "color": "#e8f0ff"
+      "color": "#e8f0ff",
+      "family": "physical"
     },
     {
       "id": "spread_shot",
@@ -298,7 +312,8 @@
       "stagger": 60,
       "description": "{spread}° 부채꼴로 총탄 {count}발, 각 {damage}% 피해.",
       "fx": "arrow",
-      "color": "#f8e0b0"
+      "color": "#f8e0b0",
+      "family": "physical"
     },
     {
       "id": "fists",
@@ -318,7 +333,8 @@
       "description": "무기가 없다. 주먹으로 {damage}% 피해.",
       "fx": "slash",
       "color": "#ffffff",
-      "hidden": true
+      "hidden": true,
+      "family": "physical"
     },
     {
       "id": "leap",
@@ -336,7 +352,9 @@
       },
       "stagger": 200,
       "description": "최대 {range}타일 도약, 착지 지점 {radius}타일에 {damage}% 피해.",
-      "color": "#f0d890"
+      "color": "#f0d890",
+      "family": "earth",
+      "anim": "heavy"
     },
     {
       "id": "charge",
@@ -354,7 +372,9 @@
       },
       "stagger": 220,
       "description": "{distance}타일 돌진하며 경로의 적에게 {damage}% 피해를 주고 크게 밀쳐낸다.",
-      "color": "#9fc8ff"
+      "color": "#9fc8ff",
+      "family": "physical",
+      "anim": "thrust"
     },
     {
       "id": "chain_hook",
@@ -372,7 +392,9 @@
       },
       "stagger": 120,
       "description": "사슬을 던져 처음 맞은 적 {chains}명에게 {damage}% 피해를 주고 내 앞으로 끌어온다.",
-      "color": "#c0c8d0"
+      "color": "#c0c8d0",
+      "family": "physical",
+      "anim": "slash"
     },
     {
       "id": "tremor",
@@ -390,7 +412,9 @@
       },
       "stagger": 250,
       "description": "주변 {radius}타일에 {damage}% 피해를 주고 {stun}초 기절.",
-      "color": "#d8b070"
+      "color": "#d8b070",
+      "family": "earth",
+      "anim": "heavy"
     },
     {
       "id": "execute",
@@ -410,7 +434,9 @@
       },
       "stagger": 150,
       "description": "{damage}% 피해. 체력 {threshold}% 이하 적에게는 {bonus}% 추가 피해, 처치 시 기력 {manaRefund} 회복.",
-      "color": "#ff4040"
+      "color": "#ff4040",
+      "family": "bleed",
+      "anim": "slash"
     },
     {
       "id": "counter",
@@ -427,7 +453,9 @@
       },
       "stagger": 250,
       "description": "{duration}초간 막기 자세. 막아내면 반격해 {damage}% 피해, 총탄은 튕겨낸다.",
-      "color": "#a0d0ff"
+      "color": "#a0d0ff",
+      "family": "physical",
+      "anim": "cast"
     },
     {
       "id": "rush",
@@ -445,7 +473,9 @@
       },
       "stagger": 120,
       "description": "짧은 돌격 {dashes}회, 경로의 적에게 각 {damage}% 피해.",
-      "color": "#ffd080"
+      "color": "#ffd080",
+      "family": "physical",
+      "anim": "thrust"
     },
     {
       "id": "fissure",
@@ -463,7 +493,9 @@
       },
       "stagger": 200,
       "description": "전방 {length}타일 직선으로 땅을 크게 갈라 {damage}% 피해.",
-      "color": "#ff9040"
+      "color": "#ff9040",
+      "family": "fire",
+      "anim": "heavy"
     },
     {
       "id": "arrow_rain",
@@ -482,7 +514,9 @@
       },
       "stagger": 60,
       "description": "지점 반경 {radius}타일에 일제 사격 {waves}파, 파마다 {damage}% 피해.",
-      "color": "#e0e8ff"
+      "color": "#e0e8ff",
+      "family": "physical",
+      "anim": "shoot"
     },
     {
       "id": "barrage",
@@ -500,7 +534,9 @@
       },
       "stagger": 50,
       "description": "{duration}초 동안 커서 방향으로 총탄 {arrows}발을 퍼붓는다. 각 {damage}% 피해.",
-      "color": "#f0e0c0"
+      "color": "#f0e0c0",
+      "family": "physical",
+      "anim": "shoot"
     },
     {
       "id": "explosive_arrow",
@@ -518,7 +554,9 @@
       },
       "stagger": 150,
       "description": "맞으면 폭발해 반경 {radius}타일에 {damage}% 화염 피해.",
-      "color": "#ff9040"
+      "color": "#ff9040",
+      "family": "fire",
+      "anim": "shoot"
     },
     {
       "id": "trap",
@@ -538,7 +576,9 @@
       },
       "stagger": 120,
       "description": "지점에 덫 {traps}개. 적이 밟으면 {damage}% 피해 + {root}초 속박.",
-      "color": "#c0a060"
+      "color": "#c0a060",
+      "family": "physical",
+      "anim": "cast"
     },
     {
       "id": "disengage",
@@ -556,7 +596,9 @@
       },
       "stagger": 60,
       "description": "뒤로 {distance}타일 구르며 총탄 {arrows}발 발사, 각 {damage}% 피해.",
-      "color": "#a0e0b0"
+      "color": "#a0e0b0",
+      "family": "physical",
+      "anim": "shoot"
     },
     {
       "id": "mark",
@@ -574,7 +616,9 @@
       },
       "stagger": 0,
       "description": "대상에 {duration}초 표식: 받는 피해 +{vuln}%.",
-      "color": "#ff70d0"
+      "color": "#ff70d0",
+      "family": "curse",
+      "anim": "shoot"
     },
     {
       "id": "battle_cry",
@@ -591,7 +635,9 @@
       },
       "stagger": 0,
       "description": "{duration}초 동안 공격력 +{damagePct}%.",
-      "color": "#ffc040"
+      "color": "#ffc040",
+      "family": "physical",
+      "anim": "cast"
     },
     {
       "id": "taunt",
@@ -608,7 +654,9 @@
       },
       "stagger": 0,
       "description": "주변 {radius}타일의 적이 {duration}초간 나에게 다가온다 (사수도 총을 내리고 달려든다).",
-      "color": "#ff7040"
+      "color": "#ff7040",
+      "family": "fire",
+      "anim": "cast"
     },
     {
       "id": "war_banner",
@@ -627,7 +675,9 @@
       },
       "stagger": 0,
       "description": "원정대 깃발을 꽂아 {duration}초간 반경 {radius}타일 안에서 공격 속도 +{attackSpeedPct}%, 체력 재생 +{hpRegen}/s.",
-      "color": "#ffd040"
+      "color": "#ffd040",
+      "family": "physical",
+      "anim": "cast"
     },
     {
       "id": "throw_axe",
@@ -646,7 +696,9 @@
       },
       "stagger": 120,
       "description": "꿰뚫는 손도끼를 던져 경로의 모든 적에게 {damage}% 피해.",
-      "color": "#d0d8e0"
+      "color": "#d0d8e0",
+      "family": "physical",
+      "anim": "slash"
     },
     {
       "id": "rage",
@@ -660,7 +712,8 @@
         "duration": 3
       },
       "description": "피격 시 {duration}초간 공격속도 +{attackSpeedPerStack}% (최대 {maxStacks}중첩).",
-      "color": "#c0502a"
+      "color": "#c0502a",
+      "family": "physical"
     },
     {
       "id": "iron_skin",
@@ -673,7 +726,8 @@
         "armor": 15
       },
       "description": "받는 피해 -{damageReductionPct}%, 방어도 +{armor}.",
-      "color": "#9aa4b0"
+      "color": "#9aa4b0",
+      "family": "earth"
     },
     {
       "id": "lifesteal",
@@ -685,7 +739,8 @@
         "lifestealPct": 3
       },
       "description": "적중 피해의 {lifestealPct}%만큼 체력 흡수.",
-      "color": "#d02040"
+      "color": "#d02040",
+      "family": "curse"
     },
     {
       "id": "berserker",
@@ -697,7 +752,8 @@
         "maxBonus": 40
       },
       "description": "잃은 체력에 비례해 피해 증가 (체력 0 기준 +{maxBonus}%).",
-      "color": "#e04020"
+      "color": "#e04020",
+      "family": "bleed"
     },
     {
       "id": "kill_haste",
@@ -710,7 +766,8 @@
         "duration": 2
       },
       "description": "처치 시 {duration}초간 이동 속도 +{moveSpeedPct}%.",
-      "color": "#60d0a0"
+      "color": "#60d0a0",
+      "family": "physical"
     },
     {
       "id": "sharp_blades",
@@ -723,7 +780,8 @@
         "critDamage": 25
       },
       "description": "치명타 확률 +{critChance}%, 치명타 피해 +{critDamage}%.",
-      "color": "#e0e0f0"
+      "color": "#e0e0f0",
+      "family": "bleed"
     },
     {
       "id": "mana_flow",
@@ -735,7 +793,8 @@
         "refundPct": 30
       },
       "description": "스킬 사용 시 소모 기력의 {refundPct}%를 돌려받는다.",
-      "color": "#6080ff"
+      "color": "#6080ff",
+      "family": "light"
     },
     {
       "id": "marksman",
@@ -749,7 +808,8 @@
         "far": 6
       },
       "description": "먼 적일수록 피해 증가 ({near}타일 0% → {far}타일 이상 +{maxBonus}%).",
-      "color": "#80e0ff"
+      "color": "#80e0ff",
+      "family": "physical"
     },
     {
       "id": "proc_scarabs",
@@ -763,7 +823,8 @@
         "range": 6
       },
       "description": "스카라베 {count}마리가 가까운 적에게 날아가 각각 {damage}% 피해.",
-      "color": "#c8a040"
+      "color": "#c8a040",
+      "family": "poison"
     },
     {
       "id": "proc_curse_chain",
@@ -777,7 +838,8 @@
         "slow": 2
       },
       "description": "사슬이 적 {jumps}명을 이어 {damage}% 피해, {slow}초 둔화.",
-      "color": "#a070e0"
+      "color": "#a070e0",
+      "family": "curse"
     },
     {
       "id": "proc_sandstorm",
@@ -791,7 +853,8 @@
         "duration": 3
       },
       "description": "{duration}초간 주변 {radius}타일에 0.5초마다 {damage}% 피해 + 둔화.",
-      "color": "#d8b070"
+      "color": "#d8b070",
+      "family": "earth"
     },
     {
       "id": "proc_sun_flare",
@@ -805,7 +868,8 @@
         "stun": 0.8
       },
       "description": "주변 {radius}타일에 {damage}% 피해, {stun}초 기절.",
-      "color": "#ffd860"
+      "color": "#ffd860",
+      "family": "light"
     },
     {
       "id": "proc_frost_nova",
@@ -819,7 +883,8 @@
         "freeze": 1.2
       },
       "description": "주변 {radius}타일에 {damage}% 냉기 피해, {freeze}초 빙결.",
-      "color": "#9fd8ff"
+      "color": "#9fd8ff",
+      "family": "cold"
     },
     {
       "id": "proc_venom",
@@ -833,7 +898,661 @@
         "duration": 4
       },
       "description": "대상 주변 {radius}타일에 {duration}초간 0.5초마다 {damage}% 독 피해.",
+      "color": "#90e070",
+      "family": "poison"
+    },
+    {
+      "id": "blood_reap",
+      "name": "피의 수확",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "bloodreap",
+      "shape": "cone",
+      "family": "bleed",
+      "stagger": 100,
+      "params": {
+        "damage": 75,
+        "radius": 1.9,
+        "angle": 90,
+        "atkSpeed": 0.9,
+        "knockback": 0.4,
+        "bleed": 30,
+        "duration": 3
+      },
+      "description": "전방 {angle}° {radius}타일을 크게 베어 {damage}% 피해, {duration}초간 출혈({bleed}%).",
+      "fx": "rend",
+      "color": "#e04050"
+    },
+    {
+      "id": "quake_slam",
+      "name": "지진 내려찍기",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "quake",
+      "shape": "circle",
+      "family": "earth",
+      "stagger": 210,
+      "params": {
+        "damage": 115,
+        "radius": 1.5,
+        "offset": 0.9,
+        "atkSpeed": 0.8,
+        "knockback": 0.8,
+        "knockdown": 1
+      },
+      "description": "앞쪽 땅을 내려찍어 {radius}타일 안에 {damage}% 피해. 맞은 적을 넘어뜨린다.",
+      "fx": "smash",
+      "color": "#d8a060"
+    },
+    {
+      "id": "venom_spear",
+      "name": "독 작살",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "venomspear",
+      "shape": "line",
+      "family": "poison",
+      "stagger": 90,
+      "params": {
+        "damage": 90,
+        "length": 2.6,
+        "width": 0.5,
+        "atkSpeed": 1,
+        "knockback": 0.3,
+        "poison": 30,
+        "duration": 4
+      },
+      "description": "독 바른 작살로 {length}타일을 꿰뚫어 {damage}% 피해, {duration}초간 중독({poison}%).",
+      "fx": "thrust",
+      "color": "#9ad060"
+    },
+    {
+      "id": "ember_slash",
+      "name": "불씨 칼날",
+      "kind": "main",
+      "tag": "melee",
+      "icon": "ember",
+      "shape": "cone",
+      "family": "fire",
+      "stagger": 100,
+      "params": {
+        "damage": 90,
+        "radius": 1.5,
+        "angle": 70,
+        "atkSpeed": 1.05,
+        "knockback": 0.4,
+        "burn": 25,
+        "duration": 3
+      },
+      "description": "달군 마체테로 전방 {angle}°를 베어 {damage}% 피해, {duration}초간 화상({burn}%).",
+      "fx": "slash",
+      "color": "#ff9a50"
+    },
+    {
+      "id": "frost_shot",
+      "name": "냉각탄",
+      "kind": "main",
+      "tag": "ranged",
+      "icon": "frostshot",
+      "shape": "projectile",
+      "family": "cold",
+      "stagger": 60,
+      "params": {
+        "damage": 65,
+        "speed": 17,
+        "range": 9,
+        "count": 1,
+        "spread": 0,
+        "pierce": 0,
+        "atkSpeed": 1.1,
+        "knockback": 0.2,
+        "slow": 1.5,
+        "freezeChance": 15,
+        "freeze": 1
+      },
+      "description": "얼음 탄환 {damage}% 피해, {slow}초 둔화. {freezeChance}% 확률로 {freeze}초 빙결.",
+      "color": "#9fd8ff"
+    },
+    {
+      "id": "flame_cleave",
+      "name": "불길 베기",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "flamecleave",
+      "target": "point",
+      "mana": 18,
+      "cooldown": 1.5,
+      "family": "fire",
+      "stagger": 140,
+      "anim": "slash",
+      "impl": "cone",
+      "params": {
+        "damage": 140,
+        "radius": 2.2,
+        "angle": 120,
+        "burn": 30,
+        "duration": 3
+      },
+      "description": "전방 {angle}° {radius}타일을 불길로 베어 {damage}% 피해, 화상 {burn}%.",
+      "color": "#ff8030"
+    },
+    {
+      "id": "ground_slam",
+      "name": "대지 강타",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "groundslam",
+      "target": "self",
+      "mana": 22,
+      "cooldown": 5,
+      "family": "earth",
+      "stagger": 230,
+      "anim": "heavy",
+      "impl": "nova",
+      "params": {
+        "damage": 160,
+        "radius": 2.4,
+        "knockdown": 1
+      },
+      "description": "땅을 내려쳐 주변 {radius}타일에 {damage}% 피해, 맞은 적을 넘어뜨린다.",
+      "color": "#c89050"
+    },
+    {
+      "id": "blood_frenzy",
+      "name": "피의 광란",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "frenzy",
+      "target": "self",
+      "mana": 20,
+      "cooldown": 12,
+      "family": "bleed",
+      "stagger": 0,
+      "anim": "cast",
+      "impl": "buff",
+      "params": {
+        "duration": 6,
+        "attackSpeedPct": 30,
+        "bleedChance": 25
+      },
+      "description": "{duration}초간 공격 속도 +{attackSpeedPct}%, 타격 시 {bleedChance}% 출혈.",
+      "color": "#d03040"
+    },
+    {
+      "id": "ice_crush",
+      "name": "빙하 내려찍기",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "icecrush",
+      "target": "point",
+      "mana": 18,
+      "cooldown": 2,
+      "family": "cold",
+      "stagger": 160,
+      "anim": "heavy",
+      "impl": "blast",
+      "params": {
+        "damage": 170,
+        "radius": 1.6,
+        "range": 3,
+        "freeze": 1.5,
+        "delay": 0
+      },
+      "description": "최대 {range}타일 앞 {radius}타일을 얼음 덩어리로 내려찍어 {damage}% 피해, {freeze}초 빙결.",
+      "color": "#9fe0ff"
+    },
+    {
+      "id": "venom_slash",
+      "name": "독 베기",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "venomslash",
+      "target": "point",
+      "mana": 15,
+      "cooldown": 1.2,
+      "family": "poison",
+      "stagger": 90,
+      "anim": "slash",
+      "impl": "cone",
+      "params": {
+        "damage": 110,
+        "radius": 1.8,
+        "angle": 90,
+        "poison": 40,
+        "duration": 4
+      },
+      "description": "전방을 독 묻은 칼로 베어 {damage}% 피해, {duration}초간 중독({poison}%).",
+      "color": "#9ad060"
+    },
+    {
+      "id": "sun_strike",
+      "name": "태양 일격",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "sunstrike",
+      "target": "point",
+      "mana": 24,
+      "cooldown": 4,
+      "family": "light",
+      "stagger": 150,
+      "anim": "thrust",
+      "impl": "line",
+      "params": {
+        "damage": 220,
+        "length": 4,
+        "width": 0.7
+      },
+      "description": "빛을 실은 일격 — {length}타일 직선의 적에게 {damage}% 피해.",
+      "color": "#ffe080"
+    },
+    {
+      "id": "curse_brand",
+      "name": "저주 낙인",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "brand",
+      "target": "self",
+      "mana": 14,
+      "cooldown": 6,
+      "family": "curse",
+      "stagger": 60,
+      "anim": "cast",
+      "impl": "nova",
+      "params": {
+        "damage": 60,
+        "radius": 2,
+        "vuln": 25,
+        "duration": 5
+      },
+      "description": "주변 {radius}타일에 저주 낙인 — {damage}% 피해, {duration}초간 받는 피해 +{vuln}%.",
+      "color": "#b070e0"
+    },
+    {
+      "id": "sand_whirl",
+      "name": "모래 회오리",
+      "kind": "active",
+      "tag": "melee",
+      "icon": "sandwhirl",
+      "target": "self",
+      "mana": 18,
+      "cooldown": 7,
+      "family": "earth",
+      "stagger": 80,
+      "anim": "slash",
+      "impl": "field",
+      "params": {
+        "damage": 45,
+        "radius": 1.8,
+        "duration": 3,
+        "slow": 1
+      },
+      "description": "발밑에 모래 회오리 {duration}초 — 0.5초마다 {damage}% 피해·둔화.",
+      "color": "#d8c080"
+    },
+    {
+      "id": "incendiary_round",
+      "name": "소이탄",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "incendiary",
+      "target": "point",
+      "mana": 18,
+      "cooldown": 2,
+      "family": "fire",
+      "stagger": 120,
+      "anim": "shoot",
+      "impl": "projectile",
+      "params": {
+        "damage": 130,
+        "radius": 1.6,
+        "speed": 15,
+        "range": 9,
+        "count": 1,
+        "spread": 0,
+        "burn": 30,
+        "duration": 3,
+        "field": 3
+      },
+      "description": "터지는 소이탄 — {radius}타일 {damage}% 피해, {field}초간 불타는 땅.",
+      "color": "#ff7030"
+    },
+    {
+      "id": "frost_volley",
+      "name": "서리 산탄",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "frostvolley",
+      "target": "point",
+      "mana": 16,
+      "cooldown": 1.5,
+      "family": "cold",
+      "stagger": 70,
+      "anim": "shoot",
+      "impl": "projectile",
+      "params": {
+        "damage": 45,
+        "speed": 16,
+        "range": 7,
+        "count": 5,
+        "spread": 40,
+        "slow": 2,
+        "freezeChance": 25,
+        "freeze": 1,
+        "pierce": 0
+      },
+      "description": "얼음 산탄 {count}발 각 {damage}% 피해·둔화, {freezeChance}% 확률로 빙결.",
+      "color": "#a0e0ff"
+    },
+    {
+      "id": "poison_dart",
+      "name": "독침 연사",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "dart",
+      "target": "point",
+      "mana": 12,
+      "cooldown": 1,
+      "family": "poison",
+      "stagger": 40,
+      "anim": "shoot",
+      "impl": "projectile",
+      "params": {
+        "damage": 40,
+        "speed": 20,
+        "range": 9,
+        "count": 3,
+        "spread": 12,
+        "poison": 40,
+        "duration": 4
+      },
+      "description": "독침 {count}발 각 {damage}% 피해, {duration}초간 중독({poison}%).",
       "color": "#90e070"
+    },
+    {
+      "id": "ricochet_shot",
+      "name": "도탄 사격",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "ricochet",
+      "target": "point",
+      "mana": 16,
+      "cooldown": 2,
+      "family": "bleed",
+      "stagger": 80,
+      "anim": "shoot",
+      "impl": "projectile",
+      "params": {
+        "damage": 90,
+        "speed": 22,
+        "range": 11,
+        "count": 1,
+        "spread": 0,
+        "pierce": 4,
+        "bleed": 25,
+        "duration": 3
+      },
+      "description": "적 {pierce}명을 꿰뚫는 탄환 {damage}% 피해, 출혈 {bleed}%.",
+      "color": "#ff6060"
+    },
+    {
+      "id": "flare_shot",
+      "name": "조명탄",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "flare",
+      "target": "point",
+      "mana": 18,
+      "cooldown": 5,
+      "family": "light",
+      "stagger": 60,
+      "anim": "shoot",
+      "impl": "blast",
+      "params": {
+        "damage": 100,
+        "radius": 2.2,
+        "range": 8,
+        "delay": 0.25,
+        "weaken": 30,
+        "duration": 4
+      },
+      "description": "조명탄 폭발 {radius}타일 {damage}% 피해, {duration}초간 눈부신 적의 공격력 -{weaken}%.",
+      "color": "#fff0a0"
+    },
+    {
+      "id": "seismic_charge",
+      "name": "발파 장약",
+      "kind": "active",
+      "tag": "ranged",
+      "icon": "charge2",
+      "target": "point",
+      "mana": 24,
+      "cooldown": 6,
+      "family": "earth",
+      "stagger": 240,
+      "anim": "cast",
+      "impl": "blast",
+      "params": {
+        "damage": 230,
+        "radius": 2.4,
+        "range": 6,
+        "delay": 1.2,
+        "knockdown": 1
+      },
+      "description": "장약을 설치해 {delay}초 뒤 {radius}타일 폭발 {damage}% 피해, 적을 넘어뜨린다.",
+      "color": "#ffb060"
+    },
+    {
+      "id": "sentry_lantern",
+      "name": "감시 랜턴",
+      "kind": "active",
+      "tag": "common",
+      "icon": "sentry",
+      "target": "point",
+      "mana": 22,
+      "cooldown": 12,
+      "family": "light",
+      "stagger": 40,
+      "anim": "cast",
+      "impl": "turret",
+      "params": {
+        "damage": 45,
+        "range": 6,
+        "interval": 0.6,
+        "duration": 8,
+        "place": 4
+      },
+      "description": "{duration}초간 랜턴을 설치 — {interval}초마다 {range}타일 안의 적에게 빛줄기 {damage}% 피해.",
+      "color": "#ffe090"
+    },
+    {
+      "id": "scarab_familiar",
+      "name": "스카라베 사역",
+      "kind": "active",
+      "tag": "common",
+      "icon": "familiar",
+      "target": "self",
+      "mana": 20,
+      "cooldown": 14,
+      "family": "poison",
+      "stagger": 20,
+      "anim": "cast",
+      "impl": "summon",
+      "params": {
+        "count": 3,
+        "damage": 30,
+        "interval": 0.7,
+        "duration": 10,
+        "poison": 20
+      },
+      "description": "스카라베 {count}마리를 {duration}초간 부린다 — 가까운 적을 물어 {damage}% 피해·중독.",
+      "color": "#80c060"
+    },
+    {
+      "id": "iron_will",
+      "name": "강철 의지",
+      "kind": "active",
+      "tag": "common",
+      "icon": "ironwill",
+      "target": "self",
+      "mana": 16,
+      "cooldown": 14,
+      "family": "physical",
+      "stagger": 0,
+      "anim": "cast",
+      "impl": "buff",
+      "params": {
+        "duration": 6,
+        "damageReductionPct": 25
+      },
+      "description": "{duration}초간 받는 피해 -{damageReductionPct}%.",
+      "color": "#a0b0c0"
+    },
+    {
+      "id": "mana_tonic",
+      "name": "각성제",
+      "kind": "active",
+      "tag": "common",
+      "icon": "tonic",
+      "target": "self",
+      "mana": 5,
+      "cooldown": 15,
+      "family": "light",
+      "stagger": 0,
+      "anim": "cast",
+      "impl": "buff",
+      "params": {
+        "duration": 6,
+        "manaGenPct": 100,
+        "restore": 15
+      },
+      "description": "기력 {restore} 회복, {duration}초간 주력 적중 기력 생성 +{manaGenPct}%.",
+      "color": "#80b0ff"
+    },
+    {
+      "id": "ember_expert",
+      "name": "불씨 전문가",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "emberexp",
+      "family": "fire",
+      "statParams": [
+        "fireSkillPct"
+      ],
+      "params": {
+        "fireSkillPct": 20
+      },
+      "description": "화염 계열 스킬 피해 +{fireSkillPct}%.",
+      "color": "#ff8040"
+    },
+    {
+      "id": "venom_expert",
+      "name": "독 조향사",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "venomexp",
+      "family": "poison",
+      "statParams": [
+        "poisonSkillPct"
+      ],
+      "params": {
+        "poisonSkillPct": 20
+      },
+      "description": "독 계열 스킬 피해 +{poisonSkillPct}%.",
+      "color": "#90e070"
+    },
+    {
+      "id": "blood_expert",
+      "name": "피의 사냥꾼",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "bloodexp",
+      "family": "bleed",
+      "statParams": [
+        "bleedSkillPct",
+        "arterialDamagePct"
+      ],
+      "params": {
+        "bleedSkillPct": 15,
+        "arterialDamagePct": 30
+      },
+      "description": "출혈 계열 스킬 피해 +{bleedSkillPct}%, 동맥 절단 피해 +{arterialDamagePct}%.",
+      "color": "#e04050"
+    },
+    {
+      "id": "mana_tide",
+      "name": "기력의 물결",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "tide",
+      "family": "light",
+      "statParams": [
+        "manaGenPct"
+      ],
+      "params": {
+        "manaGenPct": 25
+      },
+      "description": "주력 스킬 적중 시 기력 생성 +{manaGenPct}%.",
+      "color": "#70a0ff"
+    },
+    {
+      "id": "roll_reload",
+      "name": "구르며 장전",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "reload",
+      "family": "physical",
+      "params": {
+        "mana": 6,
+        "window": 1.5,
+        "manaGenMul": 2
+      },
+      "description": "구르면 기력 +{mana}, {window}초 안의 다음 주력 공격은 기력 생성 {manaGenMul}배.",
+      "color": "#c0d0e0"
+    },
+    {
+      "id": "field_medic",
+      "name": "야전 의무관",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "medic",
+      "family": "physical",
+      "statParams": [
+        "potionHealPct",
+        "potionManaPct"
+      ],
+      "params": {
+        "potionHealPct": 30,
+        "potionManaPct": 30
+      },
+      "description": "구급 상자 회복량 +{potionHealPct}%, 사용 시 기력 {potionManaPct}% 회복.",
+      "color": "#e06060"
+    },
+    {
+      "id": "trigger_habit",
+      "name": "방아쇠 습관",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "trigger",
+      "family": "physical",
+      "params": {
+        "procMul": 35
+      },
+      "description": "장비 발동 확률 +{procMul}% (곱).",
+      "color": "#d0a060"
+    },
+    {
+      "id": "alchemist",
+      "name": "변환 연금술",
+      "kind": "passive",
+      "tag": "common",
+      "icon": "alchemy",
+      "family": "fire",
+      "params": {
+        "convertBonus": 15,
+        "convertDamage": 15
+      },
+      "description": "장비의 피해 변환 비율 +{convertBonus}%p, 변환된 피해 +{convertDamage}%.",
+      "color": "#ffb060"
     }
   ],
   "activeSlots": 4,
@@ -866,5 +1585,11 @@
     "damageMul": 1.35,
     "knockbackMul": 1.6,
     "resetAfter": 0.9
-  }
+  },
+  "familyMastery": {
+    "_comment": "v0.16.0 계열 숙련: 같은 계열 스킬의 강화 카드 1장마다 그 계열 피해 +perCard% (최대 max%)",
+    "perCard": 2,
+    "max": 30
+  },
+  "levelUpHealPct": 50
 }

@@ -145,8 +145,8 @@ describe('탈출 · 사망 규칙', () => {
 });
 
 describe('깊이별 드랍 테이블', () => {
-  it('깊이 공식: 몬스터 배율 1.0 + 0.4×(깊이−1), 4 이상은 마지막 표 + 공식', () => {
-    expect([1, 2, 3, 4, 6].map((d) => +getDepth(d).monsterMul.toFixed(2))).toEqual([1, 1.4, 1.8, 2.2, 3]);
+  it('깊이 공식: 몬스터 배율 1.0 + 0.3×(깊이−1) (v0.16.0), 4 이상은 마지막 표 + 공식', () => {
+    expect([1, 2, 3, 4, 6].map((d) => +getDepth(d).monsterMul.toFixed(2))).toEqual([1, 1.3, 1.6, 1.9, 2.5]);
     expect(getDepth(6).maxSockets).toBe(getDepth(4).maxSockets);
   });
 

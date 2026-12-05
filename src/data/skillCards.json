@@ -1,5 +1,5 @@
 {
-  "_comment": "스킬별 강화 카드. kind num: param에 mul(비율) 또는 add(고정)를 중첩(max까지). kind variant: 같은 group 안에서 하나만 — mod는 전투 동작 키, modParams는 그 수치, params는 스킬 수치 덮어쓰기.",
+  "_comment": "스킬별 강화 카드. kind num: param에 mul(비율) 또는 add(고정)를 중첩(max까지). kind variant: 같은 group 안에서 하나만 — mod는 전투 동작 키, modParams는 그 수치, params는 스킬 수치 덮어쓰기. v0.16.0: 새 스킬 31종 카드. statBonusX 변형은 params(덮어쓰기)로 수치를 바꾼다.",
   "cards": [
     {
       "id": "gs_whirl.dmg",
@@ -634,7 +634,7 @@
       "mod": "shockSpread",
       "modParams": {
         "damage": 60,
-        "radius": 2.0,
+        "radius": 2,
         "angle": 70
       }
     },
@@ -1013,7 +1013,7 @@
       "text": "착지 지점의 적 1초 기절",
       "mod": "stun",
       "modParams": {
-        "stun": 1.0
+        "stun": 1
       }
     },
     {
@@ -1057,7 +1057,7 @@
       "text": "적이 벽에 부딪히면 1초 기절 + 80% 추가 피해",
       "mod": "wallStun",
       "modParams": {
-        "stun": 1.0,
+        "stun": 1,
         "damage": 80
       }
     },
@@ -1070,7 +1070,7 @@
       "text": "돌진 후 1초간 피해 무효",
       "mod": "postInvuln",
       "modParams": {
-        "duration": 1.0
+        "duration": 1
       }
     },
     {
@@ -1114,7 +1114,7 @@
       "text": "끌어온 적 1초 기절",
       "mod": "stun",
       "modParams": {
-        "stun": 1.0
+        "stun": 1
       }
     },
     {
@@ -1289,7 +1289,7 @@
       "mod": "finishWhirl",
       "modParams": {
         "damage": 120,
-        "radius": 2.0
+        "radius": 2
       }
     },
     {
@@ -2115,6 +2115,1491 @@
       "mod": "farCrit",
       "modParams": {
         "crit": 10
+      }
+    },
+    {
+      "id": "blood_reap.dmg",
+      "skill": "blood_reap",
+      "kind": "num",
+      "name": "피 묻은 날",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "blood_reap.spd",
+      "skill": "blood_reap",
+      "kind": "num",
+      "name": "휘두르는 리듬",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "blood_reap.bleed",
+      "skill": "blood_reap",
+      "kind": "num",
+      "name": "깊이 벤다",
+      "text": "출혈 피해 +25%",
+      "param": "bleed",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "blood_reap.radius",
+      "skill": "blood_reap",
+      "kind": "num",
+      "name": "넓은 반원",
+      "text": "사거리 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "blood_reap.burst",
+      "skill": "blood_reap",
+      "kind": "variant",
+      "name": "피의 폭발",
+      "text": "출혈 중인 적 처치 시 폭발 (반경 1.6, 70% 피해)",
+      "group": "blood_reap.a",
+      "mod": "explodeOnKill",
+      "modParams": {
+        "radius": 1.6,
+        "damage": 70,
+        "needBleed": 1
+      }
+    },
+    {
+      "id": "blood_reap.pull",
+      "skill": "blood_reap",
+      "kind": "variant",
+      "name": "끌어 베기",
+      "text": "맞은 적을 앞으로 끌어당긴다",
+      "group": "blood_reap.a",
+      "mod": "pull",
+      "modParams": {
+        "pull": 0.6
+      }
+    },
+    {
+      "id": "quake_slam.dmg",
+      "skill": "quake_slam",
+      "kind": "num",
+      "name": "무거운 머리",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "quake_slam.radius",
+      "skill": "quake_slam",
+      "kind": "num",
+      "name": "넓은 균열",
+      "text": "범위 +12%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.12
+    },
+    {
+      "id": "quake_slam.spd",
+      "skill": "quake_slam",
+      "kind": "num",
+      "name": "손에 익은 자루",
+      "text": "공격 속도 +8%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.08
+    },
+    {
+      "id": "quake_slam.kb",
+      "skill": "quake_slam",
+      "kind": "num",
+      "name": "튕겨내기",
+      "text": "밀쳐내기 +30%",
+      "param": "knockback",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "quake_slam.after",
+      "skill": "quake_slam",
+      "kind": "variant",
+      "name": "여진",
+      "text": "0.4초 뒤 같은 자리에 여진 (60% 피해)",
+      "group": "quake_slam.a",
+      "mod": "aftershock",
+      "modParams": {
+        "delay": 0.4,
+        "damage": 60
+      }
+    },
+    {
+      "id": "quake_slam.stun",
+      "skill": "quake_slam",
+      "kind": "variant",
+      "name": "울리는 땅",
+      "text": "맞은 적 0.6초 기절",
+      "group": "quake_slam.a",
+      "mod": "stun",
+      "modParams": {
+        "stun": 0.6
+      }
+    },
+    {
+      "id": "venom_spear.dmg",
+      "skill": "venom_spear",
+      "kind": "num",
+      "name": "독 촉",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "venom_spear.poison",
+      "skill": "venom_spear",
+      "kind": "num",
+      "name": "진한 독",
+      "text": "중독 피해 +25%",
+      "param": "poison",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "venom_spear.len",
+      "skill": "venom_spear",
+      "kind": "num",
+      "name": "긴 자루",
+      "text": "사거리 +12%",
+      "param": "length",
+      "max": 3,
+      "mul": 0.12
+    },
+    {
+      "id": "venom_spear.spd",
+      "skill": "venom_spear",
+      "kind": "num",
+      "name": "빠른 찌르기",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "venom_spear.three",
+      "skill": "venom_spear",
+      "kind": "variant",
+      "name": "세 갈래 작살",
+      "text": "세 방향으로 찌른다 (각 60% 피해)",
+      "group": "venom_spear.a",
+      "mod": "threeWay",
+      "modParams": {
+        "damageMul": 0.6
+      }
+    },
+    {
+      "id": "venom_spear.linger",
+      "skill": "venom_spear",
+      "kind": "variant",
+      "name": "독 웅덩이",
+      "text": "찌른 자리에 2초간 독 웅덩이 (초당 20%)",
+      "group": "venom_spear.a",
+      "mod": "lingering",
+      "modParams": {
+        "dps": 20,
+        "duration": 2
+      }
+    },
+    {
+      "id": "ember_slash.dmg",
+      "skill": "ember_slash",
+      "kind": "num",
+      "name": "달군 쇠",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "ember_slash.burn",
+      "skill": "ember_slash",
+      "kind": "num",
+      "name": "타오르는 상처",
+      "text": "화상 피해 +25%",
+      "param": "burn",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "ember_slash.spd",
+      "skill": "ember_slash",
+      "kind": "num",
+      "name": "빠른 손놀림",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "ember_slash.radius",
+      "skill": "ember_slash",
+      "kind": "num",
+      "name": "긴 불꽃",
+      "text": "사거리 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "ember_slash.boom",
+      "skill": "ember_slash",
+      "kind": "variant",
+      "name": "불씨 폭발",
+      "text": "처치 시 작은 폭발 (반경 1.4, 60% 피해)",
+      "group": "ember_slash.a",
+      "mod": "explodeOnKill",
+      "modParams": {
+        "radius": 1.4,
+        "damage": 60
+      }
+    },
+    {
+      "id": "ember_slash.wide",
+      "skill": "ember_slash",
+      "kind": "variant",
+      "name": "불꽃 부채",
+      "text": "각도 +40°, 피해 -10%",
+      "group": "ember_slash.a",
+      "mod": "wide",
+      "modParams": {
+        "damageMul": 0.9
+      },
+      "params": {
+        "angle": 110
+      }
+    },
+    {
+      "id": "frost_shot.dmg",
+      "skill": "frost_shot",
+      "kind": "num",
+      "name": "단단한 얼음",
+      "text": "피해 +15%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "frost_shot.spd",
+      "skill": "frost_shot",
+      "kind": "num",
+      "name": "빠른 장전",
+      "text": "공격 속도 +10%",
+      "param": "atkSpeed",
+      "max": 3,
+      "mul": 0.1
+    },
+    {
+      "id": "frost_shot.freeze",
+      "skill": "frost_shot",
+      "kind": "num",
+      "name": "한기",
+      "text": "빙결 확률 +5%p",
+      "param": "freezeChance",
+      "max": 3,
+      "add": 5
+    },
+    {
+      "id": "frost_shot.slow",
+      "skill": "frost_shot",
+      "kind": "num",
+      "name": "언 땅",
+      "text": "둔화 시간 +30%",
+      "param": "slow",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "frost_shot.pierce",
+      "skill": "frost_shot",
+      "kind": "variant",
+      "name": "얼음 송곳",
+      "text": "적 2명을 더 꿰뚫는다",
+      "group": "frost_shot.a",
+      "mod": "statBonusPierce",
+      "params": {
+        "pierce": 2
+      }
+    },
+    {
+      "id": "frost_shot.twin",
+      "skill": "frost_shot",
+      "kind": "variant",
+      "name": "쌍발",
+      "text": "2발 발사 (각 65% 피해)",
+      "group": "frost_shot.a",
+      "mod": "multiShot",
+      "modParams": {
+        "damageMul": 0.65
+      },
+      "params": {
+        "count": 2,
+        "spread": 12
+      }
+    },
+    {
+      "id": "flame_cleave.dmg",
+      "skill": "flame_cleave",
+      "kind": "num",
+      "name": "거센 불길",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "flame_cleave.radius",
+      "skill": "flame_cleave",
+      "kind": "num",
+      "name": "번지는 불",
+      "text": "범위 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "flame_cleave.burn",
+      "skill": "flame_cleave",
+      "kind": "variant",
+      "name": "잿더미",
+      "text": "화상 피해 2배",
+      "group": "flame_cleave.a",
+      "mod": "statBonusBurn",
+      "params": {
+        "burn": 60
+      }
+    },
+    {
+      "id": "flame_cleave.charges",
+      "skill": "flame_cleave",
+      "kind": "variant",
+      "name": "연속 베기",
+      "text": "2회 충전",
+      "group": "flame_cleave.a",
+      "mod": "charges",
+      "modParams": {
+        "charges": 2
+      }
+    },
+    {
+      "id": "ground_slam.dmg",
+      "skill": "ground_slam",
+      "kind": "num",
+      "name": "땅 울림",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "ground_slam.radius",
+      "skill": "ground_slam",
+      "kind": "num",
+      "name": "넓은 진동",
+      "text": "범위 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "ground_slam.stun",
+      "skill": "ground_slam",
+      "kind": "variant",
+      "name": "귀울림",
+      "text": "맞은 적 1초 기절",
+      "group": "ground_slam.a",
+      "mod": "stun",
+      "modParams": {
+        "stun": 1
+      }
+    },
+    {
+      "id": "ground_slam.after",
+      "skill": "ground_slam",
+      "kind": "variant",
+      "name": "여진",
+      "text": "0.5초 뒤 여진 (60% 피해)",
+      "group": "ground_slam.a",
+      "mod": "aftershock",
+      "modParams": {
+        "delay": 0.5,
+        "damage": 60
+      }
+    },
+    {
+      "id": "blood_frenzy.aspd",
+      "skill": "blood_frenzy",
+      "kind": "num",
+      "name": "끓는 피",
+      "text": "공격 속도 보너스 +25%",
+      "param": "attackSpeedPct",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "blood_frenzy.dur",
+      "skill": "blood_frenzy",
+      "kind": "num",
+      "name": "오래가는 광란",
+      "text": "지속시간 +2초",
+      "param": "duration",
+      "max": 3,
+      "add": 2
+    },
+    {
+      "id": "blood_frenzy.heal",
+      "skill": "blood_frenzy",
+      "kind": "variant",
+      "name": "피의 갈증",
+      "text": "광란 중 처치 시 체력 3% 회복",
+      "group": "blood_frenzy.a",
+      "mod": "frenzyHeal",
+      "modParams": {
+        "healPct": 3
+      }
+    },
+    {
+      "id": "blood_frenzy.crit",
+      "skill": "blood_frenzy",
+      "kind": "variant",
+      "name": "사냥 본능",
+      "text": "광란 중 치명타 +10%",
+      "group": "blood_frenzy.a",
+      "mod": "frenzyCrit",
+      "modParams": {
+        "crit": 10
+      }
+    },
+    {
+      "id": "ice_crush.dmg",
+      "skill": "ice_crush",
+      "kind": "num",
+      "name": "단단한 빙하",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "ice_crush.freeze",
+      "skill": "ice_crush",
+      "kind": "num",
+      "name": "깊은 한기",
+      "text": "빙결 시간 +30%",
+      "param": "freeze",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "ice_crush.shards",
+      "skill": "ice_crush",
+      "kind": "variant",
+      "name": "빙하 파편",
+      "text": "주변에 얼음 파편 (40% 피해)",
+      "group": "ice_crush.a",
+      "mod": "explodeOnKill",
+      "modParams": {
+        "radius": 1.8,
+        "damage": 40
+      }
+    },
+    {
+      "id": "ice_crush.charges",
+      "skill": "ice_crush",
+      "kind": "variant",
+      "name": "연속 내려찍기",
+      "text": "2회 충전",
+      "group": "ice_crush.a",
+      "mod": "charges",
+      "modParams": {
+        "charges": 2
+      }
+    },
+    {
+      "id": "venom_slash.dmg",
+      "skill": "venom_slash",
+      "kind": "num",
+      "name": "맹독",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "venom_slash.poison",
+      "skill": "venom_slash",
+      "kind": "num",
+      "name": "진한 독",
+      "text": "중독 피해 +30%",
+      "param": "poison",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "venom_slash.slow",
+      "skill": "venom_slash",
+      "kind": "variant",
+      "name": "마비 독",
+      "text": "맞은 적 2초 둔화",
+      "group": "venom_slash.a",
+      "mod": "slow",
+      "modParams": {
+        "duration": 2
+      }
+    },
+    {
+      "id": "venom_slash.vuln",
+      "skill": "venom_slash",
+      "kind": "variant",
+      "name": "썩는 상처",
+      "text": "받는 피해 +15% (3초)",
+      "group": "venom_slash.a",
+      "mod": "vuln",
+      "modParams": {
+        "vuln": 15,
+        "duration": 3
+      }
+    },
+    {
+      "id": "sun_strike.dmg",
+      "skill": "sun_strike",
+      "kind": "num",
+      "name": "한낮의 빛",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "sun_strike.len",
+      "skill": "sun_strike",
+      "kind": "num",
+      "name": "긴 빛줄기",
+      "text": "길이 +20%",
+      "param": "length",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "sun_strike.crit",
+      "skill": "sun_strike",
+      "kind": "variant",
+      "name": "눈부신 일격",
+      "text": "치명타 확률 +25%",
+      "group": "sun_strike.a",
+      "mod": "critBonus",
+      "modParams": {
+        "crit": 25
+      }
+    },
+    {
+      "id": "sun_strike.stun",
+      "skill": "sun_strike",
+      "kind": "variant",
+      "name": "실명",
+      "text": "맞은 적 0.8초 기절",
+      "group": "sun_strike.a",
+      "mod": "stun",
+      "modParams": {
+        "stun": 0.8
+      }
+    },
+    {
+      "id": "curse_brand.vuln",
+      "skill": "curse_brand",
+      "kind": "num",
+      "name": "깊은 낙인",
+      "text": "받는 피해 증가 +20%",
+      "param": "vuln",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "curse_brand.radius",
+      "skill": "curse_brand",
+      "kind": "num",
+      "name": "넓은 저주",
+      "text": "범위 +20%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "curse_brand.slow",
+      "skill": "curse_brand",
+      "kind": "variant",
+      "name": "무거운 저주",
+      "text": "맞은 적 3초 둔화",
+      "group": "curse_brand.a",
+      "mod": "slow",
+      "modParams": {
+        "duration": 3
+      }
+    },
+    {
+      "id": "curse_brand.boom",
+      "skill": "curse_brand",
+      "kind": "variant",
+      "name": "저주 폭발",
+      "text": "낙인 찍힌 적 처치 시 폭발 (70%)",
+      "group": "curse_brand.a",
+      "mod": "explodeOnKill",
+      "modParams": {
+        "radius": 1.6,
+        "damage": 70
+      }
+    },
+    {
+      "id": "sand_whirl.dmg",
+      "skill": "sand_whirl",
+      "kind": "num",
+      "name": "거친 모래",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "sand_whirl.dur",
+      "skill": "sand_whirl",
+      "kind": "num",
+      "name": "긴 회오리",
+      "text": "지속시간 +1초",
+      "param": "duration",
+      "max": 3,
+      "add": 1
+    },
+    {
+      "id": "sand_whirl.pull",
+      "skill": "sand_whirl",
+      "kind": "variant",
+      "name": "빨아들이기",
+      "text": "회오리가 적을 끌어당긴다",
+      "group": "sand_whirl.a",
+      "mod": "pull",
+      "modParams": {
+        "pull": 0.4
+      }
+    },
+    {
+      "id": "sand_whirl.blind",
+      "skill": "sand_whirl",
+      "kind": "variant",
+      "name": "모래 눈",
+      "text": "맞은 적 공격력 -20%",
+      "group": "sand_whirl.a",
+      "mod": "weaken",
+      "modParams": {
+        "weaken": 20,
+        "duration": 2
+      }
+    },
+    {
+      "id": "incendiary_round.dmg",
+      "skill": "incendiary_round",
+      "kind": "num",
+      "name": "고성능 소이제",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "incendiary_round.radius",
+      "skill": "incendiary_round",
+      "kind": "num",
+      "name": "넓은 불바다",
+      "text": "범위 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "incendiary_round.field",
+      "skill": "incendiary_round",
+      "kind": "variant",
+      "name": "오래 타는 기름",
+      "text": "불타는 땅 +2초",
+      "group": "incendiary_round.a",
+      "mod": "statBonusField",
+      "params": {
+        "field": 5
+      }
+    },
+    {
+      "id": "incendiary_round.charges",
+      "skill": "incendiary_round",
+      "kind": "variant",
+      "name": "2회 장전",
+      "text": "2회 충전",
+      "group": "incendiary_round.a",
+      "mod": "charges",
+      "modParams": {
+        "charges": 2
+      }
+    },
+    {
+      "id": "frost_volley.dmg",
+      "skill": "frost_volley",
+      "kind": "num",
+      "name": "서리 탄두",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "frost_volley.count",
+      "skill": "frost_volley",
+      "kind": "num",
+      "name": "추가 산탄",
+      "text": "탄환 +1",
+      "param": "count",
+      "max": 3,
+      "add": 1
+    },
+    {
+      "id": "frost_volley.freeze",
+      "skill": "frost_volley",
+      "kind": "variant",
+      "name": "절대 영도",
+      "text": "빙결 확률 2배",
+      "group": "frost_volley.a",
+      "mod": "statBonusFreeze",
+      "params": {
+        "freezeChance": 50
+      }
+    },
+    {
+      "id": "frost_volley.pierce",
+      "skill": "frost_volley",
+      "kind": "variant",
+      "name": "얼음 송곳",
+      "text": "탄환이 적 1명을 꿰뚫는다",
+      "group": "frost_volley.a",
+      "mod": "statBonusPierce",
+      "params": {
+        "pierce": 1
+      }
+    },
+    {
+      "id": "poison_dart.dmg",
+      "skill": "poison_dart",
+      "kind": "num",
+      "name": "맹독침",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "poison_dart.poison",
+      "skill": "poison_dart",
+      "kind": "num",
+      "name": "진한 독",
+      "text": "중독 피해 +30%",
+      "param": "poison",
+      "max": 3,
+      "mul": 0.3
+    },
+    {
+      "id": "poison_dart.count",
+      "skill": "poison_dart",
+      "kind": "variant",
+      "name": "독침 다발",
+      "text": "독침 +2발",
+      "group": "poison_dart.a",
+      "mod": "statBonusCount",
+      "params": {
+        "count": 5
+      }
+    },
+    {
+      "id": "poison_dart.vuln",
+      "skill": "poison_dart",
+      "kind": "variant",
+      "name": "약해지는 독",
+      "text": "받는 피해 +15% (4초)",
+      "group": "poison_dart.a",
+      "mod": "vuln",
+      "modParams": {
+        "vuln": 15,
+        "duration": 4
+      }
+    },
+    {
+      "id": "ricochet_shot.dmg",
+      "skill": "ricochet_shot",
+      "kind": "num",
+      "name": "할로포인트",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "ricochet_shot.pierce",
+      "skill": "ricochet_shot",
+      "kind": "num",
+      "name": "튀는 탄환",
+      "text": "관통 +1",
+      "param": "pierce",
+      "max": 3,
+      "add": 1
+    },
+    {
+      "id": "ricochet_shot.crit",
+      "skill": "ricochet_shot",
+      "kind": "variant",
+      "name": "정밀 사격",
+      "text": "치명타 +20%",
+      "group": "ricochet_shot.a",
+      "mod": "critBonus",
+      "modParams": {
+        "crit": 20
+      }
+    },
+    {
+      "id": "ricochet_shot.bleed",
+      "skill": "ricochet_shot",
+      "kind": "variant",
+      "name": "파편탄",
+      "text": "출혈 피해 2배",
+      "group": "ricochet_shot.a",
+      "mod": "statBonusBleed",
+      "params": {
+        "bleed": 50
+      }
+    },
+    {
+      "id": "flare_shot.dmg",
+      "skill": "flare_shot",
+      "kind": "num",
+      "name": "밝은 조명탄",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "flare_shot.radius",
+      "skill": "flare_shot",
+      "kind": "num",
+      "name": "넓은 빛",
+      "text": "범위 +20%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "flare_shot.stun",
+      "skill": "flare_shot",
+      "kind": "variant",
+      "name": "섬광",
+      "text": "맞은 적 1초 기절",
+      "group": "flare_shot.a",
+      "mod": "stun",
+      "modParams": {
+        "stun": 1
+      }
+    },
+    {
+      "id": "flare_shot.vuln",
+      "skill": "flare_shot",
+      "kind": "variant",
+      "name": "드러난 약점",
+      "text": "받는 피해 +20% (4초)",
+      "group": "flare_shot.a",
+      "mod": "vuln",
+      "modParams": {
+        "vuln": 20,
+        "duration": 4
+      }
+    },
+    {
+      "id": "seismic_charge.dmg",
+      "skill": "seismic_charge",
+      "kind": "num",
+      "name": "고성능 장약",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "seismic_charge.radius",
+      "skill": "seismic_charge",
+      "kind": "num",
+      "name": "넓은 발파",
+      "text": "범위 +15%",
+      "param": "radius",
+      "max": 3,
+      "mul": 0.15
+    },
+    {
+      "id": "seismic_charge.fast",
+      "skill": "seismic_charge",
+      "kind": "variant",
+      "name": "짧은 도화선",
+      "text": "터지는 시간 0.5초",
+      "group": "seismic_charge.a",
+      "mod": "statBonusDelay",
+      "params": {
+        "delay": 0.5
+      }
+    },
+    {
+      "id": "seismic_charge.charges",
+      "skill": "seismic_charge",
+      "kind": "variant",
+      "name": "장약 두 개",
+      "text": "2회 충전",
+      "group": "seismic_charge.a",
+      "mod": "charges",
+      "modParams": {
+        "charges": 2
+      }
+    },
+    {
+      "id": "sentry_lantern.dmg",
+      "skill": "sentry_lantern",
+      "kind": "num",
+      "name": "밝은 심지",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "sentry_lantern.dur",
+      "skill": "sentry_lantern",
+      "kind": "num",
+      "name": "기름 보충",
+      "text": "지속시간 +3초",
+      "param": "duration",
+      "max": 3,
+      "add": 3
+    },
+    {
+      "id": "sentry_lantern.fast",
+      "skill": "sentry_lantern",
+      "kind": "variant",
+      "name": "빠른 점멸",
+      "text": "공격 간격 -30%",
+      "group": "sentry_lantern.a",
+      "mod": "statBonusInterval",
+      "params": {
+        "interval": 0.42
+      }
+    },
+    {
+      "id": "sentry_lantern.burn",
+      "skill": "sentry_lantern",
+      "kind": "variant",
+      "name": "뜨거운 빛",
+      "text": "빛줄기가 화상을 입힌다",
+      "group": "sentry_lantern.a",
+      "mod": "burn",
+      "modParams": {
+        "burn": 20,
+        "duration": 2
+      }
+    },
+    {
+      "id": "scarab_familiar.dmg",
+      "skill": "scarab_familiar",
+      "kind": "num",
+      "name": "굶주린 스카라베",
+      "text": "피해 +20%",
+      "param": "damage",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "scarab_familiar.count",
+      "skill": "scarab_familiar",
+      "kind": "num",
+      "name": "무리 불리기",
+      "text": "스카라베 +1",
+      "param": "count",
+      "max": 3,
+      "add": 1
+    },
+    {
+      "id": "scarab_familiar.dur",
+      "skill": "scarab_familiar",
+      "kind": "variant",
+      "name": "오래 부리기",
+      "text": "지속시간 +5초",
+      "group": "scarab_familiar.a",
+      "mod": "statBonusDuration",
+      "params": {
+        "duration": 15
+      }
+    },
+    {
+      "id": "scarab_familiar.boom",
+      "skill": "scarab_familiar",
+      "kind": "variant",
+      "name": "터지는 사역",
+      "text": "끝날 때 스카라베가 터진다 (각 80%)",
+      "group": "scarab_familiar.a",
+      "mod": "familiarBurst",
+      "modParams": {
+        "damage": 80,
+        "radius": 1.4
+      }
+    },
+    {
+      "id": "iron_will.dr",
+      "skill": "iron_will",
+      "kind": "num",
+      "name": "굳은 결의",
+      "text": "피해 감소 +5%p",
+      "param": "damageReductionPct",
+      "max": 3,
+      "add": 5
+    },
+    {
+      "id": "iron_will.dur",
+      "skill": "iron_will",
+      "kind": "num",
+      "name": "버티기",
+      "text": "지속시간 +2초",
+      "param": "duration",
+      "max": 3,
+      "add": 2
+    },
+    {
+      "id": "iron_will.thorns",
+      "skill": "iron_will",
+      "kind": "variant",
+      "name": "가시 갑옷",
+      "text": "의지 중 받은 피해 30% 반사",
+      "group": "iron_will.a",
+      "mod": "willThorns",
+      "modParams": {
+        "reflect": 30
+      }
+    },
+    {
+      "id": "iron_will.heal",
+      "skill": "iron_will",
+      "kind": "variant",
+      "name": "숨 고르기",
+      "text": "사용 시 체력 15% 회복",
+      "group": "iron_will.a",
+      "mod": "willHeal",
+      "modParams": {
+        "healPct": 15
+      }
+    },
+    {
+      "id": "mana_tonic.restore",
+      "skill": "mana_tonic",
+      "kind": "num",
+      "name": "진한 각성제",
+      "text": "즉시 기력 +5",
+      "param": "restore",
+      "max": 3,
+      "add": 5
+    },
+    {
+      "id": "mana_tonic.dur",
+      "skill": "mana_tonic",
+      "kind": "num",
+      "name": "오래가는 각성",
+      "text": "지속시간 +2초",
+      "param": "duration",
+      "max": 3,
+      "add": 2
+    },
+    {
+      "id": "mana_tonic.cdr",
+      "skill": "mana_tonic",
+      "kind": "variant",
+      "name": "흥분",
+      "text": "사용 시 다른 스킬 재사용 대기 -2초",
+      "group": "mana_tonic.a",
+      "mod": "tonicCdr",
+      "modParams": {
+        "seconds": 2
+      }
+    },
+    {
+      "id": "mana_tonic.speed",
+      "skill": "mana_tonic",
+      "kind": "variant",
+      "name": "들뜬 발",
+      "text": "지속 중 이동 속도 +20%",
+      "group": "mana_tonic.a",
+      "mod": "tonicSpeed",
+      "modParams": {
+        "moveSpeedPct": 20
+      }
+    },
+    {
+      "id": "ember_expert.pct",
+      "skill": "ember_expert",
+      "kind": "num",
+      "name": "능숙한 불씨",
+      "text": "화염 계열 피해 +10%",
+      "param": "fireSkillPct",
+      "max": 3,
+      "mul": 0.5
+    },
+    {
+      "id": "ember_expert.pct2",
+      "skill": "ember_expert",
+      "kind": "num",
+      "name": "불꽃 연구",
+      "text": "화염 계열 피해 +5%",
+      "param": "fireSkillPct",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "ember_expert.boom",
+      "skill": "ember_expert",
+      "kind": "variant",
+      "name": "불길 번짐",
+      "text": "화상 적 처치 시 폭발 확률 +15%",
+      "group": "ember_expert.a",
+      "mod": "statBonus",
+      "modParams": {
+        "fireExplodeChance": 15
+      }
+    },
+    {
+      "id": "ember_expert.res",
+      "skill": "ember_expert",
+      "kind": "variant",
+      "name": "불 다루는 손",
+      "text": "화염 저항 +20%",
+      "group": "ember_expert.a",
+      "mod": "statBonus",
+      "modParams": {
+        "fireRes": 20
+      }
+    },
+    {
+      "id": "venom_expert.pct",
+      "skill": "venom_expert",
+      "kind": "num",
+      "name": "독 배합",
+      "text": "독 계열 피해 +10%",
+      "param": "poisonSkillPct",
+      "max": 3,
+      "mul": 0.5
+    },
+    {
+      "id": "venom_expert.pct2",
+      "skill": "venom_expert",
+      "kind": "num",
+      "name": "독 정제",
+      "text": "독 계열 피해 +5%",
+      "param": "poisonSkillPct",
+      "max": 3,
+      "mul": 0.25
+    },
+    {
+      "id": "venom_expert.toxic",
+      "skill": "venom_expert",
+      "kind": "variant",
+      "name": "독연 연구",
+      "text": "독연 폭발 피해 +50%",
+      "group": "venom_expert.a",
+      "mod": "statBonus",
+      "modParams": {
+        "toxicBlastDamagePct": 50
+      }
+    },
+    {
+      "id": "venom_expert.proc",
+      "skill": "venom_expert",
+      "kind": "variant",
+      "name": "독니",
+      "text": "독 분출 발동 확률이 있는 장비 효과 +",
+      "group": "venom_expert.a",
+      "mod": "statBonus",
+      "modParams": {
+        "poisonSkillPct": 10
+      }
+    },
+    {
+      "id": "blood_expert.pct",
+      "skill": "blood_expert",
+      "kind": "num",
+      "name": "피 냄새",
+      "text": "출혈 계열 피해 +10%",
+      "param": "bleedSkillPct",
+      "max": 3,
+      "mul": 0.66
+    },
+    {
+      "id": "blood_expert.art",
+      "skill": "blood_expert",
+      "kind": "num",
+      "name": "동맥 연구",
+      "text": "동맥 절단 피해 +15%",
+      "param": "arterialDamagePct",
+      "max": 3,
+      "mul": 0.5
+    },
+    {
+      "id": "blood_expert.chance",
+      "skill": "blood_expert",
+      "kind": "variant",
+      "name": "찢는 손",
+      "text": "출혈 확률 +10%",
+      "group": "blood_expert.a",
+      "mod": "statBonus",
+      "modParams": {
+        "bleedChance": 10
+      }
+    },
+    {
+      "id": "blood_expert.crit",
+      "skill": "blood_expert",
+      "kind": "variant",
+      "name": "급소",
+      "text": "치명타 피해 +20%",
+      "group": "blood_expert.a",
+      "mod": "statBonus",
+      "modParams": {
+        "critDamage": 20
+      }
+    },
+    {
+      "id": "mana_tide.pct",
+      "skill": "mana_tide",
+      "kind": "num",
+      "name": "밀려오는 기력",
+      "text": "기력 생성 +10%",
+      "param": "manaGenPct",
+      "max": 3,
+      "mul": 0.4
+    },
+    {
+      "id": "mana_tide.pct2",
+      "skill": "mana_tide",
+      "kind": "num",
+      "name": "잔물결",
+      "text": "기력 생성 +5%",
+      "param": "manaGenPct",
+      "max": 3,
+      "mul": 0.2
+    },
+    {
+      "id": "mana_tide.max",
+      "skill": "mana_tide",
+      "kind": "variant",
+      "name": "깊은 우물",
+      "text": "최대 기력 +20",
+      "group": "mana_tide.a",
+      "mod": "statBonus",
+      "modParams": {
+        "maxMana": 20
+      }
+    },
+    {
+      "id": "mana_tide.kill",
+      "skill": "mana_tide",
+      "kind": "variant",
+      "name": "수확",
+      "text": "처치 시 기력 +2",
+      "group": "mana_tide.a",
+      "mod": "statBonus",
+      "modParams": {
+        "manaOnKill": 2
+      }
+    },
+    {
+      "id": "roll_reload.mana",
+      "skill": "roll_reload",
+      "kind": "num",
+      "name": "빠른 장전",
+      "text": "구르기 기력 +3",
+      "param": "mana",
+      "max": 3,
+      "add": 3
+    },
+    {
+      "id": "roll_reload.win",
+      "skill": "roll_reload",
+      "kind": "num",
+      "name": "여유",
+      "text": "강화 시간 +0.5초",
+      "param": "window",
+      "max": 3,
+      "add": 0.5
+    },
+    {
+      "id": "roll_reload.cd",
+      "skill": "roll_reload",
+      "kind": "variant",
+      "name": "가벼운 발",
+      "text": "구르기 재사용 -15%",
+      "group": "roll_reload.a",
+      "mod": "statBonus",
+      "modParams": {
+        "dashCdPct": 15
+      }
+    },
+    {
+      "id": "roll_reload.emp",
+      "skill": "roll_reload",
+      "kind": "variant",
+      "name": "구르며 베기",
+      "text": "구른 뒤 1초간 다음 공격 피해 +25%",
+      "group": "roll_reload.a",
+      "mod": "statBonus",
+      "modParams": {
+        "dashEmpowerPct": 25
+      }
+    },
+    {
+      "id": "field_medic.heal",
+      "skill": "field_medic",
+      "kind": "num",
+      "name": "붕대 솜씨",
+      "text": "구급 상자 회복 +15%",
+      "param": "potionHealPct",
+      "max": 3,
+      "mul": 0.5
+    },
+    {
+      "id": "field_medic.mana",
+      "skill": "field_medic",
+      "kind": "num",
+      "name": "각성 약",
+      "text": "구급 상자 기력 +15%",
+      "param": "potionManaPct",
+      "max": 3,
+      "mul": 0.5
+    },
+    {
+      "id": "field_medic.haste",
+      "skill": "field_medic",
+      "kind": "variant",
+      "name": "아드레날린",
+      "text": "구급 상자 사용 시 3초간 공격 속도 +20%",
+      "group": "field_medic.a",
+      "mod": "statBonus",
+      "modParams": {
+        "potionHastePct": 20
+      }
+    },
+    {
+      "id": "field_medic.regen",
+      "skill": "field_medic",
+      "kind": "variant",
+      "name": "응급 처치",
+      "text": "체력 재생 +2/s",
+      "group": "field_medic.a",
+      "mod": "statBonus",
+      "modParams": {
+        "hpRegen": 2
+      }
+    },
+    {
+      "id": "trigger_habit.mul",
+      "skill": "trigger_habit",
+      "kind": "num",
+      "name": "손에 익은 방아쇠",
+      "text": "발동 확률 +15% (곱)",
+      "param": "procMul",
+      "max": 3,
+      "mul": 0.43
+    },
+    {
+      "id": "trigger_habit.mul2",
+      "skill": "trigger_habit",
+      "kind": "num",
+      "name": "반사 신경",
+      "text": "발동 확률 +8% (곱)",
+      "param": "procMul",
+      "max": 3,
+      "mul": 0.23
+    },
+    {
+      "id": "trigger_habit.skill",
+      "skill": "trigger_habit",
+      "kind": "variant",
+      "name": "연쇄 반응",
+      "text": "스킬 피해 +10%",
+      "group": "trigger_habit.a",
+      "mod": "statBonus",
+      "modParams": {
+        "skillDamagePct": 10
+      }
+    },
+    {
+      "id": "trigger_habit.cdr",
+      "skill": "trigger_habit",
+      "kind": "variant",
+      "name": "기계적 손놀림",
+      "text": "재사용 대기 -5%",
+      "group": "trigger_habit.a",
+      "mod": "statBonus",
+      "modParams": {
+        "cooldownReduction": 5
+      }
+    },
+    {
+      "id": "alchemist.conv",
+      "skill": "alchemist",
+      "kind": "num",
+      "name": "정밀 배합",
+      "text": "변환 비율 +5%p",
+      "param": "convertBonus",
+      "max": 3,
+      "mul": 0.33
+    },
+    {
+      "id": "alchemist.dmg",
+      "skill": "alchemist",
+      "kind": "num",
+      "name": "농축",
+      "text": "변환 피해 +10%",
+      "param": "convertDamage",
+      "max": 3,
+      "mul": 0.66
+    },
+    {
+      "id": "alchemist.fire",
+      "skill": "alchemist",
+      "kind": "variant",
+      "name": "불의 연금",
+      "text": "화염 계열 피해 +10%",
+      "group": "alchemist.a",
+      "mod": "statBonus",
+      "modParams": {
+        "fireSkillPct": 10
+      }
+    },
+    {
+      "id": "alchemist.cold",
+      "skill": "alchemist",
+      "kind": "variant",
+      "name": "얼음의 연금",
+      "text": "냉기 계열 피해 +10%",
+      "group": "alchemist.a",
+      "mod": "statBonus",
+      "modParams": {
+        "coldSkillPct": 10
       }
     }
   ]

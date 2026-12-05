@@ -1,7 +1,7 @@
 // 아이템 툴팁 + 장착 비교(초록/빨강)
 import { equipSlotFor } from '../core/types';
 import { getBase, getQuality, getRune, getRuneword, getSkill, getUnique, WEAPON_TYPES } from '../core/data';
-import { describeCard, describeSkill } from '../core/skills';
+import { describeCard, describeSkill, FAMILY_COLORS, FAMILY_NAMES } from '../core/skills';
 import { itemColorKey, itemDisplayName, itemSize, maxSocketsFor, RARITY_NAMES } from '../core/items';
 import { CELL, iconUrlCached } from '../view/icons';
 import { socketLayerHtml } from './SocketOverlay';
@@ -85,6 +85,7 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
     const ms = getSkill(item.mainSkill);
     h.push(`<div class="tt-main">${skillIconHtml(ms.id, 'lg')} 주력: <b>${ms.name}</b>${item.mainRerolls ? ` <span class="tt-range">(재굴림 ${item.mainRerolls})</span>` : ''}</div>`);
     h.push(`<div class="tt-main-desc">${describeSkill(item.mainSkill)}</div>`);
+    if (ms.family && ms.family !== 'physical') h.push(`<div class="tt-fam" style="color:${FAMILY_COLORS[ms.family]}">${FAMILY_NAMES[ms.family]} 계열</div>`);
   }
   h.push(`<div class="tt-quality q-${q.id}">품질: ${q.name || '일반'}${q.statMul !== 1 ? ` (기본 스탯 ×${q.statMul})` : ''}${q.socketBonus ? ` · 최대 각인 홈 +${q.socketBonus}` : ''}</div>`);
   // 베이스 스탯 (품질 반영)

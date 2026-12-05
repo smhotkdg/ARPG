@@ -6,12 +6,13 @@ import { getSkill, MAIN_COMBO } from '../core/data';
 import { getMod, skillMods, skillParams } from '../core/skills';
 import { mainSkillOf } from '../core/weapons';
 import { rng } from '../core/rng';
-import type { SkillDef } from '../core/types';
+import type { Effect, SkillDef } from '../core/types';
+import { depthOf as depthOfTile } from '../core/iso';
 import { playSfx, weaponSounds } from '../audio/sfx';
 import { weaponTypeOf } from '../core/weapons';
 import COMBAT from '../data/combat.json';
 import type { Monster, PlayerProjectile, Projectile } from './actors';
-import type { HitOptions, World } from './World';
+import { BURN_COLOR, POISON_COLOR, type HitOptions, type World } from './World';
 import type { PlayerController } from './PlayerController';
 import { run } from './RunState';
 import { passiveMod, passiveOn, passiveParams } from './passives';
@@ -195,6 +196,7 @@ export class SkillRunner {
       if (killed) return;
       if (q.bleed) w.applyBleed(m, w.rollPlayerDamage((q.bleed * (this.mod(id, 'bleedStack')?.bleedMul ?? 1)) / 100), q.duration ?? 3);
       if (q.stun) this.stun(m, q.stun);
+      this.applyStatus(m, q, { skipBleed: true, skipStun: true });   // v0.16.0 새 주력의 화상·독·빙결·둔화·넘어짐
       const sl = this.mod(id, 'stunLast');
       if (sl && last) this.stun(m, sl.stun);
     };
@@ -254,7 +256,7 @@ export class SkillRunner {
         const pierce = Math.round(q.pierce ?? 0) + (passiveMod('marksman', 'pierceAll')?.pierce ?? 0);
         for (let i = 0; i < count; i++) {
           const a = count === 1 ? 0 : -spread / 2 + (spread * i) / (count - 1);
-          this.arrow(id, this.rotate(dir, a), q, pct * (ms?.damageMul ?? 1) * (wide?.damageMul ?? 1), pierce, (wide?.widthMul ?? 1) * 0.35, color);
+          this.arrow(id, this.rotate(dir, a), q, pct * (ms?.damageMul ?? 1) * (wide?.damageMul ?? 1), pierce, (wide?.widthMul ?? 1) * 0.35, color, (m) => { if (!m.dead) this.applyStatus(m, q); });
         }
         w.fx.slash(p.x + dir.x * 0.5, p.y + dir.y * 0.5, 34, ang, 0xfff0d0, 0.55, 120, 1);
         // v0.15.0 총성 + 반동(살짝 밀림) + 탄피
@@ -354,6 +356,170 @@ export class SkillRunner {
     }
   }
 
+  // ================= v0.16.0 상태 부여 (params 공통 키) =================
+  /** burn·poison·bleed(%·duration) / freeze(초, freezeChance%) / slow(초) / stun(초) / knockdown / vuln(%) / weaken(%) */
+  applyStatus(m: Monster, q: Prm, o: { skipBleed?: boolean; skipStun?: boolean } = {}) {
+    const w = this.w; if (m.dead || m.breakable) return;
+    const dur = q.duration ?? 3;
+    if (q.burn) { m.bleeds.push({ dps: w.rollPlayerDamage(q.burn / 100), until: w.time + dur, color: BURN_COLOR }); w.applyBurn(m, dur); }
+    if (q.poison) { m.bleeds.push({ dps: w.rollPlayerDamage(q.poison / 100), until: w.time + Math.max(dur, 3), color: POISON_COLOR }); w.applyPoison(m, Math.max(dur, 3)); }
+    if (q.bleed && !o.skipBleed) w.applyBleed(m, w.rollPlayerDamage(q.bleed / 100), dur);
+    if (q.freeze && (!q.freezeChance || rng.chance(q.freezeChance / 100))) w.freeze(m, q.freeze);
+    if (q.slow) m.slowUntil = Math.max(m.slowUntil, w.time + q.slow);
+    if (q.stun && !o.skipStun) this.stun(m, q.stun);
+    if (q.knockdown) w.knockdown(m, 0.6);
+    if (q.vuln) this.vuln(m, q.vuln, dur);
+    if (q.weaken) { m.weakenUntil = Math.max(m.weakenUntil, w.time + dur); m.weakenPct = q.weaken; }
+  }
+
+  // ================= v0.16.0 공통 액티브 (skills.json impl) =================
+  /** cone·nova·blast·line·projectile·field·buff·turret·summon — 새 액티브는 데이터만으로 동작한다 */
+  private castGeneric(id: string, def: SkillDef, q: Prm, point: Vec, dir: Vec, ang: number) {
+    const w = this.w; const p = this.p;
+    const color = Phaser.Display.Color.HexStringToColor(def.color ?? '#ffffff').color;
+    const heavy = (def.stagger ?? 100) >= 150;
+    const onHit = (m: Monster, pct = q.damage, extra: HitOptions = {}) => {
+      if (m.dead) return true;
+      const killed = this.hit(m, id, pct, { knockback: heavy ? 0.7 : 0.35, hitstop: heavy ? 70 : 45, strong: heavy, ...extra });
+      if (!killed) this.applyStatus(m, q);
+      return killed;
+    };
+    const after = this.mod(id, 'aftershock');
+    switch (def.impl) {
+      case 'cone': {
+        const half = (q.angle / 2) * DEG;
+        for (const m of [...w.monsters]) if (!m.dead && this.inCone(m, p.x, p.y, dir, q.radius, half)) onHit(m);
+        this.fxCone(def, p.x + dir.x * q.radius * 0.45, p.y + dir.y * q.radius * 0.45, ang, q.radius, color, true, 0);
+        w.moveActor(p, dir.x * 0.15, dir.y * 0.15);
+        break;
+      }
+      case 'nova': {
+        const go = (mul: number) => {
+          w.fx.ring(p.x, p.y, q.radius, color, 360, true); w.fx.ring(p.x, p.y, q.radius * 1.2, 0xfff0d0, 300);
+          w.fx.dust(p.x, p.y, heavy ? 10 : 4, 1.4); if (heavy) { w.fx.crack(p.x, p.y); w.fx.shake(0.006, 120); }
+          for (const m of w.monstersInRadius(p.x, p.y, q.radius)) onHit(m, q.damage * mul);
+        };
+        go(1);
+        if (after) w.schedule(after.delay, () => go(after.damage / 100));
+        break;
+      }
+      case 'blast': {
+        const at = this.ctrl.lastWalkableOnLine(p, clampTarget(p, point, q.range ?? 4));
+        const go = () => {
+          w.fx.ring(at.x, at.y, q.radius, color, 380, true); w.fx.ring(at.x, at.y, q.radius * 1.25, 0xfff0c0, 320);
+          w.fx.sparks(at.x, at.y, 24, color, 14, 1.3); w.fx.crack(at.x, at.y);
+          if (heavy) { w.fx.shake(0.007, 140); w.fx.dust(at.x, at.y, 10, 1.6); }
+          for (const m of w.monstersInRadius(at.x, at.y, q.radius)) onHit(m);
+        };
+        if (q.delay) {
+          const off = w.fx.telegraphCircle(at.x, at.y, q.radius, q.delay * 1000, color);
+          w.schedule(q.delay, () => { off(); go(); });
+        } else go();
+        break;
+      }
+      case 'line': {
+        const len = this.clipLine(p, dir, q.length);
+        w.fx.beam(p.x, p.y, p.x + dir.x * len, p.y + dir.y * len, color, 9, 260);
+        w.fx.streak(p.x + dir.x * len * 0.5, p.y + dir.y * len * 0.5, ang, color);
+        for (const m of [...w.monsters]) if (!m.dead && this.inLine(m, p.x, p.y, dir, len, q.width)) onHit(m);
+        w.fx.screenFlash(color, 0.06, 90);
+        break;
+      }
+      case 'projectile': {
+        const count = Math.max(1, Math.round(q.count ?? 1)); const spread = q.spread ?? 0;
+        const explode = (x: number, y: number) => {
+          w.fx.ring(x, y, q.radius, color, 340, true); w.fx.sparks(x, y, 20, color, 12, 1.3); w.fx.shake(0.004, 100);
+          playSfx('skill_explode', { vol: 0.8 });
+          for (const m of w.monstersInRadius(x, y, q.radius)) onHit(m);
+          if (q.field) w.addField({ pts: [{ x, y }], r: q.radius * 0.8, dpsMul: 0.5, until: w.time + q.field, tick: 0.5, color, status: def.family === 'fire' ? 'burn' : def.family === 'poison' ? 'poison' : undefined });
+        };
+        for (let i = 0; i < count; i++) {
+          const a = count === 1 ? 0 : -spread / 2 + (spread * i) / (count - 1);
+          const d = this.rotate(dir, a);
+          let boomed = false;
+          w.firePlayerProjectile({
+            from: p, dir: d, speed: (q.speed ?? 16) * 1.25, range: q.range ?? 9, width: 0.35, pierce: q.radius ? 0 : Math.round(q.pierce ?? 0), texture: 'bullet', tint: color,
+            onHit: (m) => { if (q.radius) { boomed = true; explode(m.x, m.y); } else onHit(m, q.damage, { ranged: true }); },
+            onEnd: (pr) => { if (q.radius && !boomed) explode(pr.x, pr.y); },
+          });
+        }
+        { const sp = tileToScreen(dir.x, dir.y); w.fx.muzzleFlash(p.x, p.y, Math.atan2(sp.y, sp.x)); }
+        break;
+      }
+      case 'field': {
+        const c = { x: p.x, y: p.y };
+        const status = def.family === 'fire' ? 'burn' : def.family === 'poison' ? 'poison' : undefined;
+        w.addField({ pts: [c], r: q.radius, dpsMul: (q.damage / 100) * 2, until: w.time + q.duration, tick: 0.5, color, status });
+        w.fx.ring(c.x, c.y, q.radius, color, 400, true);
+        const pull = this.mod(id, 'pull'); const weak = this.mod(id, 'weaken');
+        for (let s = 0; s < q.duration; s += 0.5) w.schedule(s, () => {
+          w.fx.dust(c.x + rng.range(-1, 1), c.y + rng.range(-1, 1), 3, 1);
+          for (const m of w.monstersInRadius(c.x, c.y, q.radius)) {
+            if (m.breakable) continue;
+            if (q.slow) m.slowUntil = Math.max(m.slowUntil, w.time + 0.7);
+            if (weak) { m.weakenUntil = Math.max(m.weakenUntil, w.time + weak.duration); m.weakenPct = weak.weaken; }
+            if (pull && !m.isBoss) { const dx = c.x - m.x, dy = c.y - m.y; const d = Math.hypot(dx, dy) || 1; m.knockVx = (dx / d) * pull.pull * 6; m.knockVy = (dy / d) * pull.pull * 6; m.knockT = 0.12; }
+          }
+        });
+        break;
+      }
+      case 'buff': {
+        const eff: Effect[] = [];
+        for (const k of ['attackSpeedPct', 'bleedChance', 'damageReductionPct', 'manaGenPct'] as const) if (q[k]) eff.push({ stat: k, value: q[k] });
+        const ts = this.mod(id, 'tonicSpeed'); if (ts) eff.push({ stat: 'moveSpeedPct', value: ts.moveSpeedPct });
+        const fc = this.mod(id, 'frenzyCrit'); if (fc) eff.push({ stat: 'critChance', value: fc.crit });
+        p.buffs = p.buffs.filter((b) => b.id !== id);
+        p.buffs.push({ id, until: w.time + q.duration, effects: eff });
+        w.markStatsDirty();
+        if (q.restore) p.mana = Math.min(p.stats.maxMana, p.mana + q.restore);
+        const wh = this.mod(id, 'willHeal'); if (wh) w.healPlayer(p.maxHp * wh.healPct / 100);
+        const tc = this.mod(id, 'tonicCdr'); if (tc) for (const k of Object.keys(p.skillCd)) if (k !== id) p.skillCd[k] -= tc.seconds;
+        w.fx.ring(p.x, p.y, 1.4, color, 420, true); w.fx.ring(p.x, p.y, 2, color, 500);
+        break;
+      }
+      case 'turret': {
+        const at = this.ctrl.lastWalkableOnLine(p, clampTarget(p, point, q.place ?? 4));
+        const sp = tileToScreen(at.x, at.y);
+        const glow = this.scene.add.image(sp.x, sp.y - 6, 'glow').setTint(color).setBlendMode(Phaser.BlendModes.ADD).setScale(1.4, 0.8).setDepth(-3300);
+        const tex = this.scene.textures.exists('off_lantern') ? 'off_lantern' : 'spark';
+        const post = this.scene.add.image(sp.x, sp.y, tex).setOrigin(0.5, 1).setScale(2).setDepth(depthOfTile(at.x, at.y));
+        const end = w.time + q.duration;
+        const tick = () => {
+          if (w.time >= end || p.dead) { glow.destroy(); post.destroy(); return; }
+          glow.setAlpha(0.6 + Math.random() * 0.3);
+          const t = w.monsters.filter((m) => !m.dead && !m.breakable && Math.hypot(m.x - at.x, m.y - at.y) <= q.range).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];
+          if (t) { w.fx.beam(at.x, at.y, t.x, t.y, color, 4, 160, 40); onHit(t, q.damage, { knockback: 0.15, hitstop: 0, fromProc: true }); }
+          w.schedule(q.interval, tick);
+        };
+        w.schedule(0.3, tick);
+        break;
+      }
+      case 'summon': {
+        const n = Math.max(1, Math.round(q.count)); const end = w.time + q.duration;
+        const burst = this.mod(id, 'familiarBurst');
+        for (let i = 0; i < n; i++) {
+          const img = this.scene.add.image(0, 0, this.scene.textures.exists('scarab_swarm') ? 'scarab_swarm' : 'spark').setScale(0.45).setTint(color).setDepth(100);
+          const st = { x: p.x, y: p.y, a: (i / n) * Math.PI * 2, busy: 0 };
+          const place = () => { const s = tileToScreen(st.x, st.y); img.setPosition(s.x, s.y - 10).setDepth(depthOfTile(st.x, st.y) + 0.5); };
+          const tick = () => {
+            if (w.time >= end || p.dead) {
+              if (burst) { w.fx.ring(st.x, st.y, burst.radius, color, 300, true); for (const m of w.monstersInRadius(st.x, st.y, burst.radius)) onHit(m, burst.damage); }
+              img.destroy(); return;
+            }
+            st.a += 0.35;
+            const t = w.monsters.filter((m) => !m.dead && !m.breakable && Math.hypot(m.x - p.x, m.y - p.y) < 4).sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0];
+            if (t && w.time >= st.busy) { st.x = t.x + Math.cos(st.a) * 0.3; st.y = t.y + Math.sin(st.a) * 0.3; onHit(t, q.damage, { knockback: 0.05, hitstop: 0, fromProc: true }); st.busy = w.time + q.interval; }
+            else if (!t) { st.x = p.x + Math.cos(st.a) * 0.9; st.y = p.y + Math.sin(st.a) * 0.9; }
+            place();
+            w.schedule(0.1, tick);
+          };
+          place(); w.schedule(0.1 + i * 0.05, tick);
+        }
+        break;
+      }
+    }
+  }
+
   // ================= 액티브 스킬 =================
   /** 즉발·지점형 액티브 */
   castActive(id: string, target: Monster | null, point: Vec) {
@@ -380,6 +546,8 @@ export class SkillRunner {
       case 'throw_axe': return this.throwAxe(id, q, dir);
       case 'execute': case 'mark': if (target) this.castSingle(id, target); return;
     }
+    const def = getSkill(id);
+    if (def.impl) this.castGeneric(id, def, q, point, dir, ang);
     void w;
   }
   /** 단일 대상 액티브 (처형·표식) — 접근 후 스윙 타격 시점 */

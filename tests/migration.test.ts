@@ -19,7 +19,7 @@ describe('v0.8.0 id 매핑 표', () => {
     check(RESONANCE_IDS, RESONANCES.length, (id) => { if (!RESONANCES.some((r) => r.id === id)) throw new Error(id); });
     check(BASE_IDS, 27 - 1, getBase);           // v0.8.0 시점 베이스(광부 랜턴 제외). v0.12.0에 늘어난 베이스는 옛 id 없음
     check(UNIQUE_IDS, 4, getUnique);   // v0.8.0 시점 유니크 4종
-    check(MONSTER_IDS, MONSTERS.length, getMonster);
+    check(MONSTER_IDS, MONSTERS.filter((m) => !['shield_mummy', 'blast_scarab'].includes(m.id)).length, getMonster);   // v0.16.0 새 몬스터는 옛 id 없음
     check(WEAPON_TYPE_IDS, Object.keys(WEAPON_TYPES).length, (id) => { if (!(id in WEAPON_TYPES)) throw new Error(id); });
   });
 

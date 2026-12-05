@@ -1,5 +1,5 @@
 // 스킬 수치 계산 (순수 함수). 랭크 대신 강화 카드: num 카드는 수치에 중첩, variant 카드는 동작(mod)을 바꾼다.
-import { CARDS, getCard, getSkill } from './data';
+import { CARDS, getCard, getSkill, SKILL_CONFIG } from './data';
 import type { SkillCardDef } from './types';
 
 /** 보유 카드 (card id → 중첩 수). 장비의 스킬 옵션은 extra로 더해진다 */
@@ -64,4 +64,28 @@ const fmt = (v: number | undefined) => (v === undefined ? '?' : Number.isInteger
 export function describeCard(cardId: string, stacks = 1) {
   const c = getCard(cardId);
   return `${getSkill(c.skill).name}: ${c.text}${stacks > 1 ? ` ×${stacks}` : ''}`;
+}
+
+// ================= v0.16.0 계열 =================
+export const FAMILY_NAMES: Record<string, string> = { fire: '화염', cold: '냉기', poison: '독', bleed: '출혈', earth: '대지', light: '빛', curse: '저주', physical: '물리' };
+export const FAMILY_COLORS: Record<string, string> = { fire: '#ff8a40', cold: '#8fd8ff', poison: '#a8e060', bleed: '#ff5060', earth: '#d8a868', light: '#fff0a0', curse: '#c080ff', physical: '#d8d0c0' };
+export const FAMILY_STAT: Record<string, string> = { fire: 'fireSkillPct', cold: 'coldSkillPct', poison: 'poisonSkillPct', bleed: 'bleedSkillPct', earth: 'earthSkillPct', light: 'lightSkillPct', curse: 'curseSkillPct' };
+/**
+ * 계열 숙련: 같은 계열 스킬에 붙인 강화 카드 1장마다 그 계열 피해 +perCard% (최대 max%).
+ * "같은 계열 카드가 모이면 그 계열이 강해진다" — 장비·패시브의 계열 피해 %는 stats에서 따로 더한다.
+ */
+export function familyMastery(family: string | undefined, cards: CardStacks, cfg = (SKILL_CONFIG as { familyMastery?: { perCard: number; max: number } }).familyMastery): number {
+  if (!family || family === 'physical' || !cfg) return 0;
+  let n = 0;
+  for (const [id, k] of Object.entries(cards)) {
+    if (!k) continue;
+    let c: SkillCardDef; try { c = getCard(id); } catch { continue; }
+    if (getSkill(c.skill).family === family) n += k;
+  }
+  return Math.min(cfg.max, n * cfg.perCard);
+}
+/** 계열 피해 보너스 합 (%): 숙련 + 스탯(장비·패시브) */
+export function familyBonus(family: string | undefined, cards: CardStacks, stats: Record<string, number>): number {
+  if (!family || family === 'physical') return 0;
+  return familyMastery(family, cards) + (stats[FAMILY_STAT[family]] ?? 0);
 }

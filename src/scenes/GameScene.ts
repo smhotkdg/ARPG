@@ -12,6 +12,7 @@ import { Hud } from '../ui/Hud';
 import { InventoryPanel } from '../ui/InventoryPanel';
 import { CodexPanel } from '../ui/CodexPanel';
 import { banner, toast } from '../ui/Notify';
+import SKILLS_JSON from '../data/skills.json';
 import { COMBAT_CFG, getReaction } from '../core/combat';
 import { tooltip } from '../ui/Tooltip';
 import { showExtractChoice, showLevelUp } from '../ui/Overlays';
@@ -856,7 +857,8 @@ export class GameScene extends Phaser.Scene {
       this.world.fx.ring(p.x, p.y, 1.6, 0xffe14a, 500, true);
       this.world.markStatsDirty();
       this.world.refreshStats();
-      p.hp = p.maxHp; p.mana = p.stats.maxMana;   // 레벨업 시 완전 회복
+      // v0.16.0 레벨업 회복: 완전 회복 → 체력 50% (skills.json levelUpHealPct). 기력은 자원 루프라 그대로
+      p.hp = Math.min(p.maxHp, p.hp + p.maxHp * ((SKILLS_JSON as { levelUpHealPct?: number }).levelUpHealPct ?? 100) / 100);
       playSfx('levelUp');
     }
   }
@@ -894,6 +896,7 @@ export class GameScene extends Phaser.Scene {
     if (this.inv.isOpen) { this.nearbyT -= delta / 1000; if (this.nearbyT <= 0) { this.nearbyT = 0.2; this.inv.refreshNearby(); } }
     // 자동화(?simspeed=N): 봇 측정용 — 한 프레임에 로직을 N번 돌린다 (렌더는 한 번)
     for (let k = 0; k < SIM_SPEED && !this.modal; k++) {
+      (window as unknown as { __botStep?: (s: GameScene) => void }).__botStep?.(this);   // 자동화 봇: 로직 단계마다 판단
       this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt));
       if (!this.world.frozen) { this.traps?.update(Math.min(delta / 1000, 0.05)); this.breakables?.update(Math.min(delta / 1000, 0.05)); }
       if (k + 1 < SIM_SPEED) this.maybeShowLevelUp();

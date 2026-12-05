@@ -6,6 +6,8 @@ import { playSfx } from '../audio/sfx';
 import type { Monster } from './actors';
 import type { World } from './World';
 import { updateBoss } from './BossAI';
+import MONSTERS_JSON from '../data/monsters.json';
+const MONSTER_AI = (MONSTERS_JSON as unknown as { ai: { surround: { startDist: number; arcPerMonster: number }; rangedBehind: number } }).ai;
 
 export function updateMonster(w: World, m: Monster, dt: number) {
   if (m.breakable) return;   // 파괴 오브젝트: 행동 없음
@@ -23,8 +25,11 @@ export function updateMonster(w: World, m: Monster, dt: number) {
 
   // 도발: 원거리도 활을 내리고 달려든다 (근접 후려치기)
   if (w.time < m.tauntUntil && m.def.behavior === 'ranged') { taunted(w, m, dt, d, slowMul); return; }
+  // v0.16.0 방패 미라: 방패 방향은 플레이어 쪽으로 천천히 돈다 (옆·뒤를 노릴 틈)
+  if (m.def.frontBlock) turnShield(w, m, dt);
   switch (m.def.behavior) {
-    case 'melee': case 'swarm': melee(w, m, dt, d, slowMul); break;
+    case 'melee': case 'swarm': if (m.def.dash && jackalDash(w, m, dt, d, slowMul)) break; melee(w, m, dt, d, slowMul); break;
+    case 'bomber': bomber(w, m, dt, d, slowMul); break;
     case 'ranged': ranged(w, m, dt, d, slowMul); break;
     case 'flee': flee(w, m, dt, d); break;
     case 'boss': updateBoss(w, m, dt, d, slowMul); break;
@@ -75,8 +80,98 @@ function melee(w: World, m: Monster, dt: number, d: number, slowMul: number) {
       const t = w.time * 4 + m.id;
       const ox = Math.cos(t) * 0.8, oy = Math.sin(t * 1.3) * 0.8;
       w.steerTowards(m, { x: p.x + ox, y: p.y + oy }, m.speed * slowMul, dt);
-    } else w.steerTowards(m, p, m.speed * slowMul, dt);
+    } else w.steerTowards(m, surroundPoint(w, m, reach), m.speed * slowMul, dt);
   }
+}
+
+/**
+ * v0.16.0 둘러싸기: 가까운 근접 몬스터들이 플레이어 둘레의 서로 다른 각도로 다가간다 (한쪽으로 몰리지 않게).
+ * 각 몬스터는 자기 id로 정한 자리(플레이어 기준 각도)를 갖고, 멀리 있을 땐 그냥 다가오다 3타일 안에서 자리로 벌어진다.
+ */
+function surroundPoint(w: World, m: Monster, reach: number) {
+  const p = w.player; const AI = MONSTER_AI;
+  const d = dist(m, p);
+  if (d > AI.surround.startDist) return p;
+  const near = w.monsters.filter((o) => !o.dead && !o.breakable && (o.def.behavior === 'melee' || o.def.behavior === 'bomber') && dist(o, p) < AI.surround.startDist + 1.5);
+  const n = Math.max(1, near.length);
+  const idx = Math.max(0, near.sort((a, b) => a.id - b.id).indexOf(m));
+  // 플레이어 → 무리 중심 방향을 기준으로 고르게 펼친다
+  const cx = near.reduce((s, o) => s + o.x, 0) / n - p.x, cy = near.reduce((s, o) => s + o.y, 0) / n - p.y;
+  const base = Math.atan2(cy, cx);
+  const spread = Math.min(Math.PI * 2, AI.surround.arcPerMonster * n);
+  const a = base - spread / 2 + spread * ((idx + 0.5) / n);
+  const r = Math.max(0.5, reach * 0.85);
+  const goal = { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r };
+  return w.map.walkableR(goal.x, goal.y, m.radius) ? goal : p;
+}
+
+/** v0.16.0 모래 재칼: 짧은 돌진 (예비동작 → 빠르게 직선 돌진, 닿으면 피해) */
+function jackalDash(w: World, m: Monster, dt: number, d: number, slowMul: number): boolean {
+  const p = w.player; const c = m.def.dash!; const pd = m.patternData;
+  if (pd.dashState === 1) {   // 예비동작
+    pd.dashT -= dt * slowMul;
+    if (pd.dashT <= 0) { pd.dashState = 2; pd.dashT = c.distance / c.speed; pd.dashHit = 0; playSfx('skill_dash', { vol: 0.5, pitch: 1.3 }); }
+    return true;
+  }
+  if (pd.dashState === 2) {   // 돌진
+    const step = c.speed * dt * slowMul;
+    const moved = w.moveActor(m, pd.dashX * step, pd.dashY * step);
+    pd.dashT -= dt;
+    if (!pd.dashHit && dist(m, p) < m.radius + p.radius + 0.25) { pd.dashHit = 1; w.damagePlayer(rng.range(m.damage[0], m.damage[1]) * c.damageMul, 'phys', m); }
+    if (Math.random() < 0.4) w.fx.dust(m.x, m.y, 1, 0.5);
+    if (pd.dashT <= 0 || !moved) { pd.dashState = 0; pd.dashCd = w.time + c.cooldown; m.attackCd = Math.max(m.attackCd, 0.5); }
+    return true;
+  }
+  if (d > c.minRange && d < c.maxRange && w.time >= (pd.dashCd ?? 0) && m.windup <= 0 && lineWalkable(w.map, m, p, 0.2)) {
+    pd.dashState = 1; pd.dashT = c.telegraph;
+    const dx = p.x - m.x, dy = p.y - m.y; const l = Math.hypot(dx, dy) || 1;
+    pd.dashX = dx / l; pd.dashY = dy / l;
+    faceTo(m, p.x, p.y);
+    m.view.windup(c.telegraph * 1000);
+    const off = w.fx.telegraphLine(m.x, m.y, m.x + pd.dashX * c.distance, m.y + pd.dashY * c.distance, 0.5, 0xffa040);
+    w.schedule(c.telegraph, off);
+    return true;
+  }
+  return false;
+}
+
+/** v0.16.0 방패 미라: 방패가 향한 방향(타일 각도)을 플레이어 쪽으로 turnRate°/초로 돌린다. 공격 중에는 방패가 내려간다 */
+function turnShield(w: World, m: Monster, dt: number) {
+  const p = w.player; const pd = m.patternData;
+  const want = Math.atan2(p.y - m.y, p.x - m.x);
+  if (pd.face === undefined) pd.face = want;
+  let diff = want - pd.face; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+  const rate = (m.def.turnRate ?? 90) * Math.PI / 180 * dt * (w.time < m.slowUntil ? 0.5 : 1);
+  pd.face += Math.max(-rate, Math.min(rate, diff));
+}
+
+/** v0.16.0 자폭 스카라베: 다가와 불붙은 채 잠깐 떨다가 터진다. 터지기 전에 깨면 안전 */
+function bomber(w: World, m: Monster, dt: number, d: number, slowMul: number) {
+  const p = w.player; const b = m.def.bomb!; const pd = m.patternData;
+  if (pd.fuse > 0) {
+    pd.fuse -= dt;
+    m.view.setAlpha(Math.sin(w.time * 40) > 0 ? 1 : 0.55);
+    if (pd.fuse <= 0) {
+      const x = m.x, y = m.y;
+      w.fx.ring(x, y, b.radius, 0xff7020, 320, true); w.fx.ring(x, y, b.radius * 1.2, 0xffd080, 280);
+      w.fx.sparks(x, y, 20, 0xffa040, 16, 1.4); w.fx.shake(0.005, 120);
+      playSfx('skill_explode', { vol: 0.9 });
+      if (dist({ x, y }, p) < b.radius + p.radius) w.damagePlayer(rng.range(m.damage[0], m.damage[1]) * b.damageMul, 'fire', null);
+      for (const o of w.monstersInRadius(x, y, b.radius)) if (o !== m && !o.breakable) w.damageMonster(o, rng.range(m.damage[0], m.damage[1]) * b.damageMul * 0.5, { color: '#ff9a40', from: { x, y }, knockback: 0.4 });
+      // 스스로 터진 것은 처치가 아니다 (경험치·드랍 없음)
+      m.patternData.exploded = 1; m.dead = true; m.hp = 0; m.view.destroy();
+    }
+    return;
+  }
+  if (d <= b.trigger) {
+    pd.fuse = b.fuse;
+    const off = w.fx.telegraphCircle(m.x, m.y, b.radius, b.fuse * 1000, 0xff6020);
+    w.schedule(b.fuse, off);
+    playSfx('trap_warn', { pitch: 1.6 });
+    return;
+  }
+  const t = w.time * 5 + m.id;
+  w.steerTowards(m, { x: p.x + Math.cos(t) * 0.4, y: p.y + Math.sin(t) * 0.4 }, m.speed * slowMul, dt);
 }
 
 /**
@@ -129,6 +224,17 @@ function ranged(w: World, m: Monster, dt: number, d: number, slowMul: number) {
     }
   }
   endRetreat();
+  // v0.16.0 근접 몬스터가 있으면 그 뒤(플레이어 반대편)에 선다
+  const shield = w.monsters.find((o) => !o.dead && !o.breakable && o.def.behavior === 'melee' && dist(o, p) < 3.5 && dist(o, m) < 5);
+  if (shield && d < def.attackRange + 1 && w.time >= m.retreatCdUntil) {
+    const sx = shield.x - p.x, sy = shield.y - p.y; const sl = Math.hypot(sx, sy) || 1;
+    const goal = { x: shield.x + (sx / sl) * MONSTER_AI.rangedBehind, y: shield.y + (sy / sl) * MONSTER_AI.rangedBehind };
+    if (dist(m, goal) > 0.8 && w.map.walkableR(goal.x, goal.y, m.radius)) {
+      w.steerTowards(m, goal, m.speed * 0.8 * slowMul, dt);
+      if (m.attackCd <= 0 && los && d <= def.attackRange) startWindup(m, 'shot', 0.45);
+      return;
+    }
+  }
   if (d <= def.attackRange && los) {
     if (m.attackCd <= 0) startWindup(m, 'shot', 0.45);
     faceTo(m, p.x, p.y);

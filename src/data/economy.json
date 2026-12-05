@@ -1,5 +1,5 @@
 {
-  "_comment": "창고·주머니 크기, 기본 보급, 아이템 가치(골드 환산). 가치 = 등급 기본값 + 각인 홈×perSocket + 박힌 석판 가치 + 고대 주문 보너스. 석판 가치 = runeBase × runeGrowth^(순번−1).",
+  "_comment": "창고·주머니 크기, 기본 보급, 아이템 가치(골드 환산). 가치 = 등급 기본값 + 각인 홈×perSocket + 박힌 석판 가치 + 고대 주문 보너스. 석판 가치 = runeBase × runeGrowth^(순번−1). v0.16.0: basicKitQuality = 기본 보급 장비 품질. 'crude'(×0.85)로 낮춰 봤지만 봇 측정에서 기본 보급 1층이 너무 어려워 'normal'로 되돌림.",
   "stash": {
     "cols": 10,
     "rows": 8
@@ -58,5 +58,6 @@
       "icon": "relic",
       "value": 50
     }
-  }
+  },
+  "basicKitQuality": "normal"
 }

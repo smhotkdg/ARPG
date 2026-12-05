@@ -127,6 +127,25 @@ export class ActorView {
     this.stgFill!.fillColor = active ? 0xfff6a0 : 0xffd030;
     this.stgFill!.setAlpha(active ? 0.6 + 0.4 * Math.sin(this.scene.time.now / 60) : 1);
   }
+  /** v0.16.0 방패 미라: 방패가 향한 방향(타일 각도)에 방패 그림 + 바닥에 막는 범위 */
+  private shieldImg?: Phaser.GameObjects.Image; private guardImg?: Phaser.GameObjects.Image;
+  setShieldDir(tileAngle: number, down: boolean) {
+    if (!this.shieldImg) {
+      this.guardImg = this.scene.add.image(0, 0, 'guard_arc').setAlpha(0.35);
+      this.shieldImg = this.scene.add.image(0, 0, 'mummy_shield');
+      this.root.addAt(this.guardImg, 1);
+      this.root.add(this.shieldImg);
+    }
+    const dx = Math.cos(tileAngle), dy = Math.sin(tileAngle);
+    const sx = (dx - dy) * 16, sy = (dx + dy) * 8;   // 타일 → 화면 (2:1)
+    const l = Math.hypot(sx, sy) || 1;
+    this.shieldImg.setPosition((sx / l) * 13, (sy / l) * 7 - this.height * 0.45 + this.body.y).setFlipX(sx < 0).setAlpha(down ? 0.45 : 1);
+    this.guardImg!.setRotation(Math.atan2(sy, sx)).setPosition(0, 0).setAlpha(down ? 0.08 : 0.3);
+    // 화면 위쪽을 향하면 몸 뒤로
+    const bi = this.root.getIndex(this.body), si = this.root.getIndex(this.shieldImg);
+    if (sy < 0 && si > bi) this.root.moveBelow(this.shieldImg as never, this.body as never);
+    else if (sy >= 0 && si < bi) this.root.moveAbove(this.shieldImg as never, this.body as never);
+  }
   /** v0.15.0 넘어짐: 옆으로 쓰러졌다가 ms 뒤 일어남 */
   fallDown(ms: number) {
     const sx = this.body.scaleX < 0 ? -1 : 1;

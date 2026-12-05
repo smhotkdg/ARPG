@@ -27,6 +27,7 @@ import { updateMonster } from './MonsterAI';
 import { getResonance } from '../core/resonance';
 import { convertFor, type EquipSpecials } from '../core/itemSkills';
 import { weaponTypeOf } from '../core/weapons';
+import { familyBonus, getMod } from '../core/skills';
 
 export interface HitOptions {
   knockback?: number;
@@ -83,7 +84,7 @@ export class World extends Phaser.Events.EventEmitter {
   readonly massacre = new MassacreChain();
   private massacreXp = 0;
   /** 검증용 카운터 */
-  readonly combatStats = { staggers: 0, knockdowns: 0, overkills: 0, reactions: {} as Record<string, number>, manaGained: 0, mainHits: 0 };
+  readonly combatStats = { staggers: 0, knockdowns: 0, overkills: 0, reactions: {} as Record<string, number>, manaGained: 0, mainHits: 0, blocked: 0 };
   private scheduled: Scheduled[] = [];
   private walls = new Map<number, Phaser.GameObjects.Image>();
   private fadedWalls: Phaser.GameObjects.Image[] = [];
@@ -141,7 +142,12 @@ export class World extends Phaser.Events.EventEmitter {
     this.rig = new PlayerRig(this.scene, view);
     this.syncRigEquipment();
     this.on('playerDamaged', () => { if (!p.swing) this.rig?.play('hit'); });
-    this.on('skillCast', (id: string) => { if (id !== '__dash') this.rig?.play('cast'); });
+    this.on('skillCast', (id: string) => {
+      if (id === '__dash') return;
+      // v0.16.0 스킬마다 몸체 동작 (slash/heavy/thrust/shoot/cast 재사용)
+      const anim = (getSkill(id).anim ?? 'cast') as Parameters<PlayerRig['play']>[0];
+      this.rig?.play(anim, anim === 'cast' ? undefined : 0.32);
+    });
     p.x = at.x; p.y = at.y; p.radius = 0.28;
     this.player = p;
     this.refreshStats();
@@ -178,7 +184,7 @@ export class World extends Phaser.Events.EventEmitter {
       if (e.damageTakenMul) m.damageTakenMul = e.damageTakenMul;
       if (e.fireDamage) m.fireDamage = e.fireDamage;
     }
-    m.xp = Math.round(m.xp * (1 + 0.15 * mi) * tierMul);
+    m.xp = Math.round(m.xp * (1 + 0.15 * mi) * tierMul * (getDepth(run.depth).xpMul ?? 1));
     if (elite || isBoss) m.stagger = newStagger(m.maxHp, isBoss ? 'boss' : 'elite');
     view.setPosition(m.x, m.y, 0);
     this.monsters.push(m);
@@ -294,6 +300,7 @@ export class World extends Phaser.Events.EventEmitter {
       m.view.setPosition(m.x, m.y, now);
       m.view.setHp(m.hp / m.maxHp);
       m.view.setStatusTint(this.time < m.frozenUntil ? 0x8fd8ff : isStaggered(m.stagger, this.time) ? 0xffe070 : this.time < m.poisonUntil ? 0xc0f080 : this.time < m.slowUntil ? 0xa8c8ff : null);
+      if (m.def.frontBlock && m.patternData.face !== undefined) m.view.setShieldDir(m.patternData.face, m.windup > 0 || this.time < m.stunUntil);
       if (m.stagger && !m.isBoss) m.view.setStagger(isStaggered(m.stagger, this.time) ? 1 : m.stagger.value / m.stagger.max, isStaggered(m.stagger, this.time));
     }
     this.fadeWalls();
@@ -483,6 +490,9 @@ export class World extends Phaser.Events.EventEmitter {
     // v0.12.0 구르기 후 강타: 다음 주력 공격 1회
     if (opts.main && this.player.empowerUntil > this.time) { bonus += this.player.empowerPct; this.player.empowerUntil = 0; this.fx.callout(m.x, m.y, m.view.height, '기습!', '#ffd860'); }
     if (opts.main) bonus += s.mainSkillDamagePct;
+    // v0.16.0 계열 보너스 (계열 숙련 카드 + 장비·패시브 계열 피해 %)
+    const famSkill = opts.skillId ? getSkill(opts.skillId) : null;
+    if (famSkill?.family) bonus += familyBonus(famSkill.family, run.cards, s as unknown as Record<string, number>);
     // 패시브: 광전사(잃은 체력 비례), 명사수(거리 비례), 분노 '피의 분노'
     const pl = this.player;
     if (passiveOn('berserker')) {
@@ -516,6 +526,12 @@ export class World extends Phaser.Events.EventEmitter {
     const hpBefore = m.hp;
     // v0.12.0 피해 변환: 변환된 몫은 그 속성 피해로 (색·표식·화염 폭발·둔화와 연동)
     const conv = this.specials ? convertFor(this.specials, opts.skillId ?? null, opts.ranged ? 'ranged' : 'melee') : { fire: 0, cold: 0 };
+    // v0.16.0 변환 연금술: 변환 비율 +%p, 변환된 피해 +%
+    if (passiveOn('alchemist') && conv.fire + conv.cold > 0) {
+      const ap = passiveParams('alchemist');
+      if (conv.fire > 0) conv.fire = Math.min(100, conv.fire + ap.convertBonus); if (conv.cold > 0) conv.cold = Math.min(100, conv.cold + ap.convertBonus);
+      dmg *= 1 + (ap.convertDamage / 100) * Math.min(1, (conv.fire + conv.cold) / 100);
+    }
     const convColor = conv.fire >= conv.cold && conv.fire > 0 ? '#ff9a50' : conv.cold > 0 ? '#9fd8ff' : undefined;
     const hadFrozen = this.time < m.frozenUntil;
     const bleedLeft = this.bleedRemaining(m);
@@ -645,7 +661,21 @@ export class World extends Phaser.Events.EventEmitter {
       if (m.hp <= 0) { this.killMonster(m); return true; }
       return false;
     }
-    const vuln = m.vulnUntil > this.time ? 1 + m.vulnPct / 100 : 1;
+    let vuln = m.vulnUntil > this.time ? 1 + m.vulnPct / 100 : 1;
+    // v0.16.0 방패 미라: 방패가 향한 쪽(정면 ±frontArc/2)에서 온 피해는 frontBlock만큼 막는다 (공격 중·무력화·넘어짐이면 못 막음)
+    if (m.def.frontBlock && o.from && o.kind !== 'dot' && m.patternData.face !== undefined && m.windup <= 0 && this.time >= m.stunUntil) {
+      const a = Math.atan2(o.from.y - m.y, o.from.x - m.x);
+      let diff = a - m.patternData.face; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+      if (Math.abs(diff) <= (m.def.frontArc ?? 120) * Math.PI / 360) {
+        vuln *= 1 - m.def.frontBlock;
+        if (this.time - (m.patternData.blockFx ?? -9) > 0.35) {
+          m.patternData.blockFx = this.time;
+          this.fx.sparks(m.x, m.y, m.view.height * 0.55, 0x9fc8ff, 8, 1); this.fx.floatingText(m.x, m.y, m.view.height + 4, '막음', '#9fc8ff', 12);
+          playSfx('socket', { pitch: 1.4 });
+          this.combatStats.blocked = (this.combatStats.blocked ?? 0) + 1;
+        }
+      } else if (this.time - (m.patternData.backFx ?? -9) > 0.5) { m.patternData.backFx = this.time; this.fx.floatingText(m.x, m.y, m.view.height + 4, '빈틈!', '#ffe080', 12); }
+    }
     const stg = isStaggered(m.stagger, this.time) ? 1 + COMBAT_CFG.stagger.damageTakenPct / 100 : 1;
     const dmg = Math.max(1, Math.round(amount * m.damageTakenMul * vuln * stg));
     const hpBefore = m.hp;
@@ -722,6 +752,8 @@ export class World extends Phaser.Events.EventEmitter {
     const p = this.player;
     const ps = p.stats;
     if (ps.lifeOnKill > 0) this.healPlayer(ps.lifeOnKill);
+    // v0.16.0 피의 광란 '피의 갈증': 광란 중 처치 시 회복
+    if (p.buffs.some((b) => b.id === 'blood_frenzy')) { const fh = getMod('blood_frenzy', run.cards, 'frenzyHeal'); if (fh) this.healPlayer(p.maxHp * fh.healPct / 100); }
     if (ps.manaOnKill > 0) p.mana = Math.min(ps.maxMana, p.mana + ps.manaOnKill);
     if (ps.hailstormOnKill > 0 && rng.chance(ps.hailstormOnKill / 100)) { const x = m.x, y = m.y; this.schedule(0.05, () => this.frostBurst(x, y, true)); }
     else if (ps.frostShardOnKill > 0 && rng.chance(ps.frostShardOnKill / 100)) { const x = m.x, y = m.y; this.schedule(0.05, () => this.frostBurst(x, y, false)); }
@@ -767,7 +799,9 @@ export class World extends Phaser.Events.EventEmitter {
   private gainMainMana(ranged: boolean) {
     const p = this.player;
     if (p.gainSeq !== p.swingSeq) { p.gainSeq = p.swingSeq; p.swingGain = 0; p.swingHits = 0; }
-    const g = manaFromHit(p.swingHits, p.swingGain, { ranged, genPct: p.stats.manaGenPct });
+    // v0.16.0 구르며 장전: 구른 뒤 첫 주력 휘두름은 기력 생성 배수
+    const reload = this.time < p.reloadUntil ? passiveParams('roll_reload').manaGenMul : 1;
+    const g = manaFromHit(p.swingHits, p.swingGain, { ranged, genPct: p.stats.manaGenPct }) * reload;
     p.swingHits++; this.combatStats.mainHits++;
     if (g <= 0) return;
     p.swingGain += g;
@@ -916,6 +950,8 @@ export class World extends Phaser.Events.EventEmitter {
     playSfx('playerHurt');
     this.fx.damageNumber(p.x, p.y, p.view.height, dmg, { player: true });
     if (dmg >= p.maxHp * FX.playerHurtShakePct / 100) this.fx.shake(0.006, 90);   // 큰 피격만
+    // v0.16.0 강철 의지 '가시 갑옷'
+    if (source && !source.dead && p.buffs.some((b) => b.id === 'iron_will')) { const th = getMod('iron_will', run.cards, 'willThorns'); if (th) this.damageMonster(source, amount * th.reflect / 100, { color: '#c0c8d0' }); }
     // 반사
     if (source && !source.dead && s.reflectPct > 0) {
       const refl = amount * (s.reflectPct / 100);

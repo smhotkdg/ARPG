@@ -142,6 +142,11 @@ export class PlayerController {
         w.fx.dust(p.x, p.y, 3, 0.6);
         if (teleport) w.fx.ring(p.x, p.y, 0.8, 0xc8a0ff, 260, true);
         if (s.dashEmpowerPct > 0) { p.empowerUntil = w.time + 1; p.empowerPct = s.dashEmpowerPct; }
+        if (passiveOn('roll_reload')) {   // v0.16.0 구르며 장전
+          const rp = passiveParams('roll_reload');
+          p.mana = Math.min(s.maxMana, p.mana + rp.mana); p.reloadUntil = w.time + rp.window;
+          w.fx.floatingText(p.x, p.y, p.view.height + 8, `기력 +${Math.round(rp.mana)}`, '#9fc8ff', 12);
+        }
         if (s.dashShockwave > 0) {
           w.fx.ring(p.x, p.y, 1.7, 0xd8b070, 300, true); w.fx.shake(0.006, 100);
           for (const m of w.monstersInRadius(p.x, p.y, 1.7)) w.playerHit(m, s.dashShockwave / 100, { skill: true, fromProc: true, knockback: 0.8, color: '#d8b070' });
@@ -305,7 +310,7 @@ export class PlayerController {
       if (mv) {
         p.path = []; this.onArrive = null;
         if (p.pending?.kind === 'skill') p.pending = null;
-        const step = p.stats.moveSpeed * dt;
+        const step = p.stats.moveSpeed * dt * (this.w.time < p.slowUntil ? 0.6 : 1);
         this.w.moveActor(p, mv.x * step, mv.y * step, true);
         p.view.setFacing(tileToScreen(mv.x, mv.y).x);
         return;
@@ -358,7 +363,7 @@ export class PlayerController {
     }
     const goal = p.path[0];
     const d = dist(p, goal);
-    const step = p.stats.moveSpeed * dt;
+    const step = p.stats.moveSpeed * dt * (this.w.time < p.slowUntil ? 0.6 : 1);
     if (d <= step) { p.x = goal.x; p.y = goal.y; p.path.shift(); return; }
     const dx = ((goal.x - p.x) / d) * step, dy = ((goal.y - p.y) / d) * step;
     if (!this.w.moveActor(p, dx, dy, true)) {

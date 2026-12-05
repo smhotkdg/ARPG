@@ -1,7 +1,7 @@
 {
-  "_comment": "유적 층(깊이)별 설정. 표시는 \"지하 N층\". 몬스터 배율 = monsterMulBase + monsterMulPerDepth × (층−1). 마지막 항목이 더 깊은 층에도. rarity=등급 가중치, maxSockets=각인 홈 상한, runeTierWeights=석판 등급 가중치, biome=바닥·벽·장식 플레이스홀더 색.",
+  "_comment": "유적 층(깊이)별 설정. 표시는 \"지하 N층\". 몬스터 배율 = monsterMulBase + monsterMulPerDepth × (층−1). 마지막 항목이 더 깊은 층에도. rarity=등급 가중치, maxSockets=각인 홈 상한, runeTierWeights=석판 등급 가중치, biome=바닥·벽·장식 플레이스홀더 색. v0.16.0: 1층 기본 몬스터를 강하게 한 만큼 증가폭 0.4→0.3. xpMul = 층별 경험치 배율(1층 0.85, 1층 완주 Lv 8 안팎).",
   "monsterMulBase": 1.0,
-  "monsterMulPerDepth": 0.4,
+  "monsterMulPerDepth": 0.3,
   "depths": [
     {
       "depth": 1,
@@ -35,7 +35,8 @@
           "jar",
           "mural"
         ]
-      }
+      },
+      "xpMul": 0.85
     },
     {
       "depth": 2,
@@ -70,7 +71,8 @@
           "fallen_statue",
           "jar"
         ]
-      }
+      },
+      "xpMul": 1
     },
     {
       "depth": 3,
@@ -105,7 +107,8 @@
           "vines",
           "steps"
         ]
-      }
+      },
+      "xpMul": 1
     },
     {
       "depth": 4,
@@ -142,7 +145,8 @@
           "glyph_stone",
           "twisted_pillar"
         ]
-      }
+      },
+      "xpMul": 1
     }
   ]
 }

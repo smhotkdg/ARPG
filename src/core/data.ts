@@ -35,6 +35,7 @@ export const SKILL_CONFIG = {
   maxLevel: skillsJson.maxLevel,
   xpCurve: skillsJson.xpCurve,
   perLevel: skillsJson.perLevel,
+  familyMastery: (skillsJson as unknown as { familyMastery?: { perCard: number; max: number } }).familyMastery,
   levelUp: skillsJson.levelUp as {
     choices: number; weights: Record<'mainCard' | 'ownedCard' | 'newSkill' | 'passive', number>;
     refreshes: number; replaceChance: number; firstSkillGuaranteed: boolean;
@@ -80,7 +81,7 @@ export const getCard = (id: string) => must(cardMap, id, 'skill card');
 export interface DepthDef {
   depth: number; rarity: Record<Rarity, number>; maxSockets: number;
   runeTierWeights: Partial<Record<RuneTier, number>>; healthGlobeMul: number; fragmentMul: number; goldMul: number;
-  uniqueMinDepth?: number; unlockText: string;
+  uniqueMinDepth?: number; unlockText: string; xpMul?: number;
   biome: { name: string; floor: string[]; wall: string; wallTop: string; accent: string; decor: string[] };
 }
 export interface DepthConfig extends DepthDef { depth: number; monsterMul: number }
