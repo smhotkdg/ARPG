@@ -3087,7 +3087,11 @@
       "size": [
         52,
         7
-      ]
+      ],
+      "supportGrip": {
+        "x": 5,
+        "y": 3
+      }
     },
     "felling_blade": {
       "grip": {
@@ -3103,7 +3107,11 @@
       "size": [
         48,
         8
-      ]
+      ],
+      "supportGrip": {
+        "x": 3,
+        "y": 3
+      }
     },
     "machete": {
       "grip": {
@@ -3135,7 +3143,11 @@
       "size": [
         44,
         17
-      ]
+      ],
+      "supportGrip": {
+        "x": 21,
+        "y": 8
+      }
     },
     "revolver": {
       "grip": {
@@ -3169,6 +3181,10 @@
         10
       ],
       "foreGrip": {
+        "x": 28,
+        "y": 4
+      },
+      "supportGrip": {
         "x": 28,
         "y": 4
       }

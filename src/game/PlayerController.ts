@@ -88,7 +88,9 @@ export class PlayerController {
   /** 공격·조준 중이면 플레이어 → 커서(또는 공격 대상) 화면 벡터 */
   private aimFaceVec(): { x: number; y: number } | null {
     const p = this.p; const w = this.w;
-    const aiming = (this.pointerDown && (this.pressKind === 'attack' || this.pressKind === 'inplace')) || this.holding !== null || !!p.swing || w.time - this.lastAttackAt < RIG.aimHoldSec || w.time < p.channelUntil;
+    // v0.19.0 손 분리형: WASD로 움직이는 동안은 커서 쪽을 겨눈 채 달린다 (클릭 이동은 커서 = 목적지라 이동 방향과 같음)
+    const strafe = w.rig?.kind === 'hand' && !!this.keyMoveDir();
+    const aiming = strafe || (this.pointerDown && (this.pressKind === 'attack' || this.pressKind === 'inplace')) || this.holding !== null || !!p.swing || w.time - this.lastAttackAt < RIG.aimHoldSec || w.time < p.channelUntil;
     if (!aiming || this.inputBlocked()) return null;
     const t = p.pending?.target && !p.pending.target.dead ? p.pending.target : null;
     const to = t ?? this.pointerTile;

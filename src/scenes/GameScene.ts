@@ -437,6 +437,7 @@ export class GameScene extends Phaser.Scene {
     this.minimap?.setVisible(profile.settings.minimap); this.minimap?.setSize(profile.settings.minimapSize); this.mmT = 0;
     Fx.shakeScale = FXCFG.levels[profile.settings.shake] ?? 1; Fx.zoomEnabled = profile.settings.zoomFx;
     this.cameras.main.setRoundPixels(profile.settings.pixelCrisp);
+    this.world.rebuildPlayerArt();
     this.world.player.view.setBaseScale(profile.settings.pixelCrisp ? VIEW.playerSprite.crispScale : VIEW.playerSprite.scale);
   }
   private abandonRun() {
@@ -860,7 +861,8 @@ export class GameScene extends Phaser.Scene {
 
   private onPlayerDied() {
     this.world.fx.deathBurst(this.world.player.x, this.world.player.y, 60, 0x3d6fa8, 30);
-    this.world.player.view.setAlpha(0.25);
+    // v0.19.0 손 분리형은 쓰러지며 어두워지는 동작이 있어 덜 투명하게
+    this.world.player.view.setAlpha(this.world.rig?.kind === 'hand' ? 0.9 : 0.25);
     this.inv.toggle(false); this.codex.toggle(false);
     if (this.channel) { this.channel.gfx.destroy(); this.channel = null; }
     banner('사망', '안전 주머니만 남는다', 1600, '#ff5a5a');
@@ -1027,7 +1029,7 @@ export class GameScene extends Phaser.Scene {
 
   update(time: number, smoothDelta: number) {
     // 자동화(?rawdt): 소프트웨어 렌더러에서 Phaser가 delta를 16.7ms로 고정해 게임 시간이 느려지므로 실제 경과 시간을 쓴다
-    const delta = RAW_DT ? Math.min(100, this.game.loop.rawDelta) : smoothDelta;
+    const delta = (RAW_DT ? Math.min(100, this.game.loop.rawDelta) : smoothDelta) * this.world.debugTimeScale;
     if (this.pause || tutorialActive()) { this.hud.update(this.world, this.ctrl); return; }
     this.checkTutorials();
     this.maybeShowLevelUp();
@@ -1185,6 +1187,12 @@ export class GameScene extends Phaser.Scene {
       leftover() { return self.leftover(); },
       mapIndex() { return run.mapIndex; },
       openGate(kind: 'rope' | 'rift' | 'zone') { if (kind === 'zone') self.openZoneGate(); else self.openPortal(kind); return !!self.gate; },
+      face(x: number, y: number) { self.world.debugFace(x, y); },
+      slow(k: number) { self.world.debugTimeScale = k; },
+      /** 영상용 확대: 기본 배율 × k (줌 펀치도 이 배율로 돌아온다) */
+      zoom(k: number) { const V = VIEW as { zoom: number; __z0?: number }; V.__z0 ??= V.zoom; V.zoom = V.__z0 * k; self.cameras.main.setZoom(V.zoom); },
+      handRig() { const r = self.world.rig as unknown as { debug?: unknown; kind: string } | null; return r?.kind === 'hand' ? r.debug : null; },
+      setArt(a: 'hand' | 'legacy') { profile.settings.playerArt = a; self.onSettingsChanged(); return self.world.rig?.kind; },
       rigFacing() { const r = self.world.rig; return r ? { ...r.facing, anim: r.currentAnim, weaponAngle: r.drawnWeaponAngle, aim: r.aim, tip: r.tipWorld(), turns: r.counters.turns, shots: r.counters.shots } : null; },
       rangeState() { return { ...self.ctrl.rangeState }; },
       pending() { const pd = self.world.player.pending; return pd ? { kind: pd.kind, target: pd.target?.id ?? null } : null; },

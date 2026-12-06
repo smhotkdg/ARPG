@@ -1,0 +1,50 @@
+{
+  "crowbar": {
+    "size": [
+      52,
+      7
+    ],
+    "cell": 57,
+    "dirs": 32
+  },
+  "felling_blade": {
+    "size": [
+      48,
+      8
+    ],
+    "cell": 53,
+    "dirs": 32
+  },
+  "machete": {
+    "size": [
+      32,
+      6
+    ],
+    "cell": 37,
+    "dirs": 32
+  },
+  "pickaxe": {
+    "size": [
+      44,
+      17
+    ],
+    "cell": 52,
+    "dirs": 32
+  },
+  "revolver": {
+    "size": [
+      24,
+      11
+    ],
+    "cell": 31,
+    "dirs": 32
+  },
+  "shotgun": {
+    "size": [
+      46,
+      10
+    ],
+    "cell": 52,
+    "dirs": 32
+  }
+}

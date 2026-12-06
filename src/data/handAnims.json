@@ -1,0 +1,146 @@
+{
+  "_comment": "v0.19.0 손 분리형 리그 코드 애니메이션. 좌표계 = 조준 방향 기준(왼쪽을 조준하면 위아래가 뒤집히지 않게 거울 처리). 자세 값: ma/mr/mz = 주 손(오른손) 각도(조준 기준, 음수 = 위쪽)·반경(px, 가슴에서)·들어 올림(px, 화면 위) · oa/or/oz = 보조 손 · w = 무기 각도(조준 기준) · lean = 몸 기울기(조준 쪽 +) · sq = 몸 세로 배율(찌그러짐 <1, 늘어남 >1) · push = 몸 밀림(px, 조준 쪽 +) · spin = 몸 회전(도) · hide = 손·무기 숨김(0~1) · dark = 몸 어두워짐(0~1) · glow = 무기 끝 빛(0~1) · flash = 흰 번쩍임 · offFlash = 보조구 번쩍임. 빠진 값은 쉬는 자세(rest)를 따른다. 동작 = phases[{name, dur(초, 기본), ease, strike?(타격 = 이 구간 끝이 판정 순간), trail?(무기 끝 궤적), pose}]. 공격은 게임의 타격 시점에 strike 끝을 맞추고, 공격 속도가 빨라지면 준비(windup)부터 줄인다(최소 minWindupShare).",
+  "rig": {
+    "handRadius": 9,
+    "handSize": 7,
+    "ySquash": 0.8,
+    "chestFromFoot": 0.42,
+    "layerHystDeg": 14,
+    "flipHystDeg": 12,
+    "skin": "#e0b48a",
+    "skinShade": "#b88a62",
+    "outline": "#1e140c",
+    "idle": { "fps": 2.2, "breathHz": 0.9, "handPx": 1, "tipDeg": 2.5 },
+    "run": { "fps": 10, "swingPx": 2.5, "bouncePx": 1, "stepFrames": [0, 2] },
+    "smooth": 16,
+    "minWindupShare": 0.3,
+    "trailSec": 0.1,
+    "chargeShakePx": [0.4, 0.8, 1.3, 2]
+  },
+  "rest": {
+    "one": { "ma": 35, "mr": 9, "w": -60, "oa": 120, "or": 8 },
+    "two": { "ma": 25, "mr": 8, "w": -55 },
+    "pistol": { "ma": 5, "mr": 10, "w": 0, "oa": 120, "or": 8 },
+    "rifle": { "ma": 15, "mr": 6, "w": 0 },
+    "none": { "ma": 45, "mr": 9, "oa": 130, "or": 9 },
+    "shield": { "oa": 70, "or": 9 },
+    "lantern": { "oa": 80, "or": 9, "oz": 2 }
+  },
+  "anims": {
+    "slash": {
+      "label": "베기 (마체테)",
+      "phases": [
+        { "name": "windup", "dur": 0.12, "ease": "quadOut", "pose": { "ma": -95, "mr": 8, "w": -110, "lean": -4 } },
+        { "name": "strike", "dur": 0.07, "ease": "cubicIn", "strike": true, "trail": true, "pose": { "ma": 55, "mr": 11, "w": 70, "lean": 6, "push": 2 } },
+        { "name": "recover", "dur": 0.16, "ease": "quadOut", "pose": {} }
+      ]
+    },
+    "heavy": {
+      "label": "내려치기 (벌목도·곡괭이)",
+      "phases": [
+        { "name": "windup", "dur": 0.24, "ease": "quadOut", "pose": { "ma": -80, "mr": 6, "mz": 11, "w": -150, "lean": -8, "sq": 1.05 } },
+        { "name": "strike", "dur": 0.06, "ease": "cubicIn", "strike": true, "trail": true, "pose": { "ma": 40, "mr": 11, "mz": 0, "w": 75, "lean": 10, "push": 2, "sq": 0.88 } },
+        { "name": "recover", "dur": 0.24, "ease": "quadOut", "pose": {} }
+      ]
+    },
+    "thrust": {
+      "label": "찌르기 (쇠지렛대·작살)",
+      "phases": [
+        { "name": "windup", "dur": 0.1, "ease": "quadOut", "pose": { "ma": 10, "mr": 3, "w": 0, "lean": -4, "push": -1 } },
+        { "name": "strike", "dur": 0.06, "ease": "cubicIn", "strike": true, "trail": true, "pose": { "ma": 0, "mr": 18, "w": 0, "lean": 4, "push": 2 } },
+        { "name": "recover", "dur": 0.14, "ease": "quadOut", "pose": {} }
+      ]
+    },
+    "shoot": {
+      "label": "사격 (리볼버)",
+      "phases": [
+        { "name": "windup", "dur": 0.03, "ease": "linear", "pose": { "ma": 0, "mr": 11, "w": 0 } },
+        { "name": "strike", "dur": 0.03, "ease": "quadOut", "strike": true, "pose": { "ma": 0, "mr": 7, "w": -10 } },
+        { "name": "recover", "dur": 0.12, "ease": "quadOut", "pose": { "ma": 0, "mr": 11, "w": 0 } }
+      ]
+    },
+    "shoot_rifle": {
+      "label": "사격 (엽총, 두 손)",
+      "phases": [
+        { "name": "windup", "dur": 0.03, "ease": "linear", "pose": { "ma": 5, "mr": 8, "w": 0 } },
+        { "name": "strike", "dur": 0.04, "ease": "quadOut", "strike": true, "pose": { "ma": 5, "mr": 3, "w": -14, "push": -1 } },
+        { "name": "recover", "dur": 0.16, "ease": "quadOut", "pose": { "ma": 5, "mr": 8, "w": 0 } }
+      ]
+    },
+    "kick": {
+      "label": "밀쳐내기",
+      "phases": [
+        { "name": "windup", "dur": 0.06, "ease": "quadOut", "pose": { "lean": -4, "push": -1 } },
+        { "name": "strike", "dur": 0.07, "ease": "cubicIn", "strike": true, "pose": { "push": 2, "ma": 10, "mr": 13, "oa": 30, "or": 13, "lean": 6 } },
+        { "name": "recover", "dur": 0.15, "ease": "quadOut", "pose": {} }
+      ]
+    },
+    "parry": {
+      "label": "패링 (방패 튕김)",
+      "phases": [
+        { "name": "strike", "dur": 0.05, "ease": "cubicIn", "strike": true, "pose": { "oa": 0, "or": 16, "oz": 2, "offFlash": 1, "ma": 70, "mr": 6, "w": -80, "push": 1 } },
+        { "name": "recover", "dur": 0.2, "ease": "quadOut", "pose": { "oa": 0, "or": 11, "oz": 2, "ma": 70, "mr": 6, "w": -80 } }
+      ]
+    },
+    "pull": {
+      "label": "끌어당기기 (작살 던지고 당김)",
+      "phases": [
+        { "name": "windup", "dur": 0.06, "ease": "quadOut", "pose": { "ma": -10, "mr": 5, "w": -20, "lean": -3 } },
+        { "name": "strike", "dur": 0.06, "ease": "cubicIn", "strike": true, "pose": { "ma": 0, "mr": 18, "w": 0, "push": 2 } },
+        { "name": "hold", "dur": 0.08, "ease": "linear", "pose": { "ma": 0, "mr": 18, "w": 0, "push": 2 } },
+        { "name": "yank", "dur": 0.18, "ease": "quadOut", "pose": { "ma": 15, "mr": 3, "w": -30, "lean": -9, "push": -1 } },
+        { "name": "recover", "dur": 0.15, "ease": "quadOut", "pose": {} }
+      ]
+    },
+    "cast": {
+      "label": "시전 (함성·깃발 등)",
+      "phases": [
+        { "name": "windup", "dur": 0.12, "ease": "quadOut", "pose": { "ma": -75, "mr": 7, "mz": 12, "oa": -105, "or": 7, "oz": 12, "w": -85, "sq": 1.08, "lean": -2 } },
+        { "name": "hold", "dur": 0.18, "ease": "linear", "strike": true, "pose": { "ma": -80, "mr": 7, "mz": 13, "oa": -100, "or": 7, "oz": 13, "w": -88, "sq": 1.1, "lean": -2 } },
+        { "name": "recover", "dur": 0.2, "ease": "quadOut", "pose": {} }
+      ]
+    },
+    "hit": {
+      "label": "피격",
+      "phases": [
+        { "name": "strike", "dur": 0.05, "ease": "quadOut", "strike": true, "pose": { "ma": 60, "mr": 12, "oa": -70, "or": 12, "push": -2, "flash": 1, "lean": -6 } },
+        { "name": "recover", "dur": 0.16, "ease": "quadOut", "pose": {} }
+      ]
+    },
+    "roll": {
+      "label": "구르기",
+      "phases": [
+        { "name": "tuck", "dur": 0.05, "ease": "quadOut", "pose": { "hide": 1, "sq": 0.82 } },
+        { "name": "spin", "dur": 0.26, "ease": "linear", "pose": { "hide": 1, "spin": 360, "sq": 0.82 } },
+        { "name": "land", "dur": 0.05, "ease": "quadOut", "pose": { "hide": 1, "spin": 360, "sq": 1 } }
+      ]
+    },
+    "death": {
+      "label": "사망",
+      "phases": [
+        { "name": "stagger", "dur": 0.12, "ease": "quadOut", "pose": { "hide": 1, "spin": 15, "push": -2 } },
+        { "name": "fall", "dur": 0.3, "ease": "bounceOut", "pose": { "hide": 1, "spin": 90, "push": -3, "sq": 0.95, "dark": 0.35 } },
+        { "name": "lie", "dur": 1.2, "ease": "linear", "pose": { "hide": 1, "spin": 90, "push": -3, "sq": 0.95, "dark": 0.6 } }
+      ]
+    },
+    "dig": {
+      "label": "발굴 (반복 내려찍기)",
+      "loop": true,
+      "phases": [
+        { "name": "lift", "dur": 0.14, "ease": "quadOut", "pose": { "ma": -70, "mr": 7, "mz": 8, "w": -120, "lean": -3 } },
+        { "name": "strike", "dur": 0.07, "ease": "cubicIn", "strike": true, "pose": { "ma": 60, "mr": 10, "w": 100, "push": 1, "lean": 6, "sq": 0.94 } }
+      ]
+    }
+  },
+  "holds": {
+    "_comment": "누르고 있는 우클릭 행동 자세 (부드럽게 다가간다)",
+    "block": { "label": "막기", "pose": { "oa": 0, "or": 11, "oz": 2, "ma": 70, "mr": 6, "w": -80, "lean": -2 } },
+    "light": { "label": "비추기", "pose": { "oa": -25, "or": 12, "oz": 9, "ma": 50, "mr": 7, "w": -60 } },
+    "charge": { "label": "차지", "pose": { "ma": -130, "mr": 7, "mz": 6, "w": -165, "lean": -8, "glow": 1 } },
+    "aim": { "label": "정조준", "pose": { "ma": 0, "mr": 13, "mz": 4, "w": 0, "oa": 8, "or": 11, "oz": 4 } }
+  },
+  "map": {
+    "_comment": "스킬·무기의 anim 값 → 위 동작. 새 동작이 필요하면 anims에 추가하고 여기서 이어 준다",
+    "slash": "slash", "heavy": "heavy", "thrust": "thrust", "shoot": "shoot", "cast": "cast", "hit": "hit", "roll": "roll", "death": "death"
+  }
+}

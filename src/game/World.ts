@@ -10,7 +10,10 @@ import { ELITE, ELITE_PREFIXES, getDepth, getMonster, SCALING } from '../core/da
 import type { Effect, ElitePrefixDef } from '../core/types';
 import { rng } from '../core/rng';
 import { ActorView } from '../view/ActorView';
-import { PlayerRig, type RigState } from '../view/PlayerRig';
+import { PlayerRig } from '../view/PlayerRig';
+import { HandRig } from '../view/HandRig';
+import { screenToTile } from '../core/iso';
+import type { PlayerRigLike, RigAnim, RigState } from '../view/rigTypes';
 import { VIEW } from '../config';
 import { profile } from './profile';
 import { Fx } from '../view/fx';
@@ -94,14 +97,14 @@ export class World extends Phaser.Events.EventEmitter {
   private fadedWalls: Phaser.GameObjects.Image[] = [];
   private statsDirty = true;
   /** v0.14.0 플레이어 스프라이트 리그 (몸체·무기·손 덮개·보조구) */
-  rig: PlayerRig | null = null;
+  rig: PlayerRigLike | null = null;
   private rigLast = { x: 0, y: 0, now: -1, moving: 0, face: { x: 1, y: 1 } };
   /** v0.17.0 조준 방향(화면 벡터): 공격 버튼·스킬 키를 누르고 있거나 방금 공격했으면 커서 방향, 아니면 null (PlayerController가 연결) */
   aimFace: (() => { x: number; y: number } | null) | null = null;
   /** v0.18.0 우클릭 막기·패링 판정 (RightClickSystem이 연결): 받을 피해 → 줄인 피해, null = 패링으로 무효 */
   guard: ((amount: number, type: 'phys' | 'fire' | 'cold', source: Monster | null, from: Vec, proj: Projectile | null) => number | null) | null = null;
   /** v0.18.0 우클릭 행동의 몸체 자세·바라볼 방향 (RightClickSystem이 연결) */
-  rcPose: (() => { hold: RigState['hold']; face: { x: number; y: number } | null } | null) | null = null;
+  rcPose: (() => { hold: RigState['hold']; rc?: RigState['rc']; face: { x: number; y: number } | null } | null) | null = null;
   /** v0.18.0 정조준 중이면 사격 보너스 (RightClickSystem이 연결) */
   rcAim: (() => { rangeMul: number; critBonus: number; spreadMul: number; critDamagePct: number } | null) | null = null;
   /** v0.18.0 공격 중 방향 고정 (view/animRules) */
@@ -149,25 +152,19 @@ export class World extends Phaser.Events.EventEmitter {
 
   // ---------------- 생성 ----------------
   spawnPlayer(at: Vec) {
-    // v0.14.0 도트 스프라이트: 64×64 칸, 발 기준선 y=59. 도트 선명 모드면 정수 배율(화면 2배)
-    const scale = profile.settings.pixelCrisp ? VIEW.playerSprite.crispScale : VIEW.playerSprite.scale;
-    const view = new ActorView(this.scene, { texture: 'player', frame: 'idle_se_0', footY: 59, texH: 64, scale });
+    // v0.14.0 도트 스프라이트 · 도트 선명 모드면 정수 배율(화면 2배) · v0.19.0 손 분리형/기존 (makePlayerView)
+    const view = this.makePlayerView();
     const p = new Player(view);
-    this.rig = new PlayerRig(this.scene, view);
-    // v0.17.0 방향 전환 먼지 1개 · 달리기 발 디딤 먼지 (바이옴 바닥색)
-    const dustColor = Phaser.Display.Color.HexStringToColor(getDepth(run.depth).biome.floor[0]).lighten(25).color;
-    this.rig.onTurn = () => this.fx.dust(p.x, p.y, 1, 0.35, dustColor);
-    this.rig.onStep = () => this.fx.dust(p.x, p.y, 1, 0.25, dustColor);
-    this.syncRigEquipment();
+    this.player = p;
+    this.attachRig(view);
     this.on('playerDamaged', () => { if (!p.swing) this.rig?.play('hit'); });
     this.on('skillCast', (id: string) => {
       if (id === '__dash') return;
       // v0.16.0 스킬마다 몸체 동작 (slash/heavy/thrust/shoot/cast 재사용)
-      const anim = (getSkill(id).anim ?? 'cast') as Parameters<PlayerRig['play']>[0];
+      const anim = (getSkill(id).anim ?? 'cast') as RigAnim;
       this.rig?.play(anim, anim === 'cast' ? undefined : 0.32);
     });
     p.x = at.x; p.y = at.y; p.radius = 0.28;
-    this.player = p;
     this.refreshStats();
     p.hp = run.hp < 0 ? p.maxHp : Math.min(run.hp, p.maxHp);
     p.mana = run.mana < 0 ? p.stats.maxMana : Math.min(run.mana, p.stats.maxMana);
@@ -324,6 +321,43 @@ export class World extends Phaser.Events.EventEmitter {
     this.fadeWalls();
   }
 
+  /** v0.19.0 플레이어 그림: 손 분리형(기본 — 팔 없는 칩 몸체 48×48, 발 y=44) / 기존(64×64 몸체 프레임) */
+  private get handArt() { return (profile.settings.playerArt ?? 'hand') === 'hand' && this.scene.textures.exists('chibi'); }
+  private makePlayerView() {
+    const scale = profile.settings.pixelCrisp ? VIEW.playerSprite.crispScale : VIEW.playerSprite.scale;
+    return this.handArt
+      ? new ActorView(this.scene, { texture: 'chibi', frame: 'idle_se_0', footY: 44, texH: 48, scale })
+      : new ActorView(this.scene, { texture: 'player', frame: 'idle_se_0', footY: 59, texH: 64, scale });
+  }
+  private attachRig(view: ActorView) {
+    const p = this.player;
+    this.rig = this.handArt ? new HandRig(this.scene, view) : new PlayerRig(this.scene, view);
+    // v0.17.0 방향 전환 먼지 1개 · 달리기 발 디딤 먼지 (바이옴 바닥색)
+    const dustColor = Phaser.Display.Color.HexStringToColor(getDepth(run.depth).biome.floor[0]).lighten(25).color;
+    this.rig.onTurn = () => this.fx.dust(p.x, p.y, 1, 0.35, dustColor);
+    this.rig.onStep = () => this.fx.dust(p.x, p.y, 1, 0.25, dustColor);
+    // v0.19.0 손 분리형: 내려치기가 땅에 닿는 순간 먼지 (무기 끝 아래)
+    if (this.rig instanceof HandRig) this.rig.onImpact = (name, tip) => {
+      const at = tip ? screenToTile(tip.x, tip.y + 10) : { x: p.x, y: p.y };
+      this.fx.dust(at.x, at.y, name === 'heavy' ? 4 : 2, name === 'heavy' ? 0.7 : 0.4, dustColor);
+    };
+    this.syncRigEquipment();
+  }
+  /** 검증용: 멈춰 있을 때 바라볼 방향(화면 벡터) */
+  /** 검증·영상용 느린 재생 배율 (GameScene이 delta에 곱한다) */
+  debugTimeScale = 1;
+  debugFace(x: number, y: number) { this.rigLast.face = { x, y }; }
+  /** 설정에서 플레이어 그림을 바꾸면 몸체·리그를 다시 만든다 */
+  rebuildPlayerArt() {
+    const p = this.player; if (!p || !this.rig) return;
+    if ((this.rig.kind === 'hand') === this.handArt) return;
+    this.rig.destroy(); p.view.root.destroy();
+    const view = this.makePlayerView(); p.view = view;
+    this.attachRig(view);
+    view.setPosition(p.x, p.y, 0);
+    this.rigLast.now = -1;
+  }
+
   /** 장비가 바뀌면 무기·보조구 레이어 교체 */
   syncRigEquipment() {
     const w = run.equipment.weapon;
@@ -333,7 +367,7 @@ export class World extends Phaser.Events.EventEmitter {
   private syncRig(now: number) {
     const rig = this.rig; if (!rig) return;
     const p = this.player; const L = this.rigLast;
-    const dt = L.now < 0 ? 0 : Math.min(0.1, (now - L.now) / 1000) * (this.frozen ? 0 : 1);
+    const dt = L.now < 0 ? 0 : Math.min(0.1, (now - L.now) / 1000) * (this.frozen ? 0 : 1) * this.debugTimeScale;
     const mx = p.x - L.x, my = p.y - L.y;
     const moved = Math.hypot(mx, my);
     // 이동 판정은 짧게 유지해 프레임 사이 떨림을 막는다
@@ -353,10 +387,10 @@ export class World extends Phaser.Events.EventEmitter {
     const locked = this.facingLock.update(sw, startDir, sw ? (aim ?? L.face) : null);
     if (sw) {
       if (locked) { L.face = { x: locked.x, y: locked.y }; aim = { x: locked.x, y: locked.y }; }
-      attack = { anim: rig.attackAnim, progress: Math.min(1, sw.t / sw.total) };
+      attack = { anim: rig.attackAnim, progress: Math.min(1, sw.t / sw.total), total: sw.total, impact: sw.impactAt };
     }
     if (p.motion) { const s = tileToScreen(p.motion.toX - p.motion.fromX, p.motion.toY - p.motion.fromY); if (Math.hypot(s.x, s.y) > 0.01) L.face = { x: s.x, y: s.y }; }
-    rig.update(dt, { dead: p.dead, attack, rolling: !!p.motion && p.motion.arc > 0, moving: L.moving > 0 && !p.motion, face: L.face, aim: aim ?? L.face, hold: rc?.hold ?? null });
+    rig.update(dt, { dead: p.dead, attack, rolling: !!p.motion && p.motion.arc > 0, rollProgress: p.motion ? Math.min(1, p.motion.t / Math.max(1e-6, p.motion.dur)) : undefined, moving: L.moving > 0 && !p.motion, face: L.face, aim: aim ?? L.face, hold: rc?.hold ?? null, rc: rc?.rc ?? null });
   }
 
   /** 플레이어 앞(화면 아래쪽)에 있는 벽을 반투명 처리 */

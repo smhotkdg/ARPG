@@ -27,6 +27,9 @@ export class ActorView {
   private baseScale = 1;
   /** v0.14.0 몸체를 따라가는 추가 레이어(무기·손 덮개·보조구) — 번쩍임·투명도를 함께 적용 */
   readonly extras: Phaser.GameObjects.Image[] = [];
+  /** v0.19.0 손 분리형 리그가 더하는 몸 밀림·바운스(px, 화면) */
+  rigOffset = { x: 0, y: 0 };
+  get scaleBase() { return this.baseScale; }
 
   constructor(private scene: Phaser.Scene, opts: ActorViewOptions) {
     const s = opts.scale ?? 1;
@@ -61,7 +64,7 @@ export class ActorView {
     this.root.setPosition(p.x, p.y);
     this.root.setDepth(depthOf(tx, ty, 1));
     const bobY = this.flying ? -18 + Math.sin(time / 120 + this.bob) * 5 : 0;
-    this.body.setPosition(this.lunge.x, this.lunge.y + bobY - this.lift);
+    this.body.setPosition(this.lunge.x + this.rigOffset.x, this.lunge.y + bobY - this.lift + this.rigOffset.y);
   }
   setFacing(dx: number) { if (Math.abs(dx) > 0.01) this.body.setFlipX(dx < 0); }
   setHp(ratio: number) {

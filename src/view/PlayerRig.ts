@@ -8,25 +8,14 @@ import { RIG, pickDir, resolveDir, screenAngle, tileAngle, type Dir8 } from '../
 import type { ActorView } from './ActorView';
 import { anchors, offhandSpriteFor, rotIndex, rotatedGrip, weaponSpriteFor, type FrameAnchor, type WeaponDef } from './playerSprites';
 
-export type RigAnim = 'idle' | 'run' | 'slash' | 'heavy' | 'thrust' | 'shoot' | 'roll' | 'hit' | 'death' | 'cast';
+import type { PlayerRigLike, RigAnim, RigState } from './rigTypes';
+export type { RigAnim, RigState } from './rigTypes';
 /** 동작별 기본 재생 속도(초당 프레임) — 공격은 스윙 길이에 맞춰 늘이고 줄인다 */
 const FPS: Record<string, number> = { idle: 5, run: 11, roll: 26, hit: 12, death: 9, cast: 12 };
 
-export interface RigState {
-  dead: boolean;
-  /** 공격 진행도 0~1 (없으면 null) */
-  attack: { anim: RigAnim; progress: number } | null;
-  rolling: boolean;
-  moving: boolean;
-  /** 화면 기준 바라보는 방향 (공격·조준 중이면 조준 방향, 아니면 이동 방향 — World가 고른다) */
-  face: { x: number; y: number } | null;
-  /** 화면 기준 조준 방향 (총기 각도용) */
-  aim?: { x: number; y: number } | null;
-  /** v0.18.0 우클릭 행동 자세 (임시: 기존 동작의 한 프레임 유지 · 반복 — view/animRules RC_POSES) */
-  hold?: { anim: RigAnim; frame: number; shake?: number; loopFps?: number } | null;
-}
-
-export class PlayerRig {
+/** v0.19.0부터 '기존' 플레이어 그림 (설정 "플레이어 그림: 기존") */
+export class PlayerRig implements PlayerRigLike {
+  readonly kind = 'legacy' as const;
   private weaponImg: Phaser.GameObjects.Image;
   private handImg: Phaser.GameObjects.Image;
   private offImg: Phaser.GameObjects.Image;
@@ -318,4 +307,11 @@ export class PlayerRig {
     this.scene.time.delayedCall(6000, () => w.destroy());
   }
 
+  /** 우클릭 한 번 동작: 기존 그림에는 전용 프레임이 없어 비슷한 동작으로 대신한다 */
+  playRc(kind: 'pull' | 'kick' | 'parry') { this.play(kind === 'pull' ? 'thrust' : kind === 'kick' ? 'heavy' : 'slash', kind === 'parry' ? 0.2 : 0.3); }
+
+  destroy() {
+    const v = this.view;
+    for (const o of [this.weaponImg, this.handImg, this.offImg, this.foreImg]) { const i = v.extras.indexOf(o); if (i >= 0) v.extras.splice(i, 1); o.destroy(); }
+  }
 }

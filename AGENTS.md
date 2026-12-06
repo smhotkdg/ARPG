@@ -39,7 +39,7 @@ npm install
 npm run dev          # 브라우저로 빠른 확인 (localhost:5173)
 npm run app          # 빌드 후 Electron 데스크톱 앱
 npm run app:dev      # Vite 핫 리로드 + Electron
-npm test             # Vitest (현재 265개)
+npm test             # Vitest (현재 285개)
 npm run build        # tsc --noEmit + vite build  ← 커밋 전 필수
 npm run screenshots  # Playwright로 docs/screenshots/*.png 재생성 (먼저 build 필요)
 node scripts/bot-playtest.mjs   # 봇이 맵을 돌며 레벨·최저 체력 보고 (난이도 점검)
@@ -53,6 +53,8 @@ node scripts/v014-sprites.mjs [shots|scale|video]   # 층별 스프라이트 스
 node scripts/v015-combat.mjs [check|shots|video]    # 무력화·반응·기력 루프·소리 점검 + 스크린샷·영상
 node scripts/bot-combat.mjs --weapons kit,cleaver --depths 1,2 --seeds 1,2,3   # 전투·난이도 측정 봇 (사망·최저 체력·보스 시간·휘두름/액티브)
 node scripts/v017-check.mjs [check|video]           # v0.17.0 실제 입력 검증: 보스 포탈·구역 출구 확인·공격 이동·보급품·총기·8방향 (+ 영상)
+node scripts/sprites/chibi.mjs  # v0.19.0 손 분리형 몸체(assets/raw/chibi → assets/sprites/chibi) + 무기 32방향 회전본 + 비교 시트
+node scripts/v019-check.mjs [matrix|strips|check|editor|video] [영상 이름]  # v0.19.0 손 분리형 리그: 무기×방향 표·공격 느린 재생 띠·실제 입력 검증·편집기·영상 (build 필요, 영상은 ffmpeg 필요)
 node scripts/v018-check.mjs [check|video] [이름]    # v0.18.0 실제 입력 검증: 우클릭 6종(막기·패링·비추기·차지·작살·정조준·발차기)·발굴·공격 중 방향 고정 (+ 영상). 이름: check는 그 테스트만 6번, video는 그 영상만
 npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
 ```
@@ -62,6 +64,8 @@ Playwright를 처음 쓸 때는 `npx playwright install chromium`을 먼저 실�
 **디버그 훅:** 게임 씬에서 `window.__debug`로 사용합니다(`src/scenes/GameScene.ts` 하단).
 - `levelUp()`, `pickFirstChoice()`, `chooseReturn()`, `giveSkill(id)`, `depart()` 등
 - **앵커 편집기:** `?anchors` 주소(개발 서버면 저장 버튼이 `src/data/weaponAnchors.json`에 바로 씀).
+- **손 리그 편집기 (v0.19.0):** `?handrig` 주소 — 동작·키프레임·이징·무기·8방향 미리보기·`supportGrip`(무기 그림 클릭). 저장 = `src/data/handAnims.json` + `weaponAnchors.json`.
+- **v0.19.0 훅:** `face(x, y)`, `handRig()`(front·mirrored·mode·pose·hands·trail·counters), `setArt('hand'|'legacy')`, `slow(k)`, `zoom(k)`.
 - **v0.17.0 훅:** `portals()`, `exitPos()`, `gate()`, `openGate('rope'|'rift'|'zone')`, `leftover()`, `rigFacing()`(8방향·총 각도·총구), `rangeState()`, `pending()`, `killBoss(teleport)`.
   - 출구·포탈은 밟아도 넘어가지 않으므로 봇·스크립트는 `scene.tryInteract()` 또는 `openGate` 후 `.overlay.gate .gate-go`를 고른다.
 - **v0.18.0 훅:** `rc()`(우클릭 상태·카운터: 막기·패링·반사·차지 단계·끌어당기기·발차기·기름), `rcHud()`, `equipKit(무기, 보조구|null)`, `setOil(n)`, `digSites()`, `addDigSite(dx, dy, hidden)`, `digState()`(바늘 회차·구간·경과), `digLog()`, `facingLock()`, `trapsRevealed()`, `monsterAggro(id)`(어그로·기절·빛).
@@ -129,11 +133,16 @@ src/
   view/          렌더링 — 코드로 그린 도형을 텍스처로 구움 (★ 스프라이트 교체 지점)
     PlayerRig.ts    v0.14.0 플레이어 도트 스프라이트: 몸체 → 무기(앞/뒤) → 손 덮개 → 보조구, 궤적 잔상, 사망 시 무기 떨어짐
                     v0.17.0 8방향(s·se·e·ne·n 그림 + 반전), 총 각도 = 실제 조준·반동·연사 조준 프레임 유지, 엽총 보조 손, 기울임·먼지
+    HandRig.ts      v0.19.0 손 분리형 플레이어(기본): 팔 없는 칩 몸체 + 주먹 2개 + 손에 쥔 무기(32방향) · 조준 쪽 손 원·앞/뒤 층·왼쪽 반전 · 코드 동작 재생 · 무기 끝 궤적 리본
+    handAnims.ts    v0.19.0 손 리그 규칙(Phaser 비의존): 자세 보간·이징·타격 시점 정렬·공격 속도 배율·그리기 순서/반전 히스테리시스 (handAnims.json)
+    rigTypes.ts     v0.19.0 리그 공통 인터페이스(PlayerRigLike) — 설정 "플레이어 그림"으로 HandRig ↔ PlayerRig
+    chibiSprites.ts v0.19.0 칩 몸체 아틀라스·무기 32방향 회전본 로드
     animRules.ts    v0.18.0 그림 방식과 무관한 애니메이션 규칙: 공격 중 방향 고정(AttackFacingLock)·우클릭 임시 자세 표(RC_POSES) — v0.19.0 3D 렌더링에서도 그대로
     playerSprites.ts v0.14.0 스프라이트 로드(assets/sprites)·무기 그림 선택·회전본 쥐는 점 계산
   ui/            DOM 오버레이 UI (HUD, 인벤토리, 툴팁, 도감, 선택창) — 1280×720 기준 좌표
     UiStack.ts      v0.9.0 열린 패널 스택 — ESC는 맨 위 하나만 닫는다 (선택창은 넣지 않음)
     PauseMenu.ts    v0.9.0 일시정지 메뉴 · 설정 · 키 설정 · 조작 안내
+    HandRigEditor.ts v0.19.0 ?handrig 손 리그 동작 편집기
     cursors.ts      v0.9.0 상황별 CSS 커서 (기본·검·손·문)
     ContextMenu.ts  v0.11.0 우클릭 메뉴·확인 창
     BulkCleanup.ts  v0.11.0 일괄 정리 창
@@ -149,7 +158,7 @@ src/
 assets/raw/      GPT 원본 (★ 수정 금지) + sheets.json(자동 생성 칸 설정)
 assets/sprites/  v0.14.0 정리된 스프라이트·아틀라스 (scripts/sprites가 생성)
 electron/        main.cjs, preload.cjs(window.desktop), steam.cjs
-scripts/sprites/ v0.14.0 analyze → clean → anchors → matrix
+scripts/sprites/ v0.14.0 analyze → clean → anchors → matrix · v0.19.0 chibi.mjs(칩 몸체 + 무기 32방향)
 scripts/         screenshots.mjs, bot-playtest.mjs, electron-dev.mjs
 tests/           drops, stats, inventory, runewords, progression, movement
 docs/screenshots/  Playwright 결과물
@@ -227,6 +236,8 @@ docs/screenshots/  Playwright 결과물
 | 키 설정 기본값 (조작 모드별)·예약 키 · 상호작용(문맥 키) | `src/data/keybinds.json` |
 | 플레이어 8방향(방향 각도·반전·히스테리시스·최소 유지)·총 반동·연사 유지·기울임·먼지 | `src/data/playerRig.json` |
 | 공격 이동 보정 반경·사거리 표시 색 | `src/data/controls.json` `assistRadius`·`aheadPad`·`range` |
+| 손 분리형 리그 동작(단계·자세·이징)·쉬는 자세·손 크기·반경 눌림·히스테리시스·대기/달리기 흔들림·궤적 길이·차지 떨림 | `src/data/handAnims.json` (`?handrig`로 편집) |
+| 양손 무기 보조 손 위치 `supportGrip` | `src/data/weaponAnchors.json` |
 | 우클릭 6종(막기·패링 시간창·비추기·기름·차지 단계·작살·정조준 안정화·발차기) · 발굴(층별 개수·숨김·바늘·칸 폭·보상 가중치·잭팟·소음·무너짐) | `src/data/rightClick.json` |
 | 우클릭 임시 몸체 자세 | `src/view/animRules.ts` `RC_POSES` |
 | 포탈 자리(전리품 반경·간격)·상호작용 반경 1.6 | `src/core/portals.ts` 기본값 · `GameScene.INTERACT_R` |
@@ -337,6 +348,12 @@ docs/screenshots/  Playwright 결과물
 | 0.18.0 | 공격 중 방향 고정은 그림과 **판정 방향** 모두. 규칙은 `view/animRules.ts`(그림 방식 무관) | v0.19.0 3D → 도트 렌더링에서도 같은 규칙을 쓰려고 |
 | 0.18.0 | 곡괭이 발굴 보너스 = 넓은 칸 ×1.35 + 쉼 단축(회차 면제 아님) | 면제하면 3회 성공(최고 보상)이 너무 쉬워진다 |
 | 0.18.0 | 랜턴 기름은 원정마다 70 + 랜턴을 들었을 때만 오브젝트에서 기름통 | 랜턴을 안 쓰는 빌드에 쓸모없는 드랍을 주지 않게 |
+| 0.19.0 | **3D 렌더링 취소**(비용), GPT 도트 유지 | 사용자 결정 |
+| 0.19.0 | **손 분리형 리그:** 팔 없는 칩 몸체(대기·달리기만, 2~2.5등신) + 코드로 그린 주먹 두 개 + 손에 쥔 무기(32방향 회전본). 공격·우클릭·구르기·피격·사망은 전부 코드 애니메이션(`data/handAnims.json`) | 무기·동작마다 몸체 그림을 뽑지 않아도 되게 |
+| 0.19.0 | 기존 2D 몸체·`PlayerRig`는 남기고 설정 "플레이어 그림: 손 분리형(기본) / 기존"으로 비교 | 사용자 지시 |
+| 0.19.0 | 코드 애니메이션의 strike 끝 = 게임 타격 시점. 공격 속도는 준비부터 줄인다 | 판정과 그림이 어긋나지 않게 · 빠른 무기도 휘두름이 보이게 |
+| 0.19.0 | 손 분리형에서는 초승달 대신 무기 끝 실제 경로 궤적 | 지시서 |
+| 0.19.0 | 손 분리형 + WASD 이동 중엔 커서를 겨눈다 | 커서 고정 원 달리기(트윈스틱 감각) |
 | 0.17.0 | 기본 보급품은 가치 0·판매/분해/납품/기증/도박/각인 불가·창고 불가. 상인에게 산 장비는 납품 불가(`bought`) | 무한 골드·사서 납품하는 순환 차단 (경제 악용 테스트로 유지) |
 | 0.17.0 | 상호작용 키는 문맥 키(스킬과 같은 E를 써도 됨, 근처에 대상이 있을 때만 먼저) | 액션 모드 E = 스킬 2와 충돌 없이 |
 | 0.17.0 | 플레이어 방향은 **타일 각도** 8방향(45°씩) + 히스테리시스 15°. 남서·서·북서는 반전 | 화면 각도로는 정측면↔남동이 27°라 대각선이 삼켜짐 |
@@ -351,8 +368,13 @@ docs/screenshots/  Playwright 결과물
   - 손 위치 자동 판정이 불확실한 프레임이 61/225개입니다(목록: `node scripts/sprites/anchors.mjs` 출력). `?anchors` 편집기로 손볼 수 있습니다.
   - 정면·정측면·정후면(`_sen`) 시트 일부는 머리가 대기 시트보다 커 보입니다(키는 맞췄지만 비율은 그림 그대로).
   - 새 시트 규칙: `player_<동작>_sen.png`(3행 s/e/n) · `player_<동작>_v2.png`(원본 대체) — `analyze → clean → anchors → matrix`만 다시 돌리면 연결됩니다.
+- **손 분리형 리그 (v0.19.0):**
+  - 몸체 시트는 GPT 도트라 픽셀 격자가 아니다(1px ≈ 12px 블록). 축소 결과 얼굴·셔츠 음영이 점처럼 지저분하다(s·se). 북동(ne)은 얼굴이 보이는 측면이라 정측면(e)과 거의 같다 → 재생성 후보.
+  - 칩 키 40px라 기존(52px)보다 작다. 무기 그림은 기존 크기 그대로라 상대적으로 크다.
+  - 사망 투구 소품 없음(`chibi_helmet.png` 없음). 손·무기 그리기 순서는 몸 전체 앞/뒤 두 가지뿐(몸 일부만 가리는 층은 없음).
+  - 몬스터는 아직 코드 도형. 같은 방식으로 바꾸려면 CHANGELOG v0.19.0 최종 보고의 그림 목록 참고.
 - **이동 중 사격:** 사격 스윙 동안 이동이 멈추는 구조라, 이동 중 사격은 "조준 프레임 + 기울임"으로 단순화했습니다. 상·하체 분리(하체 달리기 + 상체 사격)는 아직 없습니다.
-- **우클릭 몸체 자세 (v0.18.0):** 기존 프레임 재사용(막기·비추기 = 시전 2번, 차지 = 내려치기 1번 + 떨림, 정조준 = 사격 2번, 작살 = 찌르기, 발굴 = 내려치기 반복)이라 어색합니다. v0.19.0 3D 렌더링에서 전용 동작으로 바꿉니다(필요 동작 목록: CHANGELOG v0.18.0 최종 보고 · 아래 백로그).
+- **우클릭 몸체 자세 (v0.18.0):** 기존 그림(설정 "기존")에서는 기존 프레임 재사용이라 어색합니다. 손 분리형(v0.19.0, 기본)은 전용 코드 동작입니다.
   - 랜턴 빛은 바닥 부채꼴 도형입니다(실제 조명·어둠 마스크 아님).
   - 예비동작이 짧은 스카라베 떼(0.18초)는 패링하기 매우 어렵습니다.
 - **옛 세이브 보급품 판별 (v0.17.0):** 겉모양 규칙이라 v0.16.0 이전에 주운 옵션·각인 홈 없는 일반 녹슨 마체테·카키 작업복·가죽 방패도 보급품이 됩니다(한 번만 적용, 가치 4골드 수준).
@@ -379,7 +401,7 @@ docs/screenshots/  Playwright 결과물
 
 사용자에게 제안했지만 아직 우선순위는 정해지지 않았습니다. **시작 전에 사용자에게 순서를 확인하세요.**
 
-0. **v0.19.0 (예정):** 플레이어 3D 모델 → 도트 렌더링. 필요한 동작: 대기·달리기(8방향)·베기·내려치기·찌르기·사격·시전·구르기·피격·사망 + 우클릭 전용(막기 유지·패링·랜턴 들기·차지 모으기/내려치기·작살 던지기/당기기·끌려가기·정조준 유지/발사·발차기·발굴 반복·발굴 실패/무너짐).
+0. **손 분리형 다듬기:** 몸체 시트 재생성(ne·격자 맞춘 도트), `?handrig`로 동작 값 조정, 몬스터도 같은 방식(몸 + 손/부속 코드 애니메이션)으로.
 1. **전투 다양성:** 몬스터 패턴 추가(돌진, 범위 마법, 사망 폭발), 정예 접두어 조합(예: 빠른 + 불타는).
 2. **빌드 깊이:** 스킬 트리 또는 스킬 변형("회오리 베기가 적을 끌어당김"), 아이템 옵션으로 발동하는 효과 확대.
 3. **런 변주:** 랜덤 이벤트(신단, 저주받은 상자, 함정 방), 시간 제한 미션, 갈림길 선택.

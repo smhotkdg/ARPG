@@ -245,7 +245,7 @@ export class SkillRunner {
             for (const m of [...w.monsters]) if (!m.dead && m !== t && this.inCone(m, t.x, t.y, d2, sw.radius, (sw.angle / 2) * DEG)) this.hit(m, id, sw.damage, { knockback: 0.5, hitstop: 40 });
             w.fx.ring(t.x, t.y, sw.radius, 0xffc060, 300);
           }
-        } else w.fx.slash(p.x + dir.x * 0.8, p.y + dir.y * 0.8, 30, ang, color, 1.1, 160, 1);
+        } else if (w.rig?.kind !== 'hand') w.fx.slash(p.x + dir.x * 0.8, p.y + dir.y * 0.8, 30, ang, color, 1.1, 160, 1);
         break;
       }
       case 'projectile': {
@@ -262,7 +262,7 @@ export class SkillRunner {
           this.arrow(id, this.rotate(dir, a), qq, pct * (ms?.damageMul ?? 1) * (wide?.damageMul ?? 1), pierce, (wide?.widthMul ?? 1) * 0.35, color, (m) => { if (!m.dead) this.applyStatus(m, q); },
             ab ? { critBonus: ab.critBonus, critDamageBonus: ab.critDamagePct } : undefined);
         }
-        w.fx.slash(p.x + dir.x * 0.5, p.y + dir.y * 0.5, 34, ang, 0xfff0d0, 0.55, 120, 1);
+        if (w.rig?.kind !== 'hand') w.fx.slash(p.x + dir.x * 0.5, p.y + dir.y * 0.5, 34, ang, 0xfff0d0, 0.55, 120, 1);
         // v0.15.0 총성 + 반동(살짝 밀림) + 탄피
         const ws = weaponSounds(weaponTypeOf(run.equipment.weapon), run.equipment.weapon?.baseId);
         playSfx(ws.swing);
@@ -320,6 +320,9 @@ export class SkillRunner {
     } else if (def.fx === 'rend') {
       w.fx.slash(cx, cy, 34, ang + 0.5, 0xff3030, s, 170, 1);
       w.schedule(0.05, () => w.fx.slash(cx, cy, 34, ang - 0.5, 0xff7070, s, 170, -1));
+    } else if (w.rig?.kind === 'hand') {
+      // v0.19.0 손 분리형: 초승달 대신 무기 끝 궤적(HandRig)이 휘두름을 그린다 — 마무리 타격만 짧은 섬광
+      if (finisher) w.fx.sparks(cx, cy, 24, 0xffe0a0, 10, 1.1);
     } else {
       w.fx.slash(cx, cy, 34, ang, color, s * (finisher ? 1.35 : 1.1), finisher ? 230 : 170, this.side);
       if (finisher || k > 0) w.fx.slash(cx, cy, 30, ang, 0xffe0a0, s, 200, -this.side);

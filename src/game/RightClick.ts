@@ -130,10 +130,10 @@ export class RightClickSystem {
       const s = this.digSite; const r = this.dig?.active;
       const P = RC_POSES.dig;
       // 바늘이 돌 때만 내려치기 반복, 쉴 때는 들어 올린 자세
-      return { hold: { anim: P.anim, frame: P.frame, loopFps: r?.phase === 'spin' ? P.loopFps : undefined }, face: s ? faceTo(s) : null };
+      return { hold: { anim: P.anim, frame: P.frame, loopFps: r?.phase === 'spin' ? P.loopFps : undefined }, rc: { kind: 'dig' as const, stage: r?.phase === 'spin' ? 1 : 0 }, face: s ? faceTo(s) : null };
     }
     const P = RC_POSES[this.active];
-    return { hold: { anim: P.anim, frame: P.frame, shake: this.active === 'charge' ? chargeShakePx(this.chargeStageNow) : undefined }, face: faceTo(this.ctrl.pointerTile) };
+    return { hold: { anim: P.anim, frame: P.frame, shake: this.active === 'charge' ? chargeShakePx(this.chargeStageNow) : undefined }, rc: { kind: this.active, stage: this.active === 'charge' ? this.chargeStageNow : 0 }, face: faceTo(this.ctrl.pointerTile) };
   }
 
   // ================= 막기 · 패링 =================
@@ -166,6 +166,7 @@ export class RightClickSystem {
     // 금속음 · 섬광
     playSfx('parry');
     w.fx.screenFlash(0xffffff, 0.16, 120);
+    w.rig?.playRc('parry');
     w.fx.ring(p.x, p.y, 1.1, 0xe8f4ff, 260, true);
     w.fx.sparks(p.x + (from.x - p.x) * 0.3, p.y + (from.y - p.y) * 0.3, 36, 0xffffff, 16, 1.4);
     w.fx.callout(p.x, p.y, p.view.height + 14, '패링!', '#e8f4ff');
@@ -243,7 +244,7 @@ export class RightClickSystem {
     const dx = t.x - p.x, dy = t.y - p.y; const d = Math.hypot(dx, dy) || 1;
     const dir = { x: dx / d, y: dy / d };
     playSfx('harpoon');
-    this.w.rig?.play(RC_POSES.pull.anim, RC_POSES.pull.once);
+    this.w.rig?.playRc('pull');
     const pr = w.firePlayerProjectile({
       from: p, dir, speed: R.speed, range: R.range + 0.6, width: 0.45, pierce: 0, texture: 'bullet', tint: 0xd8d0c0, scale: 1.4,
       onHit: (m) => { if (!m.breakable) this.doPull(m); else w.damageMonster(m, 1, { from: p }); },
@@ -285,7 +286,7 @@ export class RightClickSystem {
     this.counters.kicks++;
     const dir = this.aimDir(); const half = (K.arcDeg / 2) * DEG;
     const bonus = 1 + (p.stats.kickPushPct ?? 0) / 100;
-    this.w.rig?.play(RC_POSES.kick.anim, RC_POSES.kick.once);
+    this.w.rig?.playRc('kick');
     const sp = tileToScreen(dir.x, dir.y); const l = Math.hypot(sp.x, sp.y) || 1;
     p.view.attackLunge(sp.x / l, sp.y / l, 14, 80);
     playSfx('kick');
