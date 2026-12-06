@@ -82,14 +82,14 @@ export class ActorView {
   }
   /** 피격 리액션: 찌그러짐 + 뒤로 젖힘 */
   hitReact(dirX: number, strong = false) {
-    const sx = this.body.scaleX < 0 ? -1 : 1;
+    // v0.19.1 좌우 반전은 flipX만 쓴다 — 배율은 늘 양수 (배율 부호로 반전하면 flipX와 겹쳐 상쇄된다)
     const base = Math.abs(this.baseScale);
     this.scene.tweens.killTweensOf(this.body);
-    this.body.setScale(base * sx, base).setAngle(0);
+    this.body.setScale(base, base).setAngle(0);
     this.scene.tweens.add({
-      targets: this.body, scaleX: base * (strong ? 1.28 : 1.16) * sx, scaleY: base * (strong ? 0.78 : 0.86),
+      targets: this.body, scaleX: base * (strong ? 1.28 : 1.16), scaleY: base * (strong ? 0.78 : 0.86),
       angle: (dirX >= 0 ? 1 : -1) * (strong ? 16 : 9), duration: strong ? 70 : 50, yoyo: true, ease: 'Quad.easeOut',
-      onComplete: () => { this.body.setScale(base * sx, base); this.body.setAngle(0); },
+      onComplete: () => { this.body.setScale(base, base); this.body.setAngle(0); },
     });
   }
   setStatusTint(t: number | null) {
@@ -151,15 +151,15 @@ export class ActorView {
   }
   /** v0.15.0 넘어짐: 옆으로 쓰러졌다가 ms 뒤 일어남 */
   fallDown(ms: number) {
-    const sx = this.body.scaleX < 0 ? -1 : 1;
+    const sx = this.body.flipX ? -1 : 1;   // 쓰러지는 쪽 = 바라보는 쪽
     this.scene.tweens.killTweensOf(this.body);
-    this.body.setScale(Math.abs(this.baseScale) * sx, Math.abs(this.baseScale));
+    this.body.setScale(Math.abs(this.baseScale), Math.abs(this.baseScale));
     this.scene.tweens.add({ targets: this.body, angle: 78 * sx, scaleY: this.baseScale * 0.85, duration: 110, ease: 'Quad.easeIn' });
     this.scene.tweens.add({ targets: this.body, angle: 0, scaleY: this.baseScale, delay: Math.max(120, ms - 160), duration: 160, ease: 'Back.easeOut' });
   }
   /** 기본 배율 변경 (도트 선명 모드 전환) */
   setBaseScale(sc: number) {
-    this.baseScale = sc; this.body.setScale(this.body.scaleX < 0 ? -sc : sc, sc);
+    this.baseScale = sc; this.body.setScale(sc, sc);
     this.height = this.body.originY * this.body.height * sc;
   }
   setAlpha(a: number) { this.body.setAlpha(a); for (const e of this.extras) e.setAlpha(a); }

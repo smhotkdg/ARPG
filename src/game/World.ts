@@ -390,7 +390,8 @@ export class World extends Phaser.Events.EventEmitter {
       attack = { anim: rig.attackAnim, progress: Math.min(1, sw.t / sw.total), total: sw.total, impact: sw.impactAt };
     }
     if (p.motion) { const s = tileToScreen(p.motion.toX - p.motion.fromX, p.motion.toY - p.motion.fromY); if (Math.hypot(s.x, s.y) > 0.01) L.face = { x: s.x, y: s.y }; }
-    rig.update(dt, { dead: p.dead, attack, rolling: !!p.motion && p.motion.arc > 0, rollProgress: p.motion ? Math.min(1, p.motion.t / Math.max(1e-6, p.motion.dur)) : undefined, moving: L.moving > 0 && !p.motion, face: L.face, aim: aim ?? L.face, hold: rc?.hold ?? null, rc: rc?.rc ?? null });
+    const aiming = !!aim || !!sw;   // v0.19.1 커서(조준)를 보는 중인지 — 아니면 손 분리형은 무기를 내려 든다
+    rig.update(dt, { dead: p.dead, attack, aiming, rolling: !!p.motion && p.motion.arc > 0, rollProgress: p.motion ? Math.min(1, p.motion.t / Math.max(1e-6, p.motion.dur)) : undefined, moving: L.moving > 0 && !p.motion, face: L.face, aim: aim ?? L.face, hold: rc?.hold ?? null, rc: rc?.rc ?? null });
   }
 
   /** 플레이어 앞(화면 아래쪽)에 있는 벽을 반투명 처리 */
@@ -968,7 +969,7 @@ export class World extends Phaser.Events.EventEmitter {
   /** 처치 연출: 섬광 1프레임 + (오버킬) 날아가는 시체·벽 충돌 먼지·재질 파편 */
   private corpse(m: Monster, over: boolean) {
     const b = m.view.body; const sp = tileToScreen(m.x, m.y);
-    const img = this.scene.add.image(sp.x + b.x, sp.y + b.y, b.texture.key, b.frame.name).setOrigin(b.originX, b.originY).setScale(b.scaleX, b.scaleY)
+    const img = this.scene.add.image(sp.x + b.x, sp.y + b.y, b.texture.key, b.frame.name).setOrigin(b.originX, b.originY).setScale(Math.abs(b.scaleX), b.scaleY)
       .setFlipX(b.flipX).setDepth(m.view.root.depth).setTintFill(0xffffff);
     this.scene.time.delayedCall(40, () => { if (img.active) img.clearTint(); });
     const debris = Phaser.Display.Color.HexStringToColor((COMBAT_CFG.debris as Record<string, string>)[this.materialOf(m)] ?? '#a08060').color;

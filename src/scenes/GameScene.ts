@@ -1039,11 +1039,12 @@ export class GameScene extends Phaser.Scene {
     for (let k = 0; k < SIM_SPEED && !this.modal && !this.gate; k++) {
       (window as unknown as { __botStep?: (s: GameScene) => void }).__botStep?.(this);   // 자동화 봇: 로직 단계마다 판단
       this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt));
+      const ldt = Math.min(delta / 1000, 0.05);
       if (!this.world.frozen) {
-        const ldt = Math.min(delta / 1000, 0.05);
         this.traps?.update(ldt); this.breakables?.update(ldt);
-        this.rc.update(ldt); this.dig.update(ldt);   // v0.18.0
+        this.rc.update(ldt);   // v0.18.0
       }
+      this.dig.update(ldt);   // v0.19.1 발굴 바늘은 실시간 — 히트스톱(다른 곳에서 친 타격) 중에도 멈추지 않는다
       if (k + 1 < SIM_SPEED) this.maybeShowLevelUp();
     }
     this.updateMinimap(delta / 1000);
@@ -1192,8 +1193,12 @@ export class GameScene extends Phaser.Scene {
       /** 영상용 확대: 기본 배율 × k (줌 펀치도 이 배율로 돌아온다) */
       zoom(k: number) { const V = VIEW as { zoom: number; __z0?: number }; V.__z0 ??= V.zoom; V.zoom = V.__z0 * k; self.cameras.main.setZoom(V.zoom); },
       handRig() { const r = self.world.rig as unknown as { debug?: unknown; kind: string } | null; return r?.kind === 'hand' ? r.debug : null; },
+      /** v0.19.1 그림 검증: 손·무기 숨기고 몸만 (손 분리형) · 플레이어 숨김(배경만) · 리그 방향 상태 */
+      bodyOnly(on: boolean) { const r = self.world.rig as unknown as { debugBodyOnly?: boolean } | null; if (r) r.debugBodyOnly = on; },
+      hidePlayer(on: boolean) { self.world.player.view.root.setVisible(!on); },
+      setMoveFacing(m: 'move' | 'cursor') { profile.settings.moveFacing = m; },
       setArt(a: 'hand' | 'legacy') { profile.settings.playerArt = a; self.onSettingsChanged(); return self.world.rig?.kind; },
-      rigFacing() { const r = self.world.rig; return r ? { ...r.facing, anim: r.currentAnim, weaponAngle: r.drawnWeaponAngle, aim: r.aim, tip: r.tipWorld(), turns: r.counters.turns, shots: r.counters.shots } : null; },
+      rigFacing() { const r = self.world.rig; const b = self.world.player.view.body; return r ? { ...r.facing, kind: r.kind, anim: r.currentAnim, weaponAngle: r.drawnWeaponAngle, aim: r.aim, tip: r.tipWorld(), turns: r.counters.turns, shots: r.counters.shots, bodyFlipX: b.flipX, bodyScaleX: b.scaleX } : null; },
       rangeState() { return { ...self.ctrl.rangeState }; },
       pending() { const pd = self.world.player.pending; return pd ? { kind: pd.kind, target: pd.target?.id ?? null } : null; },
       giveSkill(id: string) {

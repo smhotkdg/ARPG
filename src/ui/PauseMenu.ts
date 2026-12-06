@@ -143,6 +143,7 @@ export class PauseMenu {
     row('구역 이동 확인', [['항상 묻기', () => s.exitConfirm === 'always', () => { s.exitConfirm = 'always'; }], ['희귀 이상 남았을 때만', () => s.exitConfirm === 'rare', () => { s.exitConfirm = 'rare'; }], ['묻지 않기', () => s.exitConfirm === 'never', () => { s.exitConfirm = 'never'; }]], '다음 구역 계단을 누르면 바닥에 남은 아이템·정예·탐험률을 보여 준다');
     row('도트 선명 모드', [['켬', () => s.pixelCrisp, () => { s.pixelCrisp = true; }], ['끔', () => !s.pixelCrisp, () => { s.pixelCrisp = false; }]], '캐릭터 도트를 정수 배율(화면 2배)로 — 끄면 2.25배로 조금 더 크지만 도트 크기가 고르지 않음');
     row('플레이어 그림', [['손 분리형', () => (s.playerArt ?? 'hand') === 'hand', () => { s.playerArt = 'hand'; }], ['기존', () => s.playerArt === 'legacy', () => { s.playerArt = 'legacy'; }]], '손 분리형: 팔 없는 몸 + 떠 있는 두 손이 무기를 쥐고 휘두름 (v0.19.0) · 기존: 무기별 몸체 그림');
+    row('이동 중 바라보는 방향', [['이동 방향', () => (s.moveFacing ?? 'move') === 'move', () => { s.moveFacing = 'move'; }], ['항상 커서 (트윈스틱)', () => s.moveFacing === 'cursor', () => { s.moveFacing = 'cursor'; }]], '이동 방향: 걸어가는 쪽을 보고, 공격·우클릭 행동·시전 중(과 멈춘 뒤 0.25초)에만 커서 쪽 · 항상 커서: WASD로 움직여도 커서를 겨눈 채 (뒷걸음질 가능)');
     row('각인 홈 표시', [['항상', () => s.socketDisplay === 'always', () => { s.socketDisplay = 'always'; }], ['마우스 올렸을 때', () => s.socketDisplay === 'hover', () => { s.socketDisplay = 'hover'; }]], '아이템 그림 위에 홈·박힌 석판');
     const lv = (get: () => number, set: (v: number) => void): [string, () => boolean, () => void][] =>
       [0, 0.25, 0.5, 0.75, 1].map((v) => [`${v * 100}%`, () => Math.abs(get() - v) < 0.13, () => set(v)]);

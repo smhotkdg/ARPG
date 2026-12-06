@@ -84,6 +84,8 @@ export interface UniqueDef { id: string; name: string; base: string; effects: Ef
 
 export type Behavior = 'melee' | 'ranged' | 'swarm' | 'flee' | 'boss' | 'breakable' | 'bomber';
 export interface MonsterDef {
+  /** v0.19.1 패링 판정 시간창 추가(초) — 예비동작이 아주 짧은 몬스터용 */
+  parryWindowBonus?: number;
   /** v0.16.0 방패 미라: 정면(frontArc°) 피해 감소율 0~1, 방패 회전 속도(°/초) */
   frontBlock?: number; frontArc?: number; turnRate?: number;
   /** v0.16.0 모래 재칼 돌진 */

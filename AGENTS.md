@@ -54,6 +54,7 @@ node scripts/v015-combat.mjs [check|shots|video]    # 무력화·반응·기력 
 node scripts/bot-combat.mjs --weapons kit,cleaver --depths 1,2 --seeds 1,2,3   # 전투·난이도 측정 봇 (사망·최저 체력·보스 시간·휘두름/액티브)
 node scripts/v017-check.mjs [check|video]           # v0.17.0 실제 입력 검증: 보스 포탈·구역 출구 확인·공격 이동·보급품·총기·8방향 (+ 영상)
 node scripts/sprites/chibi.mjs  # v0.19.0 손 분리형 몸체(assets/raw/chibi → assets/sprites/chibi) + 무기 32방향 회전본 + 비교 시트
+node scripts/v0191-check.mjs [flip|facing|dig|video|all] [발굴 반복 수]  # v0.19.1 좌우 반전 픽셀 비교·이동 중 바라보는 방향·발굴 피격 반복·영상 (build 필요)
 node scripts/v019-check.mjs [matrix|strips|check|editor|video] [영상 이름]  # v0.19.0 손 분리형 리그: 무기×방향 표·공격 느린 재생 띠·실제 입력 검증·편집기·영상 (build 필요, 영상은 ffmpeg 필요)
 node scripts/v018-check.mjs [check|video] [이름]    # v0.18.0 실제 입력 검증: 우클릭 6종(막기·패링·비추기·차지·작살·정조준·발차기)·발굴·공격 중 방향 고정 (+ 영상). 이름: check는 그 테스트만 6번, video는 그 영상만
 npm run dist:steam   # release/win-unpacked/ (Steam 업로드용)
@@ -66,6 +67,7 @@ Playwright를 처음 쓸 때는 `npx playwright install chromium`을 먼저 실�
 - **앵커 편집기:** `?anchors` 주소(개발 서버면 저장 버튼이 `src/data/weaponAnchors.json`에 바로 씀).
 - **손 리그 편집기 (v0.19.0):** `?handrig` 주소 — 동작·키프레임·이징·무기·8방향 미리보기·`supportGrip`(무기 그림 클릭). 저장 = `src/data/handAnims.json` + `weaponAnchors.json`.
 - **v0.19.0 훅:** `face(x, y)`, `handRig()`(front·mirrored·mode·pose·hands·trail·counters), `setArt('hand'|'legacy')`, `slow(k)`, `zoom(k)`.
+- **v0.19.1 훅:** `bodyOnly(on)`(손·무기 숨김), `hidePlayer(on)`(배경만), `setMoveFacing('move'|'cursor')`, `rigFacing()`에 `bodyFlipX`·`bodyScaleX`·`kind` 추가, `handRig().carry`.
 - **v0.17.0 훅:** `portals()`, `exitPos()`, `gate()`, `openGate('rope'|'rift'|'zone')`, `leftover()`, `rigFacing()`(8방향·총 각도·총구), `rangeState()`, `pending()`, `killBoss(teleport)`.
   - 출구·포탈은 밟아도 넘어가지 않으므로 봇·스크립트는 `scene.tryInteract()` 또는 `openGate` 후 `.overlay.gate .gate-go`를 고른다.
 - **v0.18.0 훅:** `rc()`(우클릭 상태·카운터: 막기·패링·반사·차지 단계·끌어당기기·발차기·기름), `rcHud()`, `equipKit(무기, 보조구|null)`, `setOil(n)`, `digSites()`, `addDigSite(dx, dy, hidden)`, `digState()`(바늘 회차·구간·경과), `digLog()`, `facingLock()`, `trapsRevealed()`, `monsterAggro(id)`(어그로·기절·빛).
@@ -354,6 +356,9 @@ docs/screenshots/  Playwright 결과물
 | 0.19.0 | 코드 애니메이션의 strike 끝 = 게임 타격 시점. 공격 속도는 준비부터 줄인다 | 판정과 그림이 어긋나지 않게 · 빠른 무기도 휘두름이 보이게 |
 | 0.19.0 | 손 분리형에서는 초승달 대신 무기 끝 실제 경로 궤적 | 지시서 |
 | 0.19.0 | 손 분리형 + WASD 이동 중엔 커서를 겨눈다 | 커서 고정 원 달리기(트윈스틱 감각) |
+| 0.19.1 | **이동 중엔 이동 방향**이 기본. 커서는 공격·우클릭 행동·시전 중 + 스윙 끝난 뒤 0.25초. 트윈스틱은 설정 `moveFacing: 'cursor'`(두 리그 공통) | 사용자: 왼쪽으로 달려도 오른쪽을 보며 뒷걸음질 |
+| 0.19.1 | 몸·무기 **좌우 반전은 `setFlipX`만**, 배율은 늘 양수 | 음수 배율과 겹쳐 반전이 상쇄된 버그. 반전 검증은 상태값이 아니라 렌더 픽셀로 |
+| 0.19.1 | 예비동작이 짧은 몬스터는 `parryWindowBonus`(몬스터 데이터)로 패링 창을 넓힌다(스카라베 떼 +0.2초) | 0.18초 예비동작은 반응 시간보다 짧아 반짝임 표시로는 해결 안 됨 |
 | 0.17.0 | 기본 보급품은 가치 0·판매/분해/납품/기증/도박/각인 불가·창고 불가. 상인에게 산 장비는 납품 불가(`bought`) | 무한 골드·사서 납품하는 순환 차단 (경제 악용 테스트로 유지) |
 | 0.17.0 | 상호작용 키는 문맥 키(스킬과 같은 E를 써도 됨, 근처에 대상이 있을 때만 먼저) | 액션 모드 E = 스킬 2와 충돌 없이 |
 | 0.17.0 | 플레이어 방향은 **타일 각도** 8방향(45°씩) + 히스테리시스 15°. 남서·서·북서는 반전 | 화면 각도로는 정측면↔남동이 27°라 대각선이 삼켜짐 |
@@ -373,10 +378,12 @@ docs/screenshots/  Playwright 결과물
   - 칩 키 40px라 기존(52px)보다 작다. 무기 그림은 기존 크기 그대로라 상대적으로 크다.
   - 사망 투구 소품 없음(`chibi_helmet.png` 없음). 손·무기 그리기 순서는 몸 전체 앞/뒤 두 가지뿐(몸 일부만 가리는 층은 없음).
   - 몬스터는 아직 코드 도형. 같은 방식으로 바꾸려면 CHANGELOG v0.19.0 최종 보고의 그림 목록 참고.
+  - 기존 리그(설정 "기존")는 이동 방향을 볼 때 무기를 내려 드는 동작이 없다(몸체 프레임에 무기가 그려져 있음).
 - **이동 중 사격:** 사격 스윙 동안 이동이 멈추는 구조라, 이동 중 사격은 "조준 프레임 + 기울임"으로 단순화했습니다. 상·하체 분리(하체 달리기 + 상체 사격)는 아직 없습니다.
 - **우클릭 몸체 자세 (v0.18.0):** 기존 그림(설정 "기존")에서는 기존 프레임 재사용이라 어색합니다. 손 분리형(v0.19.0, 기본)은 전용 코드 동작입니다.
   - 랜턴 빛은 바닥 부채꼴 도형입니다(실제 조명·어둠 마스크 아님).
-  - 예비동작이 짧은 스카라베 떼(0.18초)는 패링하기 매우 어렵습니다.
+  - 스카라베 떼(예비동작 0.18초)는 v0.19.1에서 패링 창을 +0.2초 넓혔다. 실제 플레이 감각은 미확인.
+  - 발굴 '피격 → 다시 우클릭해도 이어지지 않음'(v0.18.0 전체 실행 8회 중 1회)은 v0.19.1 실제 입력 50회 반복에서 재현되지 않았다. 쉬는 시간(pause) 중 누름이 버려지던 것을 원인으로 보고 고쳤다(누르고 있으면 준비되는 순간 시작). 피격 경로에서 그대로 재현해 확인하지는 못했다.
 - **옛 세이브 보급품 판별 (v0.17.0):** 겉모양 규칙이라 v0.16.0 이전에 주운 옵션·각인 홈 없는 일반 녹슨 마체테·카키 작업복·가죽 방패도 보급품이 됩니다(한 번만 적용, 가치 4골드 수준).
 - **난이도 측정 미완 (v0.16.0):** 최종 봇 측정이 메모리 부족으로 10/30판에서 멈췄습니다. 봇은 보스를 못 잡아 지시서의 절대 목표(1층 사망률 5~10% 등)는 확인하지 못했습니다. 사람 플레이로 확인이 필요합니다.
 - **입력 테스트 타이밍:** `scripts/input-tests.mjs`는 소프트웨어 렌더러에서 ESC 일시정지·입력 버퍼 등 3~8건이 들쭉날쭉 실패합니다(v0.13.0 코드에서도 동일).

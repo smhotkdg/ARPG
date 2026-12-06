@@ -142,7 +142,9 @@ export class RightClickSystem {
     if (!this.held || this.active !== 'block' || p.motion) return amount;
     const ad = this.aimDir();
     if (!inFrontArc(Math.atan2(ad.y, ad.x), Math.atan2(from.y - p.y, from.x - p.x))) return amount;
-    if (isParry(this.pressedAt, w.time) && w.time >= this.parryCdUntil) { this.parry(source, proj, from); return null; }
+    // v0.19.1 예비동작이 아주 짧은 몬스터(스카라베 떼 0.18초)는 몬스터 데이터 parryWindowBonus만큼 패링 창을 넓힌다
+    const bonus = source?.def.parryWindowBonus ?? 0;
+    if (isParry(this.pressedAt, w.time, RC.block.parryWindow + bonus) && w.time >= this.parryCdUntil) { this.parry(source, proj, from); return null; }
     const cost = RC.block.manaPerBlock;
     if (p.mana < cost) {
       // 기력이 모자라면 방어가 뚫린다: 피해 그대로 + 짧은 경직

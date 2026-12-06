@@ -13,6 +13,8 @@ export interface RigState {
   moving: boolean;
   /** 화면 기준 바라보는 방향 */
   face: { x: number; y: number } | null;
+  /** v0.19.1 조준 중(공격·우클릭 행동·시전·조준 유지)인지. 아니면 aim은 이동 방향이고, 손 분리형은 무기 끝을 내려 든다 */
+  aiming?: boolean;
   /** 화면 기준 조준 방향 */
   aim?: { x: number; y: number } | null;
   /** v0.18.0 우클릭 행동 자세 (기존 리그: 기존 동작의 한 프레임 유지·반복) */

@@ -81,15 +81,16 @@ export class PlayerController {
   }
   private rangeGfx: Phaser.GameObjects.Graphics;
   private rangeText: Phaser.GameObjects.Text;
-  /** 마지막 공격(스윙) 시각 — 끝난 뒤 aimHoldSec 동안은 이동해도 조준 방향 유지 */
+  /** 마지막 공격(스윙) 시작·끝 시각 — 스윙이 끝난 뒤 aimHoldSec 동안은 이동해도 조준 방향 유지 */
   private lastAttackAt = -9;
   /** 검증용: 사거리 표시 상태 */
   rangeState: { shown: boolean; out: boolean } = { shown: false, out: false };
   /** 공격·조준 중이면 플레이어 → 커서(또는 공격 대상) 화면 벡터 */
   private aimFaceVec(): { x: number; y: number } | null {
     const p = this.p; const w = this.w;
-    // v0.19.0 손 분리형: WASD로 움직이는 동안은 커서 쪽을 겨눈 채 달린다 (클릭 이동은 커서 = 목적지라 이동 방향과 같음)
-    const strafe = w.rig?.kind === 'hand' && !!this.keyMoveDir();
+    // v0.19.1 이동 중에는 이동 방향이 기본. 설정 '항상 커서(트윈스틱)'면 WASD로 움직이는 동안에도 커서 쪽을 겨눈 채 (두 리그 공통)
+    // 커서를 보는 경우: 공격 버튼 누름·스윙 중 · 스킬 키 누름(누르고 떼서 시전) · 시전 중 · 공격을 멈춘 뒤 aimHoldSec · 우클릭 행동(World가 rcPose로 따로 처리)
+    const strafe = (profile.settings.moveFacing ?? 'move') === 'cursor' && !!this.keyMoveDir();
     const aiming = strafe || (this.pointerDown && (this.pressKind === 'attack' || this.pressKind === 'inplace')) || this.holding !== null || !!p.swing || w.time - this.lastAttackAt < RIG.aimHoldSec || w.time < p.channelUntil;
     if (!aiming || this.inputBlocked()) return null;
     const t = p.pending?.target && !p.pending.target.dead ? p.pending.target : null;
@@ -539,7 +540,7 @@ export class PlayerController {
         if (t && !t.dead) this.runner.castSingle(act.skillId, t);
       }
     }
-    if (sw.t >= sw.total) p.swing = null;
+    if (sw.t >= sw.total) { p.swing = null; this.lastAttackAt = this.w.time; }   // v0.19.1 조준 유지(aimHoldSec)는 스윙이 끝난 순간부터 센다
   }
 
   /** 즉발형/지점형 스킬 실행 */

@@ -16,7 +16,7 @@ export interface DigSiteState {
   round: number; successes: number; results: boolean[];
   mound: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image;
 }
-interface DigRun { site: DigSiteState; phase: 'spin' | 'pause' | 'ready'; t: number; zone: NeedleZone; flash: { ok: boolean; at: number } | null }
+interface DigRun { site: DigSiteState; phase: 'spin' | 'pause' | 'ready'; t: number; zone: NeedleZone; flash: { ok: boolean; at: number } | null; queued?: boolean }
 
 let SITE_ID = 1;
 
@@ -97,6 +97,8 @@ export class DigSystem {
       if (s.round === 0) this.w.fx.floatingText(s.x, s.y, 30, '발굴 시작 — 바늘이 빛나는 칸에 올 때 떼라', '#ffe0a0', 12);
     }
     const r = this.run;
+    // v0.19.1 쉬는 시간(pause)에 누르면 버리지 않고, 누른 채로 있으면 준비되는 순간 다음 회차를 시작한다
+    if (r.phase === 'pause') { r.queued = true; return; }
     if (r.phase !== 'ready') return;
     const o = this.opts();
     r.zone = digZone(r.site.round, o);
@@ -107,7 +109,8 @@ export class DigSystem {
   }
   /** 우클릭 뗌: 바늘 판정 */
   release() {
-    const r = this.run; if (!r || r.phase !== 'spin') return;
+    const r = this.run; if (r) r.queued = false;
+    if (!r || r.phase !== 'spin') return;
     this.judge(needleHit(needleAngle(r.t), r.zone));
   }
   private judge(ok: boolean) {
@@ -155,7 +158,7 @@ export class DigSystem {
       const o = this.opts();
       if (r.t >= (o.pickaxe ? DIG.pickaxePause : DIG.roundPause)) {
         if (s.round >= DIG.rounds) this.finish(s);
-        else { r.phase = 'ready'; r.t = 0; }
+        else { r.phase = 'ready'; r.t = 0; if (r.queued) { r.queued = false; this.press(s); } }
       }
     }
     if (this.run) this.draw();

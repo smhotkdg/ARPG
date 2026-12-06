@@ -8,7 +8,7 @@ import type { ActorView } from './ActorView';
 import { anchors, offhandSpriteFor, weaponSpriteFor, type WeaponDef } from './playerSprites';
 import { chibiMeta, weapons32 } from './chibiSprites';
 import {
-  HAND, animFor, attackSchedule, gripClass, handPos, handsInFront, lerpPose, poseAngle, restPose, rotPoint, sampleAnim, scaledSchedule,
+  HAND, animFor, attackSchedule, carryAngle, gripClass, lerpDeg, handPos, handsInFront, lerpPose, poseAngle, restPose, rotPoint, sampleAnim, scaledSchedule,
   weaponFlipped, weaponFrame, withPose, type AnimDef, type Pose,
 } from './handAnims';
 import type { PlayerRigLike, RigAnim, RigState } from './rigTypes';
@@ -53,6 +53,10 @@ export class HandRig implements PlayerRigLike {
   private tinted = false;
   private offTinted = false;
   private recoil = 0;
+  /** v0.19.1 무기를 내려 든 정도 0~1 (조준하지 않고 대기·이동 중이면 1) */
+  private carryK = 0;
+  /** 검증용: 손·무기를 숨기고 몸만 그린다 */
+  debugBodyOnly = false;
   private lastTipLocal: { x: number; y: number } | null = null;
   private weaponVisible = false;
 
@@ -206,8 +210,9 @@ export class HandRig implements PlayerRigLike {
     v.rigOffset.x = bx * S; v.rigOffset.y = by * S;
     b.setPosition(b.x + dxo, b.y + dyo);
     if (!this.scene.tweens.isTweening(b)) {
+      // v0.19.1 좌우 반전은 setFlipX 하나로만 한다 (음수 배율을 함께 쓰면 두 반전이 상쇄돼 몸이 늘 오른쪽을 봤다)
       const sq = P.sq; const sx = S * (1 + (1 - sq) * 0.6);
-      b.setScale(this.flip ? -sx : sx, S * sq);
+      b.setScale(sx, S * sq);
       b.setAngle(P.lean * side + P.spin * side);
     }
     // 어두워짐(사망) · 흰 번쩍임(피격)
@@ -218,7 +223,7 @@ export class HandRig implements PlayerRigLike {
     // 가슴(컨테이너 로컬, 스프라이트 px): 몸 원점(발) 기준
     const cx = Math.round(b.x / S) + (chest.x - foot[0]) * (this.flip ? -1 : 1);
     const cy = Math.round(b.y / S) + Math.round((chest.y - foot[1]) * P.sq);
-    const hide = P.hide > 0.5 || this.dropped;
+    const hide = P.hide > 0.5 || this.dropped || this.debugBodyOnly;
     // 손 위치 (+ 대기 숨쉬기·달리기 흔들림)
     const t = this.clock;
     let mainP = handPos(this.aimDeg, P.ma, P.mr, P.mz, this.mirrored);
@@ -238,6 +243,11 @@ export class HandRig implements PlayerRigLike {
     const wd = this.weaponDef; const meta = this.weaponId ? weapons32[this.weaponId] : null;
     let wAng = poseAngle(this.aimDeg, P.w, this.mirrored) - this.recoil * 8 * (this.mirrored ? -1 : 1);
     if (idleMode && !run) wAng += Math.sin(t * Math.PI * 2 * R.idle.breathHz + 1) * R.idle.tipDeg;
+    // v0.19.1 조준하지 않을 때(이동 방향을 볼 때)는 무기 끝을 내려 든다 — 조준·공격·우클릭 행동이 시작되면 바로 커서 쪽으로
+    const carryT = idleMode && !this.playing && s.aiming === false && !s.dead ? 1 : 0;
+    this.carryK = carryT > this.carryK ? this.carryK + (carryT - this.carryK) * (1 - Math.exp(-(R.carry?.smooth ?? 14) * dt)) : carryT;
+    const ca = carryAngle(this.gripCls, this.mirrored);
+    if (ca !== null && this.carryK > 0.001) wAng = lerpDeg(wAng, ca, this.carryK);
     const showW = !!wd && !!meta && !hide;
     this.weaponVisible = showW;
     this.weaponImg.setVisible(showW);
@@ -266,7 +276,9 @@ export class HandRig implements PlayerRigLike {
     this.offImg.setVisible(showOff);
     if (showOff) {
       const od = anchors.weapons[this.offId!] as { grip: { x: number; y: number }; size: [number, number] };
-      this.offImg.setOrigin((od.grip.x + 0.5) / od.size[0], (od.grip.y + 0.5) / od.size[1]).setPosition(ox * S, oy * S).setScale(S).setFlipX(side < 0);
+      // setFlipX는 프레임 안에서 그림만 뒤집으므로(원점은 그대로) 쥐는 점도 함께 뒤집는다
+      const gx = (od.grip.x + 0.5) / od.size[0];
+      this.offImg.setOrigin(side < 0 ? 1 - gx : gx, (od.grip.y + 0.5) / od.size[1]).setPosition(ox * S, oy * S).setScale(S).setFlipX(side < 0);
       if (P.offFlash > 0.3) { this.offImg.setTintFill(0xffffff); this.offTinted = true; } else if (this.offTinted) { this.offImg.clearTint(); this.offTinted = false; }
     }
     // 그리는 순서: 조준이 위쪽이면 손·무기를 몸 뒤, 아래쪽이면 앞. 무기 → 보조구 → 보조 손 → 주 손
@@ -317,7 +329,7 @@ export class HandRig implements PlayerRigLike {
   get facing() { return { dir8: this.dir8, draw: this.draw, flip: this.flip, key: `${this.lastBodyAnim}_${this.draw}_${this.bodyFrame}` }; }
   /** 검증용: 그리는 순서·반전·자세 */
   get debug() {
-    return { front: this.front, mirrored: this.mirrored, mode: this.mode, pose: { ...this.cur }, hands: [{ x: this.mainHand.x, y: this.mainHand.y, v: this.mainHand.visible }, { x: this.offHand.x, y: this.offHand.y, v: this.offHand.visible }], trail: this.trail.length, counters: { ...this.counters } };
+    return { front: this.front, mirrored: this.mirrored, mode: this.mode, carry: this.carryK, flip: this.flip, dir8: this.dir8, bodyFlipX: this.view.body.flipX, bodyScaleX: this.view.body.scaleX, pose: { ...this.cur }, hands: [{ x: this.mainHand.x, y: this.mainHand.y, v: this.mainHand.visible }, { x: this.offHand.x, y: this.offHand.y, v: this.offHand.visible }], trail: this.trail.length, counters: { ...this.counters } };
   }
 
   /** 사망: 무기가 손에서 떨어져 바닥에 구른다 (기존 연출) */

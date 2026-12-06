@@ -94,7 +94,9 @@ export interface Settings {
   socketDisplay: 'always' | 'hover';   // v0.13.0 아이템 그림 위 각인 홈 표시
   pixelCrisp: boolean;
   /** v0.19.0 플레이어 그림: 손 분리형(기본) / 기존 몸체 프레임 */
-  playerArt?: 'hand' | 'legacy';            // v0.14.0 도트 선명 모드 (플레이어 스프라이트 정수 배율 + 픽셀 반올림)
+  playerArt?: 'hand' | 'legacy';
+  /** v0.19.1 이동 중 바라보는 방향: 'move' 이동 방향(기본) / 'cursor' 항상 커서(트윈스틱 — v0.19.0 손 분리형 동작) */
+  moveFacing?: 'move' | 'cursor';            // v0.14.0 도트 선명 모드 (플레이어 스프라이트 정수 배율 + 픽셀 반올림)
   // v0.15.0 소리·전투 표시
   masterVolume: number; sfxVolume: number; ambientVolume: number; muted: boolean;
   damageNumbers: 'all' | 'merged' | 'crit' | 'off';

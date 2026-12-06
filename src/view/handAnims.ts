@@ -18,6 +18,8 @@ export interface RigCfg {
   idle: { fps: number; breathHz: number; handPx: number; tipDeg: number };
   run: { fps: number; swingPx: number; bouncePx: number; stepFrames: number[] };
   smooth: number; minWindupShare: number; trailSec: number; chargeShakePx: number[];
+  /** v0.19.1 조준하지 않을 때 무기를 내려 드는 각도(무기 종류별)·전환 속도 */
+  carry?: { downDeg: Record<string, number>; smooth: number };
 }
 export interface HandData {
   rig: RigCfg;
@@ -156,6 +158,15 @@ export function rotPoint(size: [number, number], cell: number, dirs: number, d: 
 export function weaponFrame(angleDeg: number, flipped: boolean, dirs = 32): { frame: number; flipX: boolean } {
   return flipped ? { frame: rotFrame(180 - angleDeg, dirs), flipX: true } : { frame: rotFrame(angleDeg, dirs), flipX: false };
 }
+
+/** v0.19.1 내려 든 무기의 화면 각도: 바라보는 쪽(mirrored = 왼쪽) 수평에서 아래로 downDeg. 0이면 null(조준 각도 그대로) */
+export function carryAngle(cls: string, mirrored: boolean): number | null {
+  const d = HAND.rig.carry?.downDeg[cls] ?? 0;
+  if (!d) return null;
+  return mirrored ? 180 - d : d;
+}
+/** 각도 보간 (짧은 쪽으로) */
+export const lerpDeg = (a: number, b: number, k: number) => a + normDeg(b - a) * k;
 
 /** 조준 기준 자세 각도 → 화면 각도 (왼쪽 조준이면 거울: '위쪽'이 늘 위) */
 export const poseAngle = (aimDeg: number, off: number, mirrored: boolean) => aimDeg + (mirrored ? -off : off);
