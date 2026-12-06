@@ -180,6 +180,18 @@
           "gold": 450,
           "crystals": 1
         }
+      },
+      {
+        "type": "digs",
+        "weight": 15,
+        "count": [
+          2,
+          3
+        ],
+        "reward": {
+          "gold": 500,
+          "fragments": 1
+        }
       }
     ]
   },

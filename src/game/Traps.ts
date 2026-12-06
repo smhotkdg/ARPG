@@ -8,9 +8,9 @@ import type { World } from './World';
 import type { Actor } from './actors';
 
 interface Boulder { def: Extract<TrapDef, { kind: 'boulder' }>; next: number; state: 'idle' | 'warn' | 'roll'; t: number; x: number; y: number; hit: Set<number>; sprite?: Phaser.GameObjects.Image; offWarn?: () => void }
-interface Hole { def: Extract<TrapDef, { kind: 'arrowHole' }>; next: number; warned: boolean; glow: Phaser.GameObjects.Image }
+interface Hole { def: Extract<TrapDef, { kind: 'arrowHole' }>; next: number; warned: boolean; glow: Phaser.GameObjects.Image; revealed?: boolean }
 interface Dart { x: number; y: number; vx: number; vy: number; ttl: number; sprite: Phaser.GameObjects.Image }
-interface Pit { def: Extract<TrapDef, { kind: 'floor' }>; state: 'armed' | 'crack' | 'open'; t: number; crack: Phaser.GameObjects.Image; hole?: Phaser.GameObjects.Image }
+interface Pit { def: Extract<TrapDef, { kind: 'floor' }>; state: 'armed' | 'crack' | 'open'; t: number; crack: Phaser.GameObjects.Image; hole?: Phaser.GameObjects.Image; revealed?: boolean }
 
 export class TrapSystem {
   private boulders: Boulder[] = [];
@@ -81,7 +81,7 @@ export class TrapSystem {
       h.next -= dt;
       if (!h.warned && h.next <= TRAPS.arrowHole.warn) { h.warned = true; playSfx('trap_warn', { vol: 0.6 }); h.glow.setAlpha(1).setScale(2); }
       if (h.next <= 0) {
-        h.warned = false; h.glow.setAlpha(0.15).setScale(1.2); h.next = rng.range(...TRAPS.arrowHole.period);
+        h.warned = false; h.glow.setAlpha(h.revealed ? 0.6 : 0.15).setScale(h.revealed ? 1.6 : 1.2); h.next = rng.range(...TRAPS.arrowHole.period);
         const s = TRAPS.arrowHole.speed;
         const sprite = this.scene.add.image(0, 0, 'arrow').setTint(0xffa060).setRotation(Math.atan2(tileToScreen(h.def.dir.x, h.def.dir.y).y, tileToScreen(h.def.dir.x, h.def.dir.y).x));
         this.darts.push({ x: h.def.at.x + h.def.dir.x * 0.6, y: h.def.at.y + h.def.dir.y * 0.6, vx: h.def.dir.x * s, vy: h.def.dir.y * s, ttl: TRAPS.arrowHole.range / s, sprite });
@@ -115,7 +115,7 @@ export class TrapSystem {
         for (const a of this.actors()) if (!a.dead && Math.hypot(a.x - pit.def.at.x, a.y - pit.def.at.y) < r + a.radius) this.hurt(a, this.dmg(TRAPS.floor.damage));
       } else if (pit.state === 'open' && pit.t >= TRAPS.floor.recover) {
         pit.hole?.destroy(); pit.hole = undefined; pit.state = 'armed'; pit.t = 0;
-        pit.crack.setTint(0x3a2a1a).setAlpha(0.35).setScale(0.55, 0.55);
+        pit.crack.setTint(pit.revealed ? 0xff7040 : 0x3a2a1a).setAlpha(pit.revealed ? 0.85 : 0.35).setScale(0.55, 0.55);
       }
     }
   }
@@ -127,6 +127,30 @@ export class TrapSystem {
     for (const p of this.pits) if (p.state === 'armed') { p.state = 'crack'; p.t = 0; p.crack.setTint(0xff8040).setAlpha(0.9); }
   }
   positions(): Vec[] { return this.defs.map((d) => (d.kind === 'boulder' ? d.from : d.at)); }
+
+  /** v0.18.0 랜턴 비추기: 부채꼴 안의 꺼지는 바닥·화살 구멍을 드러낸다 (진하게 + 경고 고리). 새로 드러난 수 */
+  revealInCone(from: Vec, dir: Vec, range: number, halfRad: number): number {
+    const inCone = (x: number, y: number) => {
+      const dx = x - from.x, dy = y - from.y; const d = Math.hypot(dx, dy);
+      return d <= range && (d < 0.4 || Math.acos(Math.max(-1, Math.min(1, (dx * dir.x + dy * dir.y) / d))) <= halfRad);
+    };
+    let n = 0;
+    for (const pit of this.pits) {
+      if (pit.revealed || pit.state !== 'armed' || !inCone(pit.def.at.x, pit.def.at.y)) continue;
+      pit.revealed = true; n++;
+      pit.crack.setTint(0xff7040).setAlpha(0.85);
+      this.w.fx.floatingText(pit.def.at.x, pit.def.at.y, 10, '꺼지는 바닥', '#ff9a7a', 12);
+    }
+    for (const h of this.holes) {
+      if (h.revealed || !inCone(h.def.at.x, h.def.at.y)) continue;
+      h.revealed = true; n++;
+      h.glow.setAlpha(0.6).setScale(1.6);
+      this.w.fx.floatingText(h.def.at.x, h.def.at.y, 40, '화살 구멍', '#ff9a7a', 12);
+    }
+    return n;
+  }
+  /** 검증용: 드러난 함정 수 */
+  get revealedCount() { return this.pits.filter((p) => p.revealed).length + this.holes.filter((h) => h.revealed).length; }
 
   destroy() {
     for (const b of this.boulders) { b.sprite?.destroy(); b.offWarn?.(); }

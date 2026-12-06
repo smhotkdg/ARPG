@@ -578,3 +578,22 @@ body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans
 .smith-supply { padding: 10px; color: #c8a080; }
 /* 머무르기는 잠금 중에도 바로 (실수로 연 창을 빨리 닫게) */
 .overlay.gate.arming .gate-stay { pointer-events: auto; opacity: 1; filter: none; transform: none; }
+
+/* v0.18.0 우클릭 행동 칸 (스킬 줄 왼쪽) */
+.skill-slot.rc-slot { width: 50px; background: radial-gradient(circle at 50% 35%, #7a6040, #1a1418 85%); }
+.skill-slot.rc-slot[data-action="block"] { background: radial-gradient(circle at 50% 35%, #4a6a8a, #1a1418 85%); }
+.skill-slot.rc-slot[data-action="light"] { background: radial-gradient(circle at 50% 35%, #a07a2a, #1a1418 85%); }
+.skill-slot.rc-slot[data-action="charge"] { background: radial-gradient(circle at 50% 35%, #9a5a2a, #1a1418 85%); }
+.skill-slot.rc-slot[data-action="pull"] { background: radial-gradient(circle at 50% 35%, #5a7a7a, #1a1418 85%); }
+.skill-slot.rc-slot[data-action="aim"] { background: radial-gradient(circle at 50% 35%, #8a3a3a, #1a1418 85%); }
+.skill-slot.rc-slot[data-action="dig"] { background: radial-gradient(circle at 50% 35%, #8a6a3a, #1a1418 85%); }
+.skill-slot.rc-slot .sk-glyph { font-size: 22px; inset: 6px 0 0 0; }
+.skill-slot.rc-slot .sk-key { left: 0; right: 0; top: 1px; text-align: center; font-size: 9px; color: #f0d890; }
+.skill-slot.rc-slot.rc-active { border-color: #ffe08a; box-shadow: 0 0 8px #ffd25a inset; }
+.rc-bar-bg { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 4px; background: rgba(0,0,0,.6); border-radius: 2px; overflow: hidden; }
+.rc-bar { height: 100%; width: 0; }
+.rc-bar.rc-oil { background: linear-gradient(90deg, #c88a20, #ffd060); }
+.rc-bar.rc-mana { background: linear-gradient(90deg, #2a5aa0, #6fb0ff); }
+.rc-bar.rc-charge { background: linear-gradient(90deg, #ffe0a0, #ff8a30); }
+.skill-slot.rc-slot.has-res .sk-name { display: none; }
+.rc-res { position: absolute; left: 0; right: 0; bottom: 9px; text-align: center; font-size: 8px; color: #e8dcc0; text-shadow: 0 0 3px #000; white-space: nowrap; }

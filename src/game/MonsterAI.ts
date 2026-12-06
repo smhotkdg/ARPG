@@ -7,13 +7,14 @@ import type { Monster } from './actors';
 import type { World } from './World';
 import { updateBoss } from './BossAI';
 import MONSTERS_JSON from '../data/monsters.json';
+import { RC } from '../core/rightClick';
 const MONSTER_AI = (MONSTERS_JSON as unknown as { ai: { surround: { startDist: number; arcPerMonster: number }; rangedBehind: number } }).ai;
 
 export function updateMonster(w: World, m: Monster, dt: number) {
   if (m.breakable) return;   // 파괴 오브젝트: 행동 없음
   if (w.time < m.frozenUntil || w.time < m.stunUntil) return;
   const p = w.player;
-  const slowMul = w.time < m.slowUntil ? 0.55 : 1;
+  const slowMul = (w.time < m.slowUntil ? 0.55 : 1) * (m.def.cursed && w.time < m.litUntil ? 1 - RC.light.cursedSlowPct / 100 : 1);   // v0.18.0 랜턴 빛: 저주 계열 둔화
   m.attackCd -= dt * slowMul;
   const d = dist(m, p);
 

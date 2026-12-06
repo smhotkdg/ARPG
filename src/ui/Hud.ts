@@ -56,6 +56,8 @@ export class Hud {
     this.xpFill = el('div', 'xp-fill', xp);
     this.xpText = el('div', 'xp-text', xp);
     this.skillRow = el('div', 'skill-row', mid);
+    // v0.18.0 우클릭 행동: 스킬 줄 왼쪽 — 지금 행동 아이콘 + 남은 자원(기름·기력)·대기시간
+    this.rcBox = el('div', 'skill-slot rc-slot', this.skillRow);
     this.lmb = el('div', 'skill-slot lmb', this.skillRow);
     for (const k of skillKeyLabels()) {
       const box = el('div', 'skill-slot', this.skillRow);
@@ -92,6 +94,34 @@ export class Hud {
     this.potionBox = el('div', 'potion-belt', this.root);
   }
   private bossStg!: HTMLDivElement; private bossStgFill!: HTMLDivElement;
+  private rcBox!: HTMLDivElement;
+  private rcKey = '';
+  private rcCd: HTMLDivElement | null = null;
+  private rcBar: HTMLDivElement | null = null;
+  private rcText: HTMLDivElement | null = null;
+  /** v0.18.0 우클릭 행동 칸 (매 프레임: 바뀐 것만 다시 그림) */
+  renderRc(st: { action: string; name: string; glyph: string; style: string; res: { kind: string; frac: number; text: string }; active: boolean }, key: string) {
+    const k = `${st.action}:${key}:${st.res.kind}`;
+    const b = this.rcBox;
+    if (k !== this.rcKey) {
+      this.rcKey = k; clear(b);
+      b.dataset.action = st.action;
+      el('div', 'sk-glyph', b, st.glyph);
+      el('div', 'sk-name', b, st.name);
+      el('div', 'sk-key', b, key);
+      this.rcCd = el('div', 'sk-cd', b);
+      this.rcBar = st.res.kind === 'oil' || st.res.kind === 'mana' || st.res.kind === 'charge' ? el('div', `rc-bar rc-${st.res.kind}`, el('div', 'rc-bar-bg', b)) : null;
+      this.rcText = el('div', 'rc-res', b);
+      const how = st.style === 'hold' ? '누르고 있기' : st.style === 'release' ? '누르고 있다 떼기' : '누르기';
+      b.title = `우클릭 행동: ${st.name} (${how}) — 키 ${key}
+우선순위: 발굴 흔적 위 → 보조구(한손 무기) → 무기 특수 → 밀쳐내기`;
+    }
+    b.classList.toggle('rc-active', st.active);
+    if (this.rcCd) this.rcCd.style.background = st.res.kind === 'cd' && st.res.frac > 0 ? `conic-gradient(rgba(0,0,0,.65) ${st.res.frac * 360}deg, transparent 0)` : '';
+    if (this.rcBar) this.rcBar.style.width = `${Math.round(Math.max(0, Math.min(1, st.res.frac)) * 100)}%`;
+    if (this.rcText && this.rcText.textContent !== st.res.text) { this.rcText.textContent = st.res.text; b.classList.toggle('has-res', !!st.res.text); }
+    b.classList.toggle('no-mana', (st.res.kind === 'oil' && st.res.frac <= 0.005) || (st.res.kind === 'mana' && st.res.frac <= 0.15));
+  }
   private vignette!: HTMLDivElement;
   /** 슬롯별 '쓸 수 있음' 직전 상태 (쓸 수 있게 되는 순간 테두리 강조) */
   private ready: boolean[] = [];

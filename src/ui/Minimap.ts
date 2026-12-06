@@ -6,7 +6,7 @@ import type { Vec } from '../core/iso';
 import { el, uiRoot } from './dom';
 import { uiStack } from './UiStack';
 
-export type MinimapIconKind = 'exit' | 'bossDoor' | 'sealed' | 'rope' | 'rift' | 'item' | 'unique' | 'elite' | 'boss' | 'rare';
+export type MinimapIconKind = 'exit' | 'bossDoor' | 'sealed' | 'rope' | 'rift' | 'item' | 'unique' | 'elite' | 'boss' | 'rare' | 'dig';
 export interface MinimapIcon { kind: MinimapIconKind; x: number; y: number }
 export const MINIMAP = cfg;
 
@@ -21,6 +21,7 @@ const ICON_STYLE: Record<MinimapIconKind, { color: string; r: number; shape: 'do
   elite: { color: '#ff6a3a', r: 3.2, shape: 'dot' },
   boss: { color: '#d060ff', r: 5.5, shape: 'dot' },
   rare: { color: '#ffd860', r: 4, shape: 'diamond' },
+  dig: { color: '#c89a5a', r: 4, shape: 'ring' },     // v0.18.0 드러난 발굴 흔적: 흙색 고리
 };
 
 export class Minimap {

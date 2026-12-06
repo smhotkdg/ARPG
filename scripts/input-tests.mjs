@@ -256,7 +256,7 @@ try {
   const bNow = (await dbg('uiState')).inv;
   await page.keyboard.press('b'); await sleep(100);
   check('키 설정: 가방을 B로 바꾸면 B로 열리고 I는 안 열림', capLabel.trim() === 'B' && !iNow && bNow);
-  const hudKey = await page.locator('.skill-row .skill-slot:not(.lmb):not(.dash) .sk-key').first().textContent();
+  const hudKey = await page.locator('.skill-row .skill-slot:not(.lmb):not(.dash):not(.rc-slot) .sk-key').first().textContent();
   await boot(false);
   await page.keyboard.press('b'); await sleep(150);
   check('새로고침 후에도 키 설정 유지', (await dbg('uiState')).inv);

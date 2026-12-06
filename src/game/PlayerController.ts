@@ -51,6 +51,9 @@ export class PlayerController {
   /** 누르고 떼서 시전: 누르고 있는 슬롯 + 범위 미리보기 */
   private holding: number | null = null;
   private preview: Phaser.GameObjects.Graphics;
+  /** v0.18.0 우클릭 행동 (GameScene이 연결): 이동 속도 배율 · 공격 막기 */
+  rc: { moveMul(): number; blocksAttack(): boolean; onDash(): void; aiming(): boolean } | null = null;
+  private moveMul() { return this.rc?.moveMul() ?? 1; }
   /** 검증용 카운터 */
   swingCount = 0;
   castCount = 0;
@@ -65,7 +68,8 @@ export class PlayerController {
       this.updatePointer();
       this.click(!!(ptr.event as MouseEvent | undefined)?.shiftKey);
     });
-    input.on('pointerup', () => { this.pointerDown = false; this.pressKind = null; });
+    // 왼쪽 버튼을 뗄 때만 (v0.18.0: 오른쪽 버튼은 우클릭 행동 — GameScene이 처리)
+    input.on('pointerup', (ptr: Phaser.Input.Pointer) => { if (ptr.button !== 0) return; this.pointerDown = false; this.pressKind = null; });
     this.moveKeys = input.keyboard!.addKeys('W,A,S,D', true, false) as Record<string, Phaser.Input.Keyboard.Key>;
     this.shiftKey = input.keyboard!.addKey('SHIFT', false, false);
     this.preview = scene.add.graphics().setDepth(-3300);
@@ -151,6 +155,7 @@ export class PlayerController {
     const teleport = (p.equipCards['__dash_teleport'] ?? 0) > 0;
     const to = this.lastWalkableOnLine(p, { x: p.x + dir.x * dist0, y: p.y + dir.y * dist0 });
     p.swing = null; p.pending = null; p.path = []; this.onArrive = null; this.buffer = null;
+    this.rc?.onDash(); this.w.facingLock.release();   // v0.18.0 구르기 = 공격 취소 → 방향 고정 해제
     p.dashCd = w.time + DASH.cooldown * (1 - (s.dashCdPct ?? 0) / 100);
     p.invulnUntil = Math.max(p.invulnUntil, w.time + DASH.invuln);
     const sp = tileToScreen(dir.x, dir.y); p.view.setFacing(sp.x);
@@ -203,6 +208,8 @@ export class PlayerController {
       const hidden = this.clickResolver?.(wx, wy, true);
       if (hidden) { this.pressKind = 'item'; hidden(); return; }
     }
+    // v0.18.0 정조준 중 좌클릭 = 그 자리에서 커서 방향으로 사격 (허공 공격 방지와 무관)
+    if (this.rc?.aiming()) { this.pressKind = 'inplace'; this.p.path = []; this.p.pending = null; return; }
     if (isActionMode()) { this.actionPress(shift); return; }
     if (shift) { this.pressKind = 'inplace'; this.p.path = []; this.p.pending = null; return; }   // 클래식 Shift+클릭: 제자리 공격
     if (this.hovered) {
@@ -375,7 +382,7 @@ export class PlayerController {
 
     if (isActionMode()) {
       // 좌클릭 유지 (v0.17.0): 사거리 안 커서 방향 적 → 휘두름 / 커서 주변 적 → 쫓아가서 공격 / 없으면 걷기(허공 공격 방지) · Shift(inplace)는 항상 휘두름
-      if (this.pointerDown && (this.pressKind === 'attack' || this.pressKind === 'inplace') && !this.attackBlocked() && !p.pending) {
+      if (this.pointerDown && (this.pressKind === 'attack' || this.pressKind === 'inplace') && !this.attackBlocked() && !p.pending && !this.rc?.blocksAttack()) {
         const t = this.aimTarget(this.runner.mainReach() + CONTROLS.aheadPad);
         const usable = this.pressKind === 'inplace' || (t && !t.breakable) || (t && t === this.hovered) || !profile.settings.whiffGuard;
         if (usable) {
@@ -396,8 +403,8 @@ export class PlayerController {
       if (mv) {
         p.path = []; this.onArrive = null;
         if (p.pending?.kind === 'skill') p.pending = null;
-        const step = p.stats.moveSpeed * dt * (this.w.time < p.slowUntil ? 0.6 : 1);
-        this.w.moveActor(p, mv.x * step, mv.y * step, true);
+        const step = p.stats.moveSpeed * dt * (this.w.time < p.slowUntil ? 0.6 : 1) * this.moveMul();
+        if (step > 0) this.w.moveActor(p, mv.x * step, mv.y * step, true);
         p.view.setFacing(tileToScreen(mv.x, mv.y).x);
         return;
       }
@@ -420,6 +427,7 @@ export class PlayerController {
     }
 
     const act = p.pending;
+    if (act && this.rc?.blocksAttack()) { this.followPath(dt); return; }   // v0.18.0 막기·차지·발굴 중에는 공격이 나가지 않는다
     if (act) {
       if (act.kind === 'skill' && getSkill(act.skillId).target !== 'single') { this.execute(act); p.pending = null; return; }
       const t = act.target;
@@ -449,7 +457,8 @@ export class PlayerController {
     }
     const goal = p.path[0];
     const d = dist(p, goal);
-    const step = p.stats.moveSpeed * dt * (this.w.time < p.slowUntil ? 0.6 : 1);
+    const step = p.stats.moveSpeed * dt * (this.w.time < p.slowUntil ? 0.6 : 1) * this.moveMul();
+    if (step <= 0) return;
     if (d <= step) { p.x = goal.x; p.y = goal.y; p.path.shift(); return; }
     const dx = ((goal.x - p.x) / d) * step, dy = ((goal.y - p.y) / d) * step;
     if (!this.w.moveActor(p, dx, dy, true)) {
@@ -484,9 +493,11 @@ export class PlayerController {
     // v0.15.0 무기별 타이밍: 망치는 예비동작이 길고, 창은 빠르고 짧게 (fx.json weaponTiming)
     const anim = this.w.rig?.attackAnim ?? 'slash';
     const timing = (FX as unknown as { weaponTiming?: Record<string, { impactAt: number }> }).weaponTiming?.[anim];
-    p.swing = { t: 0, total, impactAt: total * (act.kind === 'basic' ? timing?.impactAt ?? 0.45 : 0.45), impacted: false, action: act };
+    // v0.18.0 공격 중 방향 고정: 시작 순간의 조준 방향 (대상이 있으면 대상, 없으면 커서)
+    const lockDir = act.target && !act.target.dead ? normDir(p, act.target) : act.kind === 'basic' ? act.dir : this.aimDir();
+    p.swing = { t: 0, total, impactAt: total * (act.kind === 'basic' ? timing?.impactAt ?? 0.45 : 0.45), impacted: false, action: act, lockDir };
     this.swingCount++;
-    const fdir = act.kind === 'basic' ? act.dir : act.target ? normDir(p, act.target) : null;
+    const fdir = lockDir;
     if (fdir) p.view.setFacing(tileToScreen(fdir.x, fdir.y).x);
     p.view.windup(total * 450);
     // 휘두름 소리는 예비동작이 끝날 즈음 (총은 발사 순간에 SkillRunner가 낸다)
@@ -514,7 +525,8 @@ export class PlayerController {
       sw.impacted = true;
       const act = sw.action;
       if (act.kind === 'basic') {
-        const dir = act.target && !act.target.dead ? normDir(p, act.target) : act.dir ?? this.aimDir();
+        // v0.18.0 타격 방향도 시작 순간의 방향 (공격 중 방향 고정)
+        const dir = sw.lockDir ?? (act.target && !act.target.dead ? normDir(p, act.target) : act.dir ?? this.aimDir());
         this.runner.mainAttack(dir, act.target);
       } else {
         const t = act.target;

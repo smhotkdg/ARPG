@@ -32,6 +32,9 @@ export interface Stats {
   manaGenPct: number; staggerPct: number; shatterDamagePct: number; arterialDamagePct: number; toxicBlastDamagePct: number; execCritDamagePct: number;
   // v0.16.0 계열 피해 %
   fireSkillPct: number; coldSkillPct: number; poisonSkillPct: number; bleedSkillPct: number; earthSkillPct: number; lightSkillPct: number; curseSkillPct: number;
+  // v0.18.0 우클릭 행동
+  parryHealPct: number; blockDrPct: number; lightDamagePct: number; oilEfficiencyPct: number; chargeStaggerPct: number; chargeSpeedPct: number;
+  pullStunSec: number; pullCdPct: number; aimCritDamagePct: number; kickPushPct: number; digLuckPct: number;
   resonances: string[];   // 활성 주문 공명 id
 }
 
@@ -144,6 +147,9 @@ export function computeStats(input: StatInput): Stats {
     shatterDamagePct: v('shatterDamagePct'), arterialDamagePct: v('arterialDamagePct'), toxicBlastDamagePct: v('toxicBlastDamagePct'), execCritDamagePct: v('execCritDamagePct'),
     fireSkillPct: v('fireSkillPct'), coldSkillPct: v('coldSkillPct'), poisonSkillPct: v('poisonSkillPct'), bleedSkillPct: v('bleedSkillPct'),
     earthSkillPct: v('earthSkillPct'), lightSkillPct: v('lightSkillPct'), curseSkillPct: v('curseSkillPct'),
+    parryHealPct: v('parryHealPct'), blockDrPct: Math.min(20, v('blockDrPct')), lightDamagePct: v('lightDamagePct'), oilEfficiencyPct: Math.min(60, v('oilEfficiencyPct')),
+    chargeStaggerPct: v('chargeStaggerPct'), chargeSpeedPct: Math.min(60, v('chargeSpeedPct')), pullStunSec: v('pullStunSec'), pullCdPct: Math.min(50, v('pullCdPct')),
+    aimCritDamagePct: v('aimCritDamagePct'), kickPushPct: v('kickPushPct'), digLuckPct: Math.min(60, v('digLuckPct')),
     resonances: res.map((r) => r.id),
   };
 }
@@ -219,6 +225,9 @@ export const STAT_LABELS: Record<StatKey, (v: number) => string> = {
   shatterDamagePct: (v) => `파쇄 피해 +${v}%`, arterialDamagePct: (v) => `동맥 절단 피해 +${v}%`, toxicBlastDamagePct: (v) => `독연 폭발 피해 +${v}%`, execCritDamagePct: (v) => `확정 치명타 피해 +${v}%`,
   fireSkillPct: (v) => `화염 계열 피해 +${v}%`, coldSkillPct: (v) => `냉기 계열 피해 +${v}%`, poisonSkillPct: (v) => `독 계열 피해 +${v}%`, bleedSkillPct: (v) => `출혈 계열 피해 +${v}%`,
   earthSkillPct: (v) => `대지 계열 피해 +${v}%`, lightSkillPct: (v) => `빛 계열 피해 +${v}%`, curseSkillPct: (v) => `저주 계열 피해 +${v}%`,
+  parryHealPct: (v) => `패링 시 체력 ${v}% 회복`, blockDrPct: (v) => `막기 피해 감소 +${v}%p`, lightDamagePct: (v) => `비추는 적에게 피해 +${v}%`, oilEfficiencyPct: (v) => `랜턴 기름 소모 -${v}%`,
+  chargeStaggerPct: (v) => `차지 강타 무력화 +${v}%`, chargeSpeedPct: (v) => `차지 속도 +${v}%`, pullStunSec: (v) => `끌어당긴 적 ${v}초 기절`, pullCdPct: (v) => `끌어당기기 재사용 -${v}%`,
+  aimCritDamagePct: (v) => `정조준 치명타 피해 +${v}%`, kickPushPct: (v) => `밀쳐내기 거리·피해 +${v}%`, digLuckPct: (v) => `발굴 좋은 구간 +${v}%`,
 };
 const sign = (v: number) => (v >= 0 ? `+${v}` : `${v}`);
 export function describeEffect(e: Effect) { return STAT_LABELS[e.stat](e.value); }

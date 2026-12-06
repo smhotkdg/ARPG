@@ -101,10 +101,11 @@ export interface Settings {
   whiffGuard: boolean;            // 허공 공격 방지: 액션 모드에서 적이 없는 바닥을 누르면 휘두르지 않고 걷는다 (Shift+클릭은 제자리 공격)
   rangeDisplay: 'always' | 'attack' | 'off';   // 주력 사거리 표시
   exitConfirm: 'always' | 'rare' | 'never';    // 구역 출구 확인창: 항상 / 희귀 이상이 남았을 때만 / 묻지 않기
+  digAssist: boolean;             // v0.18.0 발굴 타이밍 보조 (좋은 구간 넓게)
 }
 export const defaultSettings = (): Settings => ({ controlMode: 'action', autoPickup: true, alwaysLabels: false, shake: 1, castMode: 'instant', keybinds: {}, minimap: true, minimapSize: 'm', tutorialsSeen: [], zoomFx: true, shakeV11: true, socketDisplay: 'always', pixelCrisp: true,
   masterVolume: 0.8, sfxVolume: 0.9, ambientVolume: 0.55, muted: false, damageNumbers: 'merged', lowHpFx: true,
-  whiffGuard: true, rangeDisplay: 'attack', exitConfirm: 'always' });
+  whiffGuard: true, rangeDisplay: 'attack', exitConfirm: 'always', digAssist: false });
 
 export const emptyEquipment = (): Equipment => ({ weapon: null, helm: null, armor: null, shield: null, gloves: null, amulet: null, ring1: null, ring2: null, belt: null, boots: null });
 

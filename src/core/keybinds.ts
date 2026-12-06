@@ -2,7 +2,7 @@
 import data from '../data/keybinds.json';
 
 export type ControlModeKey = 'action' | 'classic';
-export type BindAction = 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dash' | 'pickup' | 'nearby' | 'inventory' | 'codex' | 'map' | 'potion' | 'skillInfo' | 'interact';
+export type BindAction = 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dash' | 'pickup' | 'nearby' | 'inventory' | 'codex' | 'map' | 'potion' | 'skillInfo' | 'interact' | 'rightClick';
 /** v0.17.0 문맥 키: 다른 행동과 키를 같이 써도 된다 (근처에 상호작용 대상이 있을 때만 먼저 처리) */
 export const CONTEXT_ACTIONS: BindAction[] = ['interact'];
 export type Keymap = Record<BindAction, string>;
@@ -33,9 +33,14 @@ export function codeToKey(code: string): string {
   return map[code] ?? code.toUpperCase();
 }
 
+/** v0.18.0 마우스 버튼 → 키 이름 (MouseEvent.button: 1 휠, 2 오른쪽, 3·4 옆 버튼). 왼쪽 버튼(0)은 지정할 수 없다 */
+export function mouseButtonKey(button: number): string | null {
+  return ({ 1: 'MOUSE3', 2: 'MOUSE2', 3: 'MOUSE4', 4: 'MOUSE5' } as Record<number, string>)[button] ?? null;
+}
+
 /** 화면 표시용 키 이름 */
 export function keyLabel(key: string): string {
-  return ({ SPACE: 'Space', TAB: 'Tab', ESCAPE: 'Esc', SHIFT: 'Shift', CTRL: 'Ctrl', CAPS: 'Caps' } as Record<string, string>)[key] ?? key;
+  return ({ SPACE: 'Space', TAB: 'Tab', ESCAPE: 'Esc', SHIFT: 'Shift', CTRL: 'Ctrl', CAPS: 'Caps', MOUSE2: '우클릭', MOUSE3: '휠 클릭', MOUSE4: '마우스 4', MOUSE5: '마우스 5' } as Record<string, string>)[key] ?? key;
 }
 
 /** 키 이름 → 행동 (문맥 키는 그 키를 쓰는 다른 행동이 없을 때만) */

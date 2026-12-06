@@ -28,6 +28,8 @@ import { getResonance } from '../core/resonance';
 import { convertFor, type EquipSpecials } from '../core/itemSkills';
 import { weaponTypeOf } from '../core/weapons';
 import { familyBonus, getMod } from '../core/skills';
+import { RC } from '../core/rightClick';
+import { AttackFacingLock } from '../view/animRules';
 
 export interface HitOptions {
   knockback?: number;
@@ -41,6 +43,8 @@ export interface HitOptions {
   main?: boolean;        // 주력 스킬 타격 (주력 스킬 피해%, 빛의 창 발동)
   ranged?: boolean;      // 원거리 타격 (명사수, 화염 폭발 미발동)
   critBonus?: number;    // 이 타격의 치명타 확률 추가
+  critDamageBonus?: number;   // v0.18.0 이 타격의 치명타 피해 % 추가 (정조준 옵션)
+  staggerMul?: number;   // v0.18.0 무력화 축적 배율 (차지 강타)
   bonusPct?: number;     // 이 타격의 피해 % 추가 (처형·근거리 사격 등)
   skillId?: string;      // v0.12.0 변환 판정용 스킬 id
   fromProc?: boolean;    // v0.12.0 장비 발동 스킬의 타격 (다시 발동하지 않음)
@@ -94,6 +98,14 @@ export class World extends Phaser.Events.EventEmitter {
   private rigLast = { x: 0, y: 0, now: -1, moving: 0, face: { x: 1, y: 1 } };
   /** v0.17.0 조준 방향(화면 벡터): 공격 버튼·스킬 키를 누르고 있거나 방금 공격했으면 커서 방향, 아니면 null (PlayerController가 연결) */
   aimFace: (() => { x: number; y: number } | null) | null = null;
+  /** v0.18.0 우클릭 막기·패링 판정 (RightClickSystem이 연결): 받을 피해 → 줄인 피해, null = 패링으로 무효 */
+  guard: ((amount: number, type: 'phys' | 'fire' | 'cold', source: Monster | null, from: Vec, proj: Projectile | null) => number | null) | null = null;
+  /** v0.18.0 우클릭 행동의 몸체 자세·바라볼 방향 (RightClickSystem이 연결) */
+  rcPose: (() => { hold: RigState['hold']; face: { x: number; y: number } | null } | null) | null = null;
+  /** v0.18.0 정조준 중이면 사격 보너스 (RightClickSystem이 연결) */
+  rcAim: (() => { rangeMul: number; critBonus: number; spreadMul: number; critDamagePct: number } | null) | null = null;
+  /** v0.18.0 공격 중 방향 고정 (view/animRules) */
+  readonly facingLock = new AttackFacingLock();
   /** v0.12.0 장착 장비의 발동·변환·변형 부여 (GameScene이 장비가 바뀔 때 갱신) */
   specials: EquipSpecials | null = null;
 
@@ -330,18 +342,21 @@ export class World extends Phaser.Events.EventEmitter {
     L.x = p.x; L.y = p.y; L.now = now;
     let attack: RigState['attack'] = null;
     // v0.17.0 공격·조준 중엔 커서 방향, 이동만 할 땐 이동 방향
-    const aim = this.aimFace?.() ?? null;
+    let aim = this.aimFace?.() ?? null;
     if (aim && !p.motion) L.face = { x: aim.x, y: aim.y };
+    // v0.18.0 우클릭 행동 자세 (막기·비추기·차지·정조준·발굴): 커서(또는 흔적) 방향
+    const rc = !p.swing && !p.motion && !p.dead ? this.rcPose?.() ?? null : null;
+    if (rc?.face) { L.face = { ...rc.face }; aim = { ...rc.face }; }
     const sw = p.swing;
+    // v0.18.0 공격 중 방향 고정 (animRules): 시작 순간의 조준 방향을 공격·후딜이 끝날 때까지 유지, 구르기(스윙 취소)로 해제
+    const startDir = sw?.lockDir ? tileToScreen(sw.lockDir.x, sw.lockDir.y) : null;
+    const locked = this.facingLock.update(sw, startDir, sw ? (aim ?? L.face) : null);
     if (sw) {
-      const act = sw.action;
-      const tgt = act.target && !act.target.dead ? act.target : null;
-      const dir = tgt ? { x: tgt.x - p.x, y: tgt.y - p.y } : act.kind === 'basic' ? act.dir : null;
-      if (dir) { const s = tileToScreen(dir.x, dir.y); L.face = { x: s.x, y: s.y }; }
+      if (locked) { L.face = { x: locked.x, y: locked.y }; aim = { x: locked.x, y: locked.y }; }
       attack = { anim: rig.attackAnim, progress: Math.min(1, sw.t / sw.total) };
     }
     if (p.motion) { const s = tileToScreen(p.motion.toX - p.motion.fromX, p.motion.toY - p.motion.fromY); if (Math.hypot(s.x, s.y) > 0.01) L.face = { x: s.x, y: s.y }; }
-    rig.update(dt, { dead: p.dead, attack, rolling: !!p.motion && p.motion.arc > 0, moving: L.moving > 0 && !p.motion, face: L.face, aim: aim ?? L.face });
+    rig.update(dt, { dead: p.dead, attack, rolling: !!p.motion && p.motion.arc > 0, moving: L.moving > 0 && !p.motion, face: L.face, aim: aim ?? L.face, hold: rc?.hold ?? null });
   }
 
   /** 플레이어 앞(화면 아래쪽)에 있는 벽을 반투명 처리 */
@@ -471,7 +486,7 @@ export class World extends Phaser.Events.EventEmitter {
       if (!this.map.walkable(pr.x, pr.y)) pr.ttl = 0;
       else if (Math.hypot(pr.x - p.x, pr.y - p.y) < 0.45 && !p.dead) {
         if (this.time < p.blockUntil) { this.emit('arrowBlocked', pr); this.fx.sparks(p.x, p.y, 40, 0xa0d0ff, 10, 1); }
-        else this.damagePlayer(pr.damage, 'phys', null);
+        else this.damagePlayer(pr.damage, 'phys', null, { x: pr.x - pr.vx * 0.2, y: pr.y - pr.vy * 0.2 }, pr);
         pr.ttl = 0;
       }
       if (pr.ttl <= 0) pr.sprite.destroy();
@@ -516,6 +531,7 @@ export class World extends Phaser.Events.EventEmitter {
     const rd = passiveMod('rage', 'rageDamage');
     if (rd) bonus += rd.perStack * pl.rageStacks;
     if (m.def.cursed) bonus += s.cursedDamagePct;
+    if (m.litUntil > this.time) bonus += s.lightDamagePct ?? 0;   // v0.18.0 비추는 적에게 피해 +
     if (s.lowHpDamagePct && this.player.hp / this.player.maxHp <= 0.35) bonus += s.lowHpDamagePct;
     if (bonus) dmg *= 1 + bonus / 100;
     let critChance = s.critChance + (opts.critBonus ?? 0);
@@ -523,10 +539,13 @@ export class World extends Phaser.Events.EventEmitter {
     if (opts.ranged && Math.hypot(m.x - pl.x, m.y - pl.y) >= 5) critChance += passiveMod('marksman', 'farCrit')?.crit ?? 0;
     // v0.15.0 확정 치명타: 기절·무력화된 적에게 처형 계열
     const sureCrit = !!opts.skillId && EXECUTE_SKILLS.has(opts.skillId) && (this.time < m.stunUntil || isStaggered(m.stagger, this.time));
-    const crit = sureCrit || rng.chance(Math.min(95, critChance) / 100);
-    if (crit) dmg *= 1 + (s.critDamage + (sureCrit ? s.execCritDamagePct : 0)) / 100;
+    // v0.18.0 패링 후 다음 공격 확정 치명타 (장비 발동 제외, 한 번 쓰면 끝)
+    const parryCrit = !opts.fromProc && pl.sureCritUntil > this.time;
+    if (parryCrit) { pl.sureCritUntil = 0; this.fx.callout(m.x, m.y, m.view.height + 4, '반격!', '#ffe080'); }
+    const crit = sureCrit || parryCrit || rng.chance(Math.min(95, critChance) / 100);
+    if (crit) dmg *= 1 + (s.critDamage + (sureCrit ? s.execCritDamagePct : 0) + (opts.critDamageBonus ?? 0)) / 100;
     const skillDef = opts.skillId ? getSkill(opts.skillId) : null;
-    const staggerVal = skillDef?.stagger ?? COMBAT_CFG.stagger.defaultSkill;
+    const staggerVal = (skillDef?.stagger ?? COMBAT_CFG.stagger.defaultSkill) * (opts.staggerMul ?? 1);
     const strong = !!opts.strong || crit || staggerVal >= 150;
     // 소리: 충격음(무기·스킬) + 재질음 + 치명타 고음
     const ws = weaponSounds(weaponTypeOf(run.equipment.weapon), run.equipment.weapon?.baseId);
@@ -671,6 +690,7 @@ export class World extends Phaser.Events.EventEmitter {
       return false;
     }
     let vuln = m.vulnUntil > this.time ? 1 + m.vulnPct / 100 : 1;
+    if (m.def.cursed && m.litUntil > this.time) vuln *= 1 + RC.light.cursedVulnPct / 100;   // v0.18.0 랜턴 빛: 저주 계열 받는 피해 증가
     // v0.16.0 방패 미라: 방패가 향한 쪽(정면 ±frontArc/2)에서 온 피해는 frontBlock만큼 막는다 (공격 중·무력화·넘어짐이면 못 막음)
     if (m.def.frontBlock && o.from && o.kind !== 'dot' && m.patternData.face !== undefined && m.windup <= 0 && this.time >= m.stunUntil) {
       const a = Math.atan2(o.from.y - m.y, o.from.x - m.x);
@@ -845,6 +865,11 @@ export class World extends Phaser.Events.EventEmitter {
     this.fx.shake(0.008, 160); this.fx.zoomPunch(0.035, 120);
     this.emit('monsterStaggered', m);
   }
+  /** v0.18.0 패링: 무력화 게이지 최대치의 pct% 축적 (정예·보스) */
+  parryStagger(m: Monster, pct: number) {
+    if (!m.stagger || m.dead) return;
+    if (addStagger(m.stagger, m.stagger.max * pct / 100, this.time, m.isBoss ? 'boss' : 'elite')) this.onStaggered(m);
+  }
   /** SkillRunner.stun 등 기절 효과 → 무력화 게이지 */
   staggerFromStun(m: Monster, sec: number) {
     if (!m.stagger) return;
@@ -940,10 +965,17 @@ export class World extends Phaser.Events.EventEmitter {
   }
 
   /** 플레이어 피격 */
-  damagePlayer(amount: number, type: 'phys' | 'fire' | 'cold', source: Monster | null) {
+  damagePlayer(amount: number, type: 'phys' | 'fire' | 'cold', source: Monster | null, from: Vec | null = null, proj: Projectile | null = null) {
     const p = this.player;
     if (p.dead || this.time < p.invulnUntil) return;
     if (this.time < p.blockUntil) { this.emit('blocked', source); this.fx.sparks(p.x, p.y, 40, 0xa0d0ff, 12, 1.2); return; }
+    // v0.18.0 우클릭 막기·패링: 방향이 있는 공격만 (공격한 몬스터 또는 from). null이면 완전히 막음(패링)
+    if (this.guard) {
+      const at = from ?? (source ? { x: source.x, y: source.y } : null);
+      const g = at ? this.guard(amount, type, source, at, proj) : amount;
+      if (g === null) return;
+      amount = g;
+    }
     const s = p.stats;
     let dmg = amount;
     if (source && source.weakenUntil > this.time) dmg *= 1 - source.weakenPct / 100;

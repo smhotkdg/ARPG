@@ -1,5 +1,5 @@
 // v0.9.0 일시정지 메뉴 (ESC): 계속하기 / 조작 안내 / 설정 / 키 설정 / 원정 포기 / 게임 종료
-import { BIND_ACTIONS, BIND_NAMES, codeToKey, keyLabel, keymapOf, rebind, resetKeybinds, type BindAction } from '../core/keybinds';
+import { BIND_ACTIONS, BIND_NAMES, codeToKey, keyLabel, keymapOf, mouseButtonKey, rebind, resetKeybinds, type BindAction } from '../core/keybinds';
 import { applyAudio, persist, profile } from '../game/profile';
 import { currentKeymap } from '../game/keys';
 import { playSfx } from '../audio/sfx';
@@ -26,20 +26,30 @@ export class PauseMenu {
   private box: HTMLDivElement;
   private page: Page = 'main';
   private capturing: BindAction | null = null;
-  private onCapture = (e: KeyboardEvent) => {
+  private onCapture = (e: KeyboardEvent) => this.captured(e, codeToKey(e.code));
+  /** v0.18.0 마우스 버튼도 지정 (휠·오른쪽·옆 버튼). 왼쪽 버튼은 무시 */
+  private onCaptureMouse = (e: MouseEvent) => { const k = mouseButtonKey(e.button); if (k) this.captured(e, k); };
+  private blockMenu = (e: Event) => e.preventDefault();
+  private stopCapture(menuDelay = 0) {
+    window.removeEventListener('keydown', this.onCapture, true);
+    window.removeEventListener('mousedown', this.onCaptureMouse, true);
+    // 같은 클릭의 브라우저 메뉴(contextmenu는 버튼을 뗄 때 온다)까지 막고 나서 해제
+    if (menuDelay > 0) setTimeout(() => window.removeEventListener('contextmenu', this.blockMenu, true), menuDelay);
+    else window.removeEventListener('contextmenu', this.blockMenu, true);
+  }
+  private captured(e: Event, key: string) {
     if (!this.capturing) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-    const key = codeToKey(e.code);
     const action = this.capturing;
     this.capturing = null;
-    window.removeEventListener('keydown', this.onCapture, true);
+    this.stopCapture(1500);
     if (key === 'ESCAPE') { this.render(); return; }   // 지정 취소
     const mode = profile.settings.controlMode;
     const r = rebind(profile.settings.keybinds, mode, action, key);
     if (!r.ok) toast(r.reason);
     else { persist(); playSfx('ui'); if (r.swappedWith) toast(`${BIND_NAMES[r.swappedWith]}과(와) 키를 맞바꿨습니다`); this.opts.onSettingsChanged(); }
     this.render();
-  };
+  }
 
   constructor(private opts: PauseOpts) {
     this.root = el('div', 'overlay pause-menu', uiRoot());
@@ -59,7 +69,7 @@ export class PauseMenu {
   }
 
   close() {
-    window.removeEventListener('keydown', this.onCapture, true);
+    this.stopCapture();
     uiStack.remove('pause-sub'); uiStack.remove('pause');
     this.root.remove();
     this.opts.onResume();
@@ -129,6 +139,7 @@ export class PauseMenu {
     row('스킬 시전', [['즉시', () => s.castMode === 'instant', () => { s.castMode = 'instant'; }], ['누르고 떼서', () => s.castMode === 'release', () => { s.castMode = 'release'; }]], '누르고 떼서: 누르는 동안 바닥에 범위 표시');
     row('허공 공격 방지', [['켬', () => s.whiffGuard, () => { s.whiffGuard = true; }], ['끔', () => !s.whiffGuard, () => { s.whiffGuard = false; }]], '액션 모드: 적이 없는 바닥을 누르면 휘두르지 않고 걷는다 · Shift+클릭 = 제자리 공격');
     row('사거리 표시', [['항상', () => s.rangeDisplay === 'always', () => { s.rangeDisplay = 'always'; }], ['공격할 때만', () => s.rangeDisplay === 'attack', () => { s.rangeDisplay = 'attack'; }], ['끄기', () => s.rangeDisplay === 'off', () => { s.rangeDisplay = 'off'; }]], '발밑에 주력 스킬 사거리 · 사거리 밖 적 위에서는 붉게');
+    row('발굴 타이밍 보조', [['켬', () => s.digAssist, () => { s.digAssist = true; }], ['끔', () => !s.digAssist, () => { s.digAssist = false; }]], '발굴 미니게임의 좋은 구간을 넓힌다');
     row('구역 이동 확인', [['항상 묻기', () => s.exitConfirm === 'always', () => { s.exitConfirm = 'always'; }], ['희귀 이상 남았을 때만', () => s.exitConfirm === 'rare', () => { s.exitConfirm = 'rare'; }], ['묻지 않기', () => s.exitConfirm === 'never', () => { s.exitConfirm = 'never'; }]], '다음 구역 계단을 누르면 바닥에 남은 아이템·정예·탐험률을 보여 준다');
     row('도트 선명 모드', [['켬', () => s.pixelCrisp, () => { s.pixelCrisp = true; }], ['끔', () => !s.pixelCrisp, () => { s.pixelCrisp = false; }]], '캐릭터 도트를 정수 배율(화면 2배)로 — 끄면 2.25배로 조금 더 크지만 도트 크기가 고르지 않음');
     row('각인 홈 표시', [['항상', () => s.socketDisplay === 'always', () => { s.socketDisplay = 'always'; }], ['마우스 올렸을 때', () => s.socketDisplay === 'hover', () => { s.socketDisplay = 'hover'; }]], '아이템 그림 위에 홈·박힌 석판');
@@ -151,7 +162,7 @@ export class PauseMenu {
   private renderKeys(b: HTMLElement) {
     const mode = profile.settings.controlMode;
     const km = keymapOf(mode, profile.settings.keybinds);
-    el('div', 'hint', b, `${mode === 'action' ? '액션' : '클래식'} 모드 키 — 버튼을 누른 뒤 새 키를 누르세요. 다른 행동이 쓰던 키면 서로 맞바꿉니다.${mode === 'action' ? ' (WASD는 이동 전용)' : ''}`);
+    el('div', 'hint', b, `${mode === 'action' ? '액션' : '클래식'} 모드 키 — 버튼을 누른 뒤 새 키(또는 마우스 오른쪽·휠·옆 버튼)를 누르세요. 다른 행동이 쓰던 키면 서로 맞바꿉니다.${mode === 'action' ? ' (WASD는 이동 전용)' : ''}`);
     const t = el('div', 'keys-table', b);
     for (const a of BIND_ACTIONS) {
       const r = el('div', 'key-row', t);
@@ -161,6 +172,8 @@ export class PauseMenu {
       x.onclick = () => {
         this.capturing = a;
         window.addEventListener('keydown', this.onCapture, true);
+        window.addEventListener('mousedown', this.onCaptureMouse, true);
+        window.addEventListener('contextmenu', this.blockMenu, true);
         this.render();
       };
     }

@@ -250,13 +250,17 @@ export class SkillRunner {
       }
       case 'projectile': {
         const count = Math.max(1, Math.round(q.count ?? 1));
-        const spread = q.spread ?? 0;
+        // v0.18.0 정조준(우클릭): 사거리 +30%, 치명타 +25%, 탄 퍼짐 0 (안정되기 전엔 흔들림만큼 남음)
+        const ab = w.rcAim?.() ?? null;
+        const qq: Prm = ab ? { ...q, range: (q.range ?? 9) * ab.rangeMul } : q;
+        const spread = (q.spread ?? 0) * (ab ? ab.spreadMul : 1);
         const ms = this.mod(id, 'multiShot');
         const wide = this.mod(id, 'wideProjectile');
         const pierce = Math.round(q.pierce ?? 0) + (passiveMod('marksman', 'pierceAll')?.pierce ?? 0);
         for (let i = 0; i < count; i++) {
           const a = count === 1 ? 0 : -spread / 2 + (spread * i) / (count - 1);
-          this.arrow(id, this.rotate(dir, a), q, pct * (ms?.damageMul ?? 1) * (wide?.damageMul ?? 1), pierce, (wide?.widthMul ?? 1) * 0.35, color, (m) => { if (!m.dead) this.applyStatus(m, q); });
+          this.arrow(id, this.rotate(dir, a), qq, pct * (ms?.damageMul ?? 1) * (wide?.damageMul ?? 1), pierce, (wide?.widthMul ?? 1) * 0.35, color, (m) => { if (!m.dead) this.applyStatus(m, q); },
+            ab ? { critBonus: ab.critBonus, critDamageBonus: ab.critDamagePct } : undefined);
         }
         w.fx.slash(p.x + dir.x * 0.5, p.y + dir.y * 0.5, 34, ang, 0xfff0d0, 0.55, 120, 1);
         // v0.15.0 총성 + 반동(살짝 밀림) + 탄피
@@ -272,7 +276,7 @@ export class SkillRunner {
   }
 
   /** 총탄 1발 (주력·액티브 공용). 맞으면 불꽃 + 박힘, 끝에서 폭발 변형 */
-  arrow(id: string, dir: Vec, q: Prm, pct: number, pierce: number, width: number, color: number, extra: (m: Monster) => void = () => {}) {
+  arrow(id: string, dir: Vec, q: Prm, pct: number, pierce: number, width: number, color: number, extra: (m: Monster) => void = () => {}, hitExtra?: HitOptions) {
     const w = this.w; const p = this.p;
     const endEx = this.mod(id, 'endExplode');
     // v0.17.0 총구 섬광·탄 궤적은 무기 끝(tip)에서 + 리그 반동
@@ -281,7 +285,7 @@ export class SkillRunner {
     w.firePlayerProjectile({
       from: p, dir, speed: (q.speed ?? 16) * 1.25, range: q.range ?? 9, width, pierce, texture: 'bullet', tint: color, muzzle,
       onHit: (m, pr) => {
-        const killed = this.hit(m, id, pct, { knockback: q.knockback ?? 0.25, hitstop: 40, ranged: true });
+        const killed = this.hit(m, id, pct, { knockback: q.knockback ?? 0.25, hitstop: 40, ranged: true, ...hitExtra, critBonus: (hitExtra?.critBonus ?? 0) });
         w.fx.sparks(m.x, m.y, m.view.height * 0.55, 0xfff0c0, 8, 1);
         if (!killed) w.fx.dust(m.x, m.y, 2, 0.5);   // 총탄 먼지
         extra(m);

@@ -1,5 +1,5 @@
 {
-  "_comment": "마법·레어 옵션. slots가 없으면 모든 부위. 이름 표기: [접미] [접두] [베이스] (예: 곰의 날카로운 짧은 검) v0.12.0: 발동(procChance+proc), 변환(convertPct+convert), 구르기·구급 상자·스킬 계열 옵션. 슬롯 지정이 없던 옵션은 목걸이·반지까지만 확장. v0.15.0: 기력 생성·처치 시 기력·무력화·상태 반응 강화 옵션.",
+  "_comment": "마법·레어 옵션. slots가 없으면 모든 부위. 이름 표기: [접미] [접두] [베이스] (예: 곰의 날카로운 짧은 검) v0.12.0: 발동(procChance+proc), 변환(convertPct+convert), 구르기·구급 상자·스킬 계열 옵션. 슬롯 지정이 없던 옵션은 목걸이·반지까지만 확장. v0.15.0: 기력 생성·처치 시 기력·무력화·상태 반응 강화 옵션. v0.18.0: 우클릭 행동 강화 옵션 11종(패링 회복·막기·비추기·기름·차지 2·끌어당기기 2·정조준·밀쳐내기·발굴).",
   "affixes": [
     {
       "id": "sharp",
@@ -718,6 +718,134 @@
       "slots": [
         "weapon",
         "gloves"
+      ]
+    },
+    {
+      "id": "parry_heal",
+      "type": "suffix",
+      "name": "반격자의",
+      "stat": "parryHealPct",
+      "min": 3,
+      "max": 8,
+      "slots": [
+        "shield"
+      ]
+    },
+    {
+      "id": "block_dr",
+      "type": "prefix",
+      "name": "버티는",
+      "stat": "blockDrPct",
+      "min": 5,
+      "max": 12,
+      "slots": [
+        "shield"
+      ]
+    },
+    {
+      "id": "light_dmg",
+      "type": "prefix",
+      "name": "밝히는",
+      "stat": "lightDamagePct",
+      "min": 10,
+      "max": 25,
+      "slots": [
+        "shield"
+      ]
+    },
+    {
+      "id": "oil_eff",
+      "type": "suffix",
+      "name": "등유의",
+      "stat": "oilEfficiencyPct",
+      "min": 15,
+      "max": 35,
+      "slots": [
+        "shield"
+      ]
+    },
+    {
+      "id": "charge_stagger",
+      "type": "prefix",
+      "name": "짓누르는",
+      "stat": "chargeStaggerPct",
+      "min": 25,
+      "max": 60,
+      "slots": [
+        "weapon",
+        "gloves"
+      ]
+    },
+    {
+      "id": "charge_speed",
+      "type": "suffix",
+      "name": "기합의",
+      "stat": "chargeSpeedPct",
+      "min": 10,
+      "max": 30,
+      "slots": [
+        "weapon",
+        "gloves"
+      ]
+    },
+    {
+      "id": "pull_stun",
+      "type": "suffix",
+      "name": "포경수의",
+      "stat": "pullStunSec",
+      "min": 1,
+      "max": 2,
+      "slots": [
+        "weapon",
+        "boots"
+      ]
+    },
+    {
+      "id": "pull_cd",
+      "type": "prefix",
+      "name": "재빠른 갈고리의",
+      "stat": "pullCdPct",
+      "min": 10,
+      "max": 30,
+      "slots": [
+        "weapon",
+        "gloves"
+      ]
+    },
+    {
+      "id": "aim_crit",
+      "type": "prefix",
+      "name": "저격수의",
+      "stat": "aimCritDamagePct",
+      "min": 20,
+      "max": 50,
+      "slots": [
+        "weapon",
+        "gloves",
+        "helm"
+      ]
+    },
+    {
+      "id": "kick_push",
+      "type": "suffix",
+      "name": "노새의",
+      "stat": "kickPushPct",
+      "min": 20,
+      "max": 50,
+      "slots": [
+        "boots"
+      ]
+    },
+    {
+      "id": "dig_luck",
+      "type": "suffix",
+      "name": "발굴꾼의",
+      "stat": "digLuckPct",
+      "min": 10,
+      "max": 30,
+      "slots": [
+        "gloves",
+        "helm"
       ]
     }
   ],

@@ -22,6 +22,8 @@ export interface RigState {
   face: { x: number; y: number } | null;
   /** 화면 기준 조준 방향 (총기 각도용) */
   aim?: { x: number; y: number } | null;
+  /** v0.18.0 우클릭 행동 자세 (임시: 기존 동작의 한 프레임 유지 · 반복 — view/animRules RC_POSES) */
+  hold?: { anim: RigAnim; frame: number; shake?: number; loopFps?: number } | null;
 }
 
 export class PlayerRig {
@@ -142,6 +144,11 @@ export class PlayerRig {
     } else if (s.rolling) {
       anim = 'roll'; this.t = this.anim === 'roll' ? this.t + dt : 0;
       frame = Math.min(anchors.anims.roll.frames - 1, Math.floor(this.t * FPS.roll));
+    } else if (s.hold && anchors.anims[s.hold.anim]) {
+      // v0.18.0 우클릭 자세: 지정 프레임 유지(막기·비추기·차지·정조준) 또는 반복(발굴 = 내려치기 반복)
+      anim = s.hold.anim; const n = anchors.anims[anim].frames;
+      this.t = this.anim === anim ? this.t + dt : 0;
+      frame = s.hold.loopFps ? Math.floor(this.t * s.hold.loopFps) % n : Math.min(n - 1, s.hold.frame);
     } else if (this.once) {
       anim = this.once.anim; const n = anchors.anims[anim].frames;
       frame = Math.min(n - 1, Math.floor(this.once.t / this.once.dur * n));
@@ -188,7 +195,9 @@ export class PlayerRig {
     if (!this.scene.tweens.isTweening(b) && !s.dead) {
       const lean = this.leanT > 0 ? Math.atan2(this.leanPx * this.leanDir * (this.leanT / RIG.lean.sec), v.height || 50) * 180 / Math.PI
         : this.anim === 'shoot' && s.moving ? (Math.cos(this.aimAngle * Math.PI / 180) < 0 ? -1 : 1) * RIG.shoot.moveLeanDeg : 0;
-      b.setAngle(lean);
+      // v0.18.0 차지 떨림: 각도를 잘게 흔든다 (단계가 오를수록 세게)
+      const shake = s.hold?.shake ? (Math.random() * 2 - 1) * s.hold.shake * 1.6 : 0;
+      b.setAngle(lean + shake);
     }
     const fr: FrameAnchor | undefined = anchors.frames[key];
     // 몸체 변형을 따라가는 좌표 변환 (칸 픽셀 → 컨테이너 로컬)

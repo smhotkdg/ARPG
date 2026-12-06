@@ -23,7 +23,9 @@ export type StatKey =
   // v0.15.0 자원 루프·무력화·상태 반응
   | 'manaGenPct' | 'staggerPct' | 'shatterDamagePct' | 'arterialDamagePct' | 'toxicBlastDamagePct' | 'execCritDamagePct'
   // v0.16.0 계열 피해 (화염·냉기·독·출혈·대지·빛·저주)
-  | 'fireSkillPct' | 'coldSkillPct' | 'poisonSkillPct' | 'bleedSkillPct' | 'earthSkillPct' | 'lightSkillPct' | 'curseSkillPct';
+  | 'fireSkillPct' | 'coldSkillPct' | 'poisonSkillPct' | 'bleedSkillPct' | 'earthSkillPct' | 'lightSkillPct' | 'curseSkillPct'
+  // v0.18.0 우클릭 행동 강화 (core/rightClick RC_STAT_ACTION)
+  | 'parryHealPct' | 'blockDrPct' | 'lightDamagePct' | 'oilEfficiencyPct' | 'chargeStaggerPct' | 'chargeSpeedPct' | 'pullStunSec' | 'pullCdPct' | 'aimCritDamagePct' | 'kickPushPct' | 'digLuckPct';
 
 /** 발동 조건: 적중 / 피격 / 처치 / 구르기 / 구급 상자 사용 */
 export type ProcTrigger = 'hit' | 'struck' | 'kill' | 'dash' | 'potion';

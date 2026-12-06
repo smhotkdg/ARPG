@@ -63,6 +63,12 @@ import { buildLinks, equipSourcesFor, equipSpecials, itemSkillLinks } from '../c
 import { SkillInfoPanel } from '../ui/SkillInfo';
 import { LABELS } from '../core/labelLayout';
 import { Minimap, MINIMAP, type MinimapIcon } from '../ui/Minimap';
+import { RightClickSystem } from '../game/RightClick';
+import { DigSystem } from '../game/Dig';
+import { digPlanForFloor } from '../core/dig';
+import { mouseButtonKey } from '../core/keybinds';
+import { keyOf } from '../game/keys';
+import { offhandKind } from '../core/rightClick';
 
 const MAP_NAMES = ['유적 1구역', '유적 2구역', '유적 3구역', '대제사장의 방'];
 const BOSS_MAP = 3;
@@ -100,6 +106,10 @@ export class GameScene extends Phaser.Scene {
   /** 봇 비교용: 다음 맵 생성 직전에 RNG 시드 고정 (한 번만) */
   static nextSeed: number | null = null;
   breakables: BreakableSystem | null = null;
+  /** v0.18.0 우클릭 행동 · 발굴 */
+  rc!: RightClickSystem;
+  dig!: DigSystem;
+  private blockMenu = (e: Event) => e.preventDefault();
   procs!: ProcSystem;
   skillInfo!: SkillInfoPanel;
   minimap!: Minimap;
@@ -168,6 +178,30 @@ export class GameScene extends Phaser.Scene {
       if (!GameScene.trapsDisabled) this.traps = new TrapSystem(this.world, this, run.depth);
       if (!GameScene.breakablesDisabled) this.breakables = new BreakableSystem(this.world, this, run.depth);
     }
+    // v0.18.0 발굴 흔적: 층마다 정한 개수를 필드 구역 3곳에 나눈다 (보스방 없음)
+    if (!run.digPlan || run.digPlan.depth !== run.depth) run.digPlan = { depth: run.depth, zones: digPlanForFloor(rng, run.depth) };
+    this.dig = new DigSystem(this, this.world, this.isBossMap ? 0 : run.digPlan.zones[run.mapIndex] ?? 0);
+    this.dig.opts = () => {
+      const st = this.world.player.stats;
+      return { assist: profile.settings.digAssist, pickaxe: weaponTypeOf(run.equipment.weapon) === 'pickaxe', luckPct: st.digLuckPct ?? 0, magicFind: st.magicFind, goldFind: st.goldFind, depth: run.depth };
+    };
+    this.dig.onReward = (at, drops) => { if (drops.length) this.loot.spawnDrops(at.x, at.y, drops); };
+    this.dig.onFinished = (succ) => { run.digsTried++; if (succ > 0) run.digsDone++; };
+    this.dig.onFirstSeen = () => showTutorial('first_dig');
+    this.rc = new RightClickSystem(this, this.world, this.ctrl, this.dig);
+    this.rc.revealTraps = (from, dir, range, half) => this.traps?.revealInCone(from, dir, range, half) ?? 0;
+    // 우클릭(또는 지정한 마우스 버튼) — 원정 중에는 브라우저 메뉴를 막는다 (가방 우클릭 메뉴는 각 칸이 직접 처리)
+    window.addEventListener('contextmenu', this.blockMenu);
+    this.input.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
+      const k = mouseButtonKey((ptr.event as MouseEvent | undefined)?.button ?? ptr.button);
+      if (k && k === currentKeymap().rightClick && !this.pause && !this.modal && !this.gate) this.rc.down();
+    });
+    this.input.on('pointerup', (ptr: Phaser.Input.Pointer) => {
+      const k = mouseButtonKey((ptr.event as MouseEvent | undefined)?.button ?? ptr.button);
+      if (k && k === currentKeymap().rightClick) this.rc.up();
+    });
+    // 캔버스 밖에서 버튼을 떼도 끝나게
+    this.input.on('pointerupoutside', (ptr: Phaser.Input.Pointer) => { if (mouseButtonKey(ptr.button) === currentKeymap().rightClick) this.rc.up(); });
     // 미니맵: 맵마다 안개 초기화 (RunState에 보관)
     run.revealed = new Uint8Array(map.width * map.height);
     const bio = getDepth(run.depth).biome;
@@ -232,6 +266,7 @@ export class GameScene extends Phaser.Scene {
     tutorialHooks.onOpen = () => { if (!this.pause) this.setPaused(true); };
     tutorialHooks.onClose = () => { if (!this.pause) this.setPaused(false); };
     this.time.delayedCall(1700, () => showTutorial('run_start'));
+    this.time.delayedCall(2600, () => showTutorial(`rc_${this.rc.equipAction()}`));   // v0.18.0 우클릭 행동 (보조구·무기별 한 번)
   }
 
   // ---------------- 무기 · 장비 ----------------
@@ -291,7 +326,9 @@ export class GameScene extends Phaser.Scene {
       p.combo = 0;
     }
     this.lastMain = main;
+    if (this.rc) { const a = this.rc.equipAction(); if (a !== this.lastRc) { this.lastRc = a; showTutorial(`rc_${a}`); } }
   }
+  private lastRc = '';
   /** 가방의 무기 툴팁: 바꾸면 주력·잠기는 스킬·다시 켜지는 카드 */
   private weaponSwapTooltip(it: Item, where: 'grid' | 'equip') {
     if (where !== 'grid' || it.kind !== 'equip' || !weaponTypeOf(it)) return '';
@@ -356,12 +393,14 @@ export class GameScene extends Phaser.Scene {
       case 'potion': this.usePotion(); break;
       case 'skillInfo': this.skillInfo.toggle(); break;
       case 'interact': this.tryInteract(); break;
+      case 'rightClick': this.rc.down(); break;
     }
   }
   private onKeyUp(e: KeyboardEvent) {
     const key = codeToKey(e.code);
     const action = actionOfKey(currentKeymap(), key);
     if (action === 'pickup') this.pickupHeld = false;
+    if (action === 'rightClick') this.rc.up();
     const si = action ? SKILL_ACTIONS.indexOf(action) : -1;
     if (si >= 0) this.ctrl.skillUp(si);
   }
@@ -390,6 +429,7 @@ export class GameScene extends Phaser.Scene {
   /** 월드·트윈·타이머 정지 */
   private setPaused(v: boolean) {
     this.ctrl.pointerDown = false; this.ctrl.pressKind = null; this.pickupHeld = false;
+    if (v) this.rc?.up();
     if (v) { this.tweens.pauseAll(); this.time.paused = true; } else { this.tweens.resumeAll(); this.time.paused = false; }
   }
   onSettingsChanged() {
@@ -426,6 +466,8 @@ export class GameScene extends Phaser.Scene {
     run.breakablesBroken = (run.breakablesBroken ?? 0) + 1;
     if (m.breakable?.tier === 'rare' && !m.breakable.hazard) run.rareOpened = (run.rareOpened ?? 0) + 1;
     if (drops.length) this.loot.spawnDrops(m.x, m.y, drops);
+    // v0.18.0 랜턴을 들고 있으면 기름통이 나오기도 한다
+    if (!m.breakable?.hazard && offhandKind(run.equipment.shield) === 'lantern') { const oil = this.rc.rollBarrel(m.breakable?.tier ?? 'common'); if (oil > 0) this.rc.addOil(oil); }
   }
   /** 미니맵 아이콘: 밝혀진 곳의 출구·갱·희귀 이상 바닥 아이템·드문 오브젝트, 시야(밝히는 반경) 안의 정예·보스 */
   minimapIcons(): MinimapIcon[] {
@@ -439,6 +481,7 @@ export class GameScene extends Phaser.Scene {
       if (rank >= 6 && mm.isRevealed(gi.x, gi.y)) out.push({ kind: rank >= 8 ? 'unique' : 'item', x: gi.x, y: gi.y });
     }
     for (const m of this.breakables?.rareLeft() ?? []) if (mm.isRevealed(m.x, m.y)) out.push({ kind: 'rare', x: m.x, y: m.y });
+    for (const s of this.dig?.minimapSites() ?? []) out.push({ kind: 'dig', x: s.x, y: s.y });   // v0.18.0 드러난 발굴 흔적
     const R = MINIMAP.revealRadius;
     for (const m of this.world.monsters) {
       if (m.dead || m.breakable || !(m.isElite || m.isBoss)) continue;
@@ -597,7 +640,7 @@ export class GameScene extends Phaser.Scene {
     let k: CursorKind = 'default';
     if (!this.modal && !this.pause) {
       if (this.loot.itemAtScreen(wx, wy, 'label') || this.loot.pileAtScreen(wx, wy)) k = 'item';
-      else if (this.interactAt(wx, wy)) k = 'interact';
+      else if (this.interactAt(wx, wy) || this.dig?.siteUnder(this.ctrl.pointerTile)) k = 'interact';
       else if (this.ctrl.hovered) k = 'attack';
       else if (this.loot.itemAtScreen(wx, wy, 'sprite')) k = 'item';
     }
@@ -611,6 +654,8 @@ export class GameScene extends Phaser.Scene {
     uiStack.clear();
     this.minimap?.destroy(); this.breakables?.destroy();
     this.traps?.destroy();
+    window.removeEventListener('contextmenu', this.blockMenu);
+    this.rc?.destroy(); this.dig?.destroy();
     this.skillInfo?.destroy();
     this.hud.destroy(); this.inv.destroy(); this.codex.destroy(); this.loot.destroy(); this.world.destroy();
     this.modal?.remove(); this.modal = null;
@@ -832,7 +877,7 @@ export class GameScene extends Phaser.Scene {
     const codexBefore = this.codexAtStart;
     const settle: Settlement = outcome === 'extract' ? settleExtract(profile, runHaul()) : settleDeath(profile, runHaul());
     // 베이스캠프 정산: 의뢰·기록·재고·수집가 요청
-    const report: RunReport = { outcome, via, depth: run.depth, elites: run.elitesKilled, bowBoss: run.bossKilledWithBow, runewordWorn, value: haulValue, breakables: run.breakablesBroken, rareOpened: run.rareOpened };
+    const report: RunReport = { outcome, via, depth: run.depth, elites: run.elitesKilled, bowBoss: run.bossKilledWithBow, runewordWorn, value: haulValue, breakables: run.breakablesBroken, rareOpened: run.rareOpened, digs: run.digsDone };
     const questsDone = evaluateQuests(profile, report);
     const records = updateRecords(profile, report);
     let junkCart = false;
@@ -992,7 +1037,11 @@ export class GameScene extends Phaser.Scene {
     for (let k = 0; k < SIM_SPEED && !this.modal && !this.gate; k++) {
       (window as unknown as { __botStep?: (s: GameScene) => void }).__botStep?.(this);   // 자동화 봇: 로직 단계마다 판단
       this.world.update(delta / 1000, time, (dt) => this.ctrl.update(dt));
-      if (!this.world.frozen) { this.traps?.update(Math.min(delta / 1000, 0.05)); this.breakables?.update(Math.min(delta / 1000, 0.05)); }
+      if (!this.world.frozen) {
+        const ldt = Math.min(delta / 1000, 0.05);
+        this.traps?.update(ldt); this.breakables?.update(ldt);
+        this.rc.update(ldt); this.dig.update(ldt);   // v0.18.0
+      }
       if (k + 1 < SIM_SPEED) this.maybeShowLevelUp();
     }
     this.updateMinimap(delta / 1000);
@@ -1010,6 +1059,7 @@ export class GameScene extends Phaser.Scene {
     this.updateCursor();
     this.loot.update(Math.min(0.1, delta / 1000));
     this.hud.update(this.world, this.ctrl);
+    this.hud.renderRc(this.rc.hud(), keyOf('rightClick'));
     // v0.15.0 저체력: 붉은 비네트 + 심장 박동 (설정에서 끔)
     {
       const p = this.world.player; const lh = COMBAT_CFG.lowHp;
@@ -1108,6 +1158,25 @@ export class GameScene extends Phaser.Scene {
         if (b) w.damageMonster(b, 1e6, {});
         if (teleport) self.time.delayedCall(1300, () => { const po = self.portals[0]; if (po) { w.player.x = po.x - 0.6; w.player.y = po.y; } });
       },
+      // ---- v0.18.0 우클릭 · 발굴 ----
+      rc() { return self.rc.debugState(); },
+      rcHud() { return self.rc.hud(); },
+      /** 장비 바꾸기 (무기 베이스, 보조구 베이스|null) — 우클릭 행동이 바뀐다 */
+      equipKit(weaponBase: string, offBase: string | null = null) {
+        const it = createItem(weaponBase, 'normal'); it.mainSkill = undefined; run.equipment.weapon = it;
+        run.equipment.shield = offBase && !isTwoHandedItem(it) ? createItem(offBase, 'normal') : null;
+        self.onEquipmentChanged(); self.rc.update(0); return self.rc.equipAction();
+      },
+      setOil(n: number) { run.oil = n; },
+      digSites() { return self.dig.sites.map((d) => ({ id: d.id, x: d.x, y: d.y, hidden: d.hidden, revealed: d.revealed, done: d.done, round: d.round, successes: d.successes })); },
+      addDigSite(dx: number, dy: number, hidden = false) { const p = self.world.player; const d = self.dig.add(Math.round(p.x + dx), Math.round(p.y + dy), hidden); return { id: d.id, x: d.x, y: d.y }; },
+      digState() { const r = self.dig.active; return r ? { phase: r.phase, t: r.t, zone: { ...r.zone }, round: r.site.round, successes: r.site.successes } : null; },
+      digLog() { return { ...self.dig.log, finished: [...self.dig.log.finished], digsDone: run.digsDone, digsTried: run.digsTried }; },
+      facingLock() { return { locked: self.world.facingLock.locked, ignored: self.world.facingLock.ignored, swing: !!self.world.player.swing }; },
+      trapsRevealed() { return self.traps?.revealedCount ?? 0; },
+      playerHp() { const p = self.world.player; return { hp: p.hp, maxHp: p.maxHp, mana: p.mana }; },
+      setInvuln(v: boolean) { self.world.player.invulnUntil = v ? self.world.time + 9999 : 0; },
+      monsterAggro(mid: number) { const m = self.world.monsters.find((o) => o.id === mid); return m ? { aggro: m.aggro, stun: m.stunUntil > self.world.time, x: m.x, y: m.y, lit: m.litUntil > self.world.time } : null; },
       // ---- v0.17.0 포탈·출구 ----
       portals() { return self.portals.map((po) => ({ kind: po.kind, x: po.x, y: po.y })); },
       exitPos() { const ex = self.exitPortal; return ex ? { x: ex.x, y: ex.y } : null; },

@@ -7,6 +7,7 @@ import type { BuildState } from '../core/progression';
 import { Inventory } from '../core/inventory';
 import { emptyEquipment } from '../core/save';
 import type { RunHaul } from '../core/extraction';
+import { RC } from '../core/rightClick';
 
 export class RunState {
   level = 1;
@@ -41,6 +42,13 @@ export class RunState {
   revealed: Uint8Array | null = null;
   /** v0.12.0 벨트에 보관한 구급 상자 */
   potions = 0;
+  /** v0.18.0 랜턴 기름 (원정 시작 때 보급관이 일부 채워 줌) · 발굴 */
+  oil = RC.light.oilStart;
+  /** 층별 발굴 흔적 계획 (필드 구역 3곳 개수) — 층이 바뀌면 새로 */
+  digPlan: { depth: number; zones: number[] } | null = null;
+  /** 이번 판 발굴 성공(무너지지 않고 끝낸) 수 · 시도 수 (의뢰 판정·기록) */
+  digsDone = 0;
+  digsTried = 0;
 }
 
 export let run = new RunState();

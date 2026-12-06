@@ -28,7 +28,8 @@ export type PlayerAction =
   | { kind: 'basic'; target: Monster | null; dir: Vec; finisher?: boolean }
   | { kind: 'skill'; skillId: string; target: Monster | null; point: Vec };
 
-export interface Swing { t: number; total: number; impactAt: number; impacted: boolean; action: PlayerAction }
+/** lockDir: v0.18.0 공격 시작 순간의 조준 방향(타일 벡터) — 공격·후딜 동안 바라보는 방향과 타격 방향을 이것으로 고정 */
+export interface Swing { t: number; total: number; impactAt: number; impacted: boolean; action: PlayerAction; lockDir?: Vec }
 export interface Motion { fromX: number; fromY: number; toX: number; toY: number; t: number; dur: number; arc: number; onStep?: (x: number, y: number) => void; onEnd?: () => void }
 export interface Buff { id: string; until: number; effects: Effect[] }
 
@@ -60,6 +61,7 @@ export class Player extends Actor {
   // v0.15.0 자원 루프: 주력 휘두름 번호 · 이번 휘두름에서 모은 기력·적중 수
   swingSeq = 0; gainSeq = -1; swingGain = 0; swingHits = 0;
   reloadUntil = 0;   // v0.16.0 구르며 장전
+  sureCritUntil = 0; // v0.18.0 패링 후 다음 공격 확정 치명타
 }
 
 export class Monster extends Actor {
@@ -101,6 +103,8 @@ export class Monster extends Actor {
   knockdownUntil = 0;
   burnUntil = 0; poisonUntil = 0;
   reactCd: Record<string, number> = {};
+  /** v0.18.0 랜턴 비추기 안 (저주 계열 둔화·받는 피해 증가, 장비 '비추는 적에게 피해 +') */
+  litUntil = 0;
   constructor(view: ActorView, public def: MonsterDef, public elite: ElitePrefixDef | null, hpMul: number, dmgMul: number) {
     super(view);
     this.radius = def.radius;

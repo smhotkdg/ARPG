@@ -41,6 +41,8 @@ function linkedLine(e: Effect, owned: Set<string>, cls: string): string | null {
 }
 
 import { AFFIXES } from '../core/data';
+import { RC_GLYPH, RC_NAMES, rcActionFor, rcLinks } from '../core/rightClick';
+import { isTwoHanded, weaponTypeOf } from '../core/weapons';
 const AFFIX_META = new Map(AFFIXES.map((a) => [a.id, { ...(a.proc ? { proc: a.proc } : {}), ...(a.convert ? { convert: a.convert } : {}) }]));
 const TIER_NAMES = { lesser: '하급', middle: '중급', greater: '상급' } as const;
 
@@ -155,6 +157,14 @@ export function itemTooltipHtml(item: Item, opts: { compare?: boolean; hint?: st
   if (links.length) {
     const ids = [...new Set(links.map((l) => l.skill))];
     h.push(`<div class="tt-links">이 장비가 강화하는 스킬: ${ids.map((id) => `<span class="tt-link ${owned.has(id) || getSkill(id).kind === 'proc' ? 'on' : ''}">${skillIconHtml(id, 'sm', !owned.has(id) && getSkill(id).kind !== 'proc')} ${getSkill(id).name}</span>`).join(' ')}</div>`);
+  }
+  // v0.18.0 우클릭 행동 연결: 지금 장비의 우클릭 행동과 같으면 밝게 (발굴은 늘 쓸 수 있음)
+  const rl = rcLinks(item);
+  if (rl.length) {
+    const eq0 = opts.equipment ?? run.equipment; const wpn = eq0.weapon;
+    const cur = rcActionFor(eq0, weaponTypeOf(wpn), !!wpn && isTwoHanded(wpn));
+    const acts = [...new Set(rl.map((l) => l.action))];
+    h.push(`<div class="tt-links">이 장비가 강화하는 우클릭 행동: ${acts.map((a) => `<span class="tt-link ${a === cur || a === 'dig' ? 'on' : ''}">${RC_GLYPH[a]} ${RC_NAMES[a]}</span>`).join(' ')}</div>`);
   }
   if (opts.compare) {
     const eq = opts.equipment ?? run.equipment;
